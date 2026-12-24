@@ -3,9 +3,9 @@ packages:
   - "apps/*"
   - "evals"
 
-onlyBuiltDependencies:
-  - "@node-rs/argon2"
-  - "esbuild"
-  - "@electric-sql/pglite"
-  - "sharp"
-  - "unrs-resolver"
+allowBuilds:
+  esbuild: true
+
+minimumReleaseAgeExclude:
+  - "@ai-sdk/react@4.0.216"
+  - ai@7.1.20

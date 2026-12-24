@@ -6,5 +6,17 @@
   "scripts": {
     "typecheck": "tsc --noEmit",
     "start": "tsx run.ts"
+  },
+  "dependencies": {
+    "@ai-sdk/mcp": "^2.0.122",
+    "@ai-sdk/openai": "^4.0.144",
+    "@ai-sdk/anthropic": "^4.0.128",
+    "@ai-sdk/google": "^4.0.149",
+    "@twiggy/core": "workspace:*",
+    "@twiggy/db": "workspace:*",
+    "@twiggy/schemas": "workspace:*",
+    "ai": "^7.1.20",
+    "dotenv": "^17.4.2",
+    "zod": "^4.6.7"
   }
 }

@@ -7,5 +7,15 @@
     "typecheck": "tsc --noEmit",
     "dev": "tsx watch src/index.ts",
     "start": "tsx src/index.ts"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/node": "^2.1.3",
+    "@modelcontextprotocol/server": "^2.6.0",
+    "@node-rs/argon2": "^2.2.2",
+    "@twiggy/core": "workspace:*",
+    "@twiggy/db": "workspace:*",
+    "@twiggy/schemas": "workspace:*",
+    "dotenv": "^17.4.2",
+    "zod": "^4.6.7"
   }
 }
