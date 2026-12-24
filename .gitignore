@@ -1,0 +1,15 @@
+node_modules/
+.pnpm-store/
+dist/
+.next/
+coverage/
+*.tsbuildinfo
+.env
+.env.local
+.env.*.local
+data/
+evals/results/tmp/
+apps/server/.data/
+playwright-report/
+test-results/
+.DS_Store

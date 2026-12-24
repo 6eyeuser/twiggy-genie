@@ -1,0 +1,20 @@
+{
+  "name": "twiggy-genie",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@12.30.1",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "fetch-data": "node scripts/fetch-data.mjs",
+    "db:generate": "pnpm --filter @twiggy/db generate",
+    "db:migrate": "pnpm --filter @twiggy/db migrate",
+    "db:seed": "pnpm --filter @twiggy/db seed",
+    "setup": "pnpm fetch-data && pnpm db:migrate && pnpm db:seed",
+    "dev:server": "pnpm --filter @twiggy/server dev",
+    "dev:web": "pnpm --filter @twiggy/web dev",
+    "typecheck": "pnpm -r --no-bail typecheck",
+    "lint": "eslint .",
+    "test": "vitest run",
+    "evals": "pnpm --filter @twiggy/evals start"
+  }
+}

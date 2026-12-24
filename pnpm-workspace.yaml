@@ -1,0 +1,11 @@
+packages:
+  - "packages/*"
+  - "apps/*"
+  - "evals"
+
+onlyBuiltDependencies:
+  - "@node-rs/argon2"
+  - "esbuild"
+  - "@electric-sql/pglite"
+  - "sharp"
+  - "unrs-resolver"
