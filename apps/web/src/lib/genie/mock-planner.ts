@@ -366,6 +366,20 @@ export async function runMockPlanner(ctx: TurnContext): Promise<void> {
         return;
       }
     }
+    // try the individual words of the query (e.g. "paneer biryani" -> "biryani" or "paneer") before giving up on the dish
+    const words = info.query.split(' ').filter((w) => w.length >= 3);
+    for (const w of [...words].reverse()) {
+      if (w === info.query) continue;
+      const wordSearch = await ctx.callTool('search_restaurants', { ...searchArgs, query: w });
+      if (wordSearch.ok && wordSearch.data.restaurants.length) {
+        const wr = wordSearch.data.restaurants[0];
+        const wd = wr.matching_dishes[0];
+        ctx.reply(`I could not find "${info.query}" in ${ctx.profile.city}, but here is a close alternative: ${wd.name} from ${wr.name}. `);
+        if (!(await addDish(ctx, wd.id, quantity))) return;
+        await showPreview(ctx);
+        return;
+      }
+    }
     // no alternative: try any safe dish in the requested cuisine (or any cuisine)
     const fallbackArgs: Record<string, unknown> = { page_size: 3, open_now: true };
     if (info.cuisine) fallbackArgs.cuisine = info.cuisine;
