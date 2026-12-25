@@ -2,6 +2,7 @@ import { stepCountIs, streamText } from 'ai';
 import { createOpenAI } from '@ai-sdk/openai';
 import { createAnthropic } from '@ai-sdk/anthropic';
 import { createGoogle } from '@ai-sdk/google';
+import { createGroq } from '@ai-sdk/groq';
 import type { TurnContext } from './run-turn';
 import { authorizePlace } from './gate';
 
@@ -32,8 +33,13 @@ export function resolveModel(provider: string, modelOverride?: string): any {
       if (!apiKey) throw new Error('GOOGLE_GENERATIVE_AI_API_KEY is not set. Set it in .env or use LLM_PROVIDER=mock for local tests.');
       return createGoogle({ apiKey, ...(baseURL ? { baseURL } : {}) })(model || 'gemini-2.5-flash');
     }
+    case 'groq': {
+      const apiKey = process.env.GROQ_API_KEY;
+      if (!apiKey) throw new Error('GROQ_API_KEY is not set. Set it in .env or use LLM_PROVIDER=mock for local tests.');
+      return createGroq({ apiKey, ...(baseURL ? { baseURL } : {}) })(model || 'openai/gpt-oss-120b');
+    }
     default:
-      throw new Error(`Unknown LLM_PROVIDER "${provider}". Use mock, openai, anthropic or google.`);
+      throw new Error(`Unknown LLM_PROVIDER "${provider}". Use mock, openai, anthropic, google or groq.`);
   }
 }
 

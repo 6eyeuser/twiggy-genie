@@ -13,6 +13,10 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import dotenv from 'dotenv';
+
+dotenv.config({ path: fileURLToPath(new URL('../.env', import.meta.url)) });
 import { inArray } from 'drizzle-orm';
 import { schema } from '@twiggy/db';
 import { api, createTestApp, evalToken, hasData, type TestApp } from '../apps/server/test/helpers';

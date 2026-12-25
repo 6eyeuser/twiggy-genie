@@ -128,3 +128,11 @@ Decisions taken while building, with the reason. Newest last within each area.
   Node process (SSE, simulator ticker, streamable MCP) and a persistent Postgres, and there is no
   GitHub remote or server-host credential. Instead the production web build was verified locally and
   exact steps plus required env vars are in `TODO_HUMAN.md`.
+
+## Groq provider (Part 2)
+
+- **`@ai-sdk/groq` added to `apps/web` and `evals`.** `LLM_PROVIDER=groq` resolves to
+  `openai/gpt-oss-120b` (confirmed in the live Groq model list and checked with a tool call).
+  `GROQ_API_KEY` is read only on the server (`llm.ts`); it is never sent to the browser.
+- **Evals load the repo-root `.env`** (dotenv with an explicit `../.env` path) so `pnpm evals` picks
+  up `LLM_PROVIDER`, `LLM_MODEL` and `GROQ_API_KEY` when run from the `evals` package.

@@ -57,8 +57,8 @@ Copy `.env.example` to `.env`. Main variables:
 | `CORS_ORIGINS` | `*` | allowed browser origins for the API |
 | `SIMULATOR_SPEED` | `1` | delivery status speed multiplier (60 = one simulated minute per second) |
 | `FIXED_NOW` / `CLOCK_TICKS` | unset | freeze the clock at an ISO time / let it tick from that time (tests, demos) |
-| `LLM_PROVIDER` / `LLM_MODEL` | `mock` / unset | `mock` (deterministic planner) or `openai` / `anthropic` / `google` |
-| `OPENAI_API_KEY` etc. | unset | provider keys for real LLM runs |
+| `LLM_PROVIDER` / `LLM_MODEL` | `mock` / unset | `mock` (deterministic planner) or `groq` / `openai` / `anthropic` / `google` |
+| `GROQ_API_KEY` etc. | unset | provider keys for real LLM runs (server-side only; never expose to the browser) |
 | `SERVER_URL` / `MCP_URL` | `http://localhost:8787` | server URLs as seen by the Next.js server |
 | `COOKIE_SECURE` | unset | set `true` when the web app is served over HTTPS |
 

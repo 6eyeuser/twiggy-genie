@@ -10,10 +10,11 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@ai-sdk/mcp": "^2.0.122",
-    "@ai-sdk/openai": "^4.0.144",
     "@ai-sdk/anthropic": "^4.0.128",
     "@ai-sdk/google": "^4.0.149",
+    "@ai-sdk/groq": "^4.0.102",
+    "@ai-sdk/mcp": "^2.0.122",
+    "@ai-sdk/openai": "^4.0.144",
     "@ai-sdk/react": "^4.0.216",
     "@twiggy/core": "workspace:*",
     "@twiggy/schemas": "workspace:*",
@@ -24,11 +25,11 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "^0.6.4",
+    "@twiggy/db": "workspace:*",
     "@types/react": "^19.2.2",
     "@types/react-dom": "^19.2.2",
-    "@twiggy/db": "workspace:*",
     "drizzle-orm": "^0.45.4",
-    "@electric-sql/pglite": "^0.6.4",
     "pg": "^8.23.1"
   }
 }

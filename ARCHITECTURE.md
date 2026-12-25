@@ -75,9 +75,9 @@ Also: step cap and retries for the agent (`run-turn`, default caps), bounded req
   restaurant-by-name, clarification, swap for less spicy (same restaurant or another open one),
   "make it two", "remove X", skip-preview requests (refused: preview still shown), cancel/track,
   search with fallbacks (allergen-free alternative, word fallback such as "paneer biryani" -> "paneer").
-- `llm.ts`: provider resolution (OpenAI, Anthropic, Google, optional base URL) and the LLM tool loop
-  via AI SDK `streamText`; tool calls go through the same gated wrapper, so the model cannot place an
-  order without the code gate. **Not exercised in this build: no API keys were available.**
+- `llm.ts`: provider resolution (Groq, OpenAI, Anthropic, Google, optional base URL) and the LLM tool
+  loop via AI SDK `streamText`; tool calls go through the same gated wrapper, so the model cannot
+  place an order without the code gate. Groq uses `@ai-sdk/groq` with `openai/gpt-oss-120b`.
 
 `/api/agent` (Next route) loads the user's profile and persisted chat state from the server, runs a
 turn, streams SSE events (`text`, `tool`, `preview`, `cart`, `order`, `state`, `error`, `done`), and

@@ -4,6 +4,7 @@ The eval runner drives every one of the 40 intents in `data/twiggy_genie_v1/inte
 
 ```bash
 pnpm evals                 # mock planner (no API key needed)
+LLM_PROVIDER=groq LLM_MODEL=openai/gpt-oss-120b GROQ_API_KEY=... pnpm evals
 LLM_PROVIDER=openai LLM_MODEL=gpt-4.1-mini OPENAI_API_KEY=... pnpm evals
 ```
 
