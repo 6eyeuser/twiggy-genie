@@ -18,6 +18,14 @@ export interface PendingHighValue {
   total_paise: number;
 }
 
+export interface CartSummary {
+  restaurant_id: string | null;
+  restaurant_name: string | null;
+  items: Array<{ dish_id: string; name: string; quantity: number; unit_price_paise: number }>;
+  total_paise: number;
+  eta_minutes: number | null;
+}
+
 export interface GenieState {
   turn: number;
   constraints: {
@@ -31,6 +39,7 @@ export interface GenieState {
   last_order_id: string | null;
   last_restaurant_id: string | null;
   last_cart_restaurant_id: string | null;
+  cart_summary: CartSummary | null;
 }
 
 export function emptyState(): GenieState {
@@ -43,6 +52,7 @@ export function emptyState(): GenieState {
     last_order_id: null,
     last_restaurant_id: null,
     last_cart_restaurant_id: null,
+    cart_summary: null,
   };
 }
 
@@ -60,6 +70,7 @@ export function normaliseState(raw: unknown): GenieState {
     },
     pending_preview: s.pending_preview && typeof s.pending_preview === 'object' ? { ...s.pending_preview, turn: Number((s.pending_preview as any).turn ?? 0) } : null,
     awaiting_high_value: s.awaiting_high_value && typeof s.awaiting_high_value === 'object' ? s.awaiting_high_value : null,
+    cart_summary: s.cart_summary && typeof s.cart_summary === 'object' ? s.cart_summary : null,
   };
 }
 

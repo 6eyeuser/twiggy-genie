@@ -136,3 +136,28 @@ Decisions taken while building, with the reason. Newest last within each area.
   `GROQ_API_KEY` is read only on the server (`llm.ts`); it is never sent to the browser.
 - **Evals load the repo-root `.env`** (dotenv with an explicit `../.env` path) so `pnpm evals` picks
   up `LLM_PROVIDER`, `LLM_MODEL` and `GROQ_API_KEY` when run from the `evals` package.
+
+## LLM token budget and robustness (Part 3)
+
+- **Measured baseline before tuning:** one Groq request after search + add_to_cart asked for 4,602
+  input tokens (system prompt + 8 MCP tool schemas + full 5-restaurant search results), and hit the
+  8,000 TPM limit. The account is also limited to 100 requests/day (RPD) on the free tier.
+- **Compaction in `llm.ts`:** compact system prompt (~rules + profile + constraint state + cart
+  summary + pending preview), compact tool descriptions with zod schemas, compact tool results
+  (search returns at most 2 restaurants x 3 dishes and only the useful fields; menus return compact
+  dish rows; carts/previews/orders are compact), history limited to the last 4 messages, and
+  `cart_summary` persisted in `agent_state` so the model sees structured cart state without a tool
+  call. Groq uses `reasoningEffort=medium` (override with `GROQ_REASONING_EFFORT`) and hidden
+  reasoning. Measured after tuning: ~1.9k-5.5k total tokens per intent turn (2-4 model requests).
+- **Step cap:** `stopWhen: stepCountIs(AGENT_MAX_STEPS)` with default 6 (max 12).
+- **429 handling:** `maxRetries` and `streamRetries` default to 2 (`AGENT_MAX_RETRIES`, max 4) using
+  the AI SDK's retry-with-retry-after logic; when retries are exhausted the user gets a clear
+  "I am busy right now because the AI service is rate-limited. Please try again in a moment." reply.
+- **Malformed tool calls:** `repairToolCall` re-asks the model once with the validation error; a
+  second failure is returned to the model as a failed tool call. It never loops.
+- **place_order is never retried:** the read-only retry list excludes it. On a transport failure the
+  code clears the pending preview and checks the cart state (`view_cart`) before telling the model
+  whether the order may have been placed or was not placed.
+- **System-prompt clarifications found in Part 4:** valid cuisine enum, "spicy" means
+  `spice_level: 3` not a query word, drop optional filters once on a 0-result search, dish allergens
+  only matter when they match the user's allergens (the server already hides unsafe dishes).

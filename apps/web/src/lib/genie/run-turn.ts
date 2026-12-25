@@ -1,4 +1,4 @@
-import type { AgentEvent, GenieState, PreviewRecord, ToolTrace } from './types';
+import type { AgentEvent, CartSummary, GenieState, PreviewRecord, ToolTrace } from './types';
 import { normaliseState } from './types';
 import { authorizePlace, constraintArgs, isClearNo, isClearYes, parseRequestConstraints, tightenStateConstraints, type ParsedConstraints } from './gate';
 import { openMcpSession, type McpSession, type ToolCallResult } from './mcp-session';
@@ -15,6 +15,18 @@ export interface GenieProfile {
   name?: string;
 }
 
+export interface TurnUsage {
+  requests: number;
+  input_tokens: number;
+  output_tokens: number;
+  reasoning_tokens: number;
+  total_tokens: number;
+}
+
+export function emptyUsage(): TurnUsage {
+  return { requests: 0, input_tokens: 0, output_tokens: 0, reasoning_tokens: 0, total_tokens: 0 };
+}
+
 export interface TurnContext {
   state: GenieState;
   currentTurn: number;
@@ -24,6 +36,7 @@ export interface TurnContext {
   session: McpSession;
   emit: (ev: AgentEvent) => void;
   traces: ToolTrace[];
+  usage: TurnUsage;
   previewCreatedThisTurn: boolean;
   placeAttempted: boolean;
   callTool(name: string, args?: Record<string, unknown>): Promise<ToolCallResult>;
@@ -78,17 +91,34 @@ function summarise(name: string, res: ToolCallResult): string {
   }
 }
 
+function cartSummaryFrom(cart: any): CartSummary | null {
+  if (!cart || typeof cart !== 'object') return null;
+  const items = Array.isArray(cart.items)
+    ? cart.items.map((i: any) => ({ dish_id: i.dish_id, name: i.name, quantity: i.quantity, unit_price_paise: i.unit_price_paise }))
+    : [];
+  if (!items.length) return null;
+  return {
+    restaurant_id: cart.restaurant_id ?? null,
+    restaurant_name: cart.restaurant_name ?? null,
+    items,
+    total_paise: cart.total_paise ?? 0,
+    eta_minutes: cart.eta_minutes ?? null,
+  };
+}
+
 function updateStateFromResult(ctx: TurnContext, name: string, res: ToolCallResult): void {
   if (!res.ok || !res.data) return;
   const s = ctx.state;
   const d = res.data;
   if (name === 'view_cart') {
+    s.cart_summary = cartSummaryFrom(d.cart);
     ctx.emit({ type: 'cart', cart: d.cart });
   } else if (name === 'add_to_cart') {
     s.pending_preview = null;
     s.awaiting_high_value = null;
     s.pending_clarification = null;
     s.last_cart_restaurant_id = d.cart?.restaurant_id ?? null;
+    s.cart_summary = cartSummaryFrom(d.cart);
     ctx.emit({ type: 'cart', cart: d.cart });
   } else if (name === 'preview_order') {
     const rec: PreviewRecord = {
@@ -121,6 +151,7 @@ function updateStateFromResult(ctx: TurnContext, name: string, res: ToolCallResu
     s.awaiting_high_value = null;
     s.pending_clarification = null;
     s.last_order_id = d.order?.id ?? null;
+    s.cart_summary = null;
     ctx.emit({ type: 'order', order: d.order });
   } else if (name === 'cancel_order' || name === 'track_order') {
     ctx.emit({ type: 'order', order: d.order });
@@ -139,6 +170,7 @@ export function createTurnContext(opts: {
   const ctx: TurnContext = {
     ...opts,
     traces: [],
+    usage: emptyUsage(),
     previewCreatedThisTurn: false,
     placeAttempted: false,
     say(text: string) {
@@ -182,6 +214,23 @@ export function createTurnContext(opts: {
       }
 
       let res = await ctx.session.callTool(name, args);
+      if (name === 'place_order' && !res.ok && res.transient) {
+        // Never retry place_order blindly: check order state first (an empty cart suggests it was placed).
+        opts.state.pending_preview = null;
+        opts.state.awaiting_high_value = null;
+        const check = await ctx.session.callTool('view_cart', {});
+        const cartEmpty = check.ok && (check.data?.cart?.items?.length ?? 0) === 0;
+        res = {
+          ok: false,
+          error: {
+            code: 'TRANSPORT_ERROR',
+            message: res.error?.message ?? 'Place order failed in transit.',
+            hint: cartEmpty
+              ? 'The cart is empty, so the order may have been placed. Check recent orders before trying again.'
+              : 'The order was not placed. Preview the order again before retrying.',
+          },
+        };
+      }
       if (!res.ok && res.transient && RETRYABLE_TOOLS.has(name)) {
         // bounded retry for safe/read-only calls only; never retry place_order or add_to_cart
         for (const delay of [300, 900]) {
@@ -224,6 +273,7 @@ export interface RunTurnOutput {
   state: GenieState;
   assistantText: string;
   traces: ToolTrace[];
+  usage: TurnUsage;
 }
 
 /**
@@ -261,7 +311,7 @@ export async function runTurn(input: RunTurnInput): Promise<RunTurnOutput> {
       );
       emit({ type: 'state', state });
       emit({ type: 'done', message: text, state });
-      return { state, assistantText: text, traces };
+      return { state, assistantText: text, traces, usage: emptyUsage() };
     }
     if (awaiting && !isClearYes(message)) {
       // their answer was not a yes: the separate-question round is over
@@ -315,5 +365,5 @@ export async function runTurn(input: RunTurnInput): Promise<RunTurnOutput> {
   traces.push(...ctx.traces);
   emit({ type: 'state', state });
   emit({ type: 'done', message: text, state });
-  return { state, assistantText: text, traces };
+  return { state, assistantText: text, traces, usage: ctx.usage };
 }
