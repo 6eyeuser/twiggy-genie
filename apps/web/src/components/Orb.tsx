@@ -7,6 +7,7 @@ interface OrbProps {
   size?: number;
   mood?: 'idle' | 'thinking' | 'success' | 'error' | 'listening';
   staticSize?: boolean;
+  className?: string;
 }
 
 export function Orb({ id, size = 160, mood = 'idle', staticSize = false }: OrbProps) {
