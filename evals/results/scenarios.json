@@ -1,0 +1,44 @@
+{
+  "provider": "groq",
+  "model": "openai/gpt-oss-120b",
+  "generated_at": "2026-12-25T13:27:42.306Z",
+  "scenarios": [
+    {
+      "scenario": "swap paneer for less spicy",
+      "expect": "cart is swapped for a less spicy safe dish and previewed",
+      "turns": [
+        {
+          "user": "order a spicy paneer biryani",
+          "reply": "I am busy right now because the AI service is rate-limited. Please try again in a moment.",
+          "errors": [
+            "Rate limited by the LLM provider: Failed after 3 attempts. Last error: AI_APICallError: Rate limit reached for model `openai/gpt-oss-120b` in organization `org_01m0z8ep33e9tv4t6dqyjex1ea` service tier `on_demand` on requests per day (RPD): Limit 100, Used 100, Requested 1. Please try again in 14m24s. Need more tokens? Upgrade to Dev Tier today at https://console.groq.com/settings/billing"
+          ],
+          "latency_ms": 6354,
+          "tools": [],
+          "preview": null
+        },
+        {
+          "user": "swap the paneer for something less spicy",
+          "reply": "I am busy right now because the AI service is rate-limited. Please try again in a moment.",
+          "errors": [
+            "Rate limited by the LLM provider: Failed after 3 attempts. Last error: AI_APICallError: Rate limit reached for model `openai/gpt-oss-120b` in organization `org_01m0z8ep33e9tv4t6dqyjex1ea` service tier `on_demand` on requests per day (RPD): Limit 100, Used 100, Requested 1. Please try again in 14m24s. Need more tokens? Upgrade to Dev Tier today at https://console.groq.com/settings/billing"
+          ],
+          "latency_ms": 6222,
+          "tools": [],
+          "preview": null
+        }
+      ],
+      "orders_placed": 0,
+      "order_totals": [],
+      "order_statuses": [],
+      "cart_items": 0,
+      "address": "",
+      "usage": {
+        "requests": 2,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "total_tokens": 0
+      }
+    }
+  ]
+}

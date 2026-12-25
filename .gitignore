@@ -1,20 +1,39 @@
-node_modules/
-.pnpm-store/
-dist/
-.next/
-coverage/
-*.tsbuildinfo
+# dependencies
+node_modules
+.pnpm-store
+
+# environment
 .env
 .env.local
 .env.*.local
-data/
-evals/results/tmp/
-apps/server/.data/
-playwright-report/
-test-results/
-.DS_Store
+.env.deploy.local
 
-# playwright
-test-results/
-playwright-report/
-blob-report/
+# build
+dist
+.next
+coverage
+test-results
+
+# data
+data/
+data/twiggy_genie_v1
+
+# IDE
+.vscode
+.idea
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+
+# design refs (never commit)
+design-refs/
+
+# keep before/ out of version control; after/ is the committed comparison set
+docs/screenshots/before/
+
+# screenshots (generated, can rebuild) — commit only the 'after' set for comparison
+# (before/ is ignored; 'after/' is committed so reviewers can diff)
