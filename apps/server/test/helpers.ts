@@ -6,7 +6,7 @@ import { createServerApp, startTicker } from '../src/http';
 import fs from 'node:fs';
 import path from 'node:path';
 
-export const FIXED_NOW = '2026-06-15T06:30:00.000Z'; // 12:00 IST (restaurants 10:00-23:00 open, 18:00-02:00 closed)
+export const FIXED_NOW = '2026-06-15T14:30:00.000Z'; // 20:00 IST (both 10:00-23:00 and 18:00-02:00 windows open)
 
 export interface TestApp {
   handle: DbHandle;

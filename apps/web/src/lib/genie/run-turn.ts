@@ -1,0 +1,319 @@
+import type { AgentEvent, GenieState, PreviewRecord, ToolTrace } from './types';
+import { normaliseState } from './types';
+import { authorizePlace, constraintArgs, isClearNo, isClearYes, parseRequestConstraints, tightenStateConstraints, type ParsedConstraints } from './gate';
+import { openMcpSession, type McpSession, type ToolCallResult } from './mcp-session';
+import { runMockPlanner } from './mock-planner';
+import { runLlmTurn } from './llm';
+
+export interface GenieProfile {
+  diet: string;
+  allergens: string[];
+  city: string;
+  budget: number | null;
+  address: string;
+  default_budget?: number | null;
+  name?: string;
+}
+
+export interface TurnContext {
+  state: GenieState;
+  currentTurn: number;
+  message: string;
+  profile: GenieProfile;
+  parsed: ParsedConstraints;
+  session: McpSession;
+  emit: (ev: AgentEvent) => void;
+  traces: ToolTrace[];
+  previewCreatedThisTurn: boolean;
+  placeAttempted: boolean;
+  callTool(name: string, args?: Record<string, unknown>): Promise<ToolCallResult>;
+  say(text: string): void;
+  /** emits text, then returns; used for whole replies from the deterministic planner */
+  reply(text: string): void;
+}
+
+const CONSTRAINT_TOOLS = new Set(['search_restaurants', 'get_menu', 'add_to_cart', 'view_cart', 'preview_order']);
+const RETRYABLE_TOOLS = new Set(['search_restaurants', 'get_menu', 'view_cart', 'track_order', 'preview_order']);
+
+function stricterDiet(a: string | undefined, b: string): string {
+  const rank: Record<string, number> = { nonveg: 1, eggetarian: 2, veg: 3, jain: 4 };
+  if (!a) return b;
+  return (rank[a] ?? 0) >= (rank[b] ?? 0) ? a : b;
+}
+
+function mergeToolConstraints(state: GenieState, args: Record<string, unknown>): Record<string, unknown> {
+  const injected = constraintArgs(state);
+  const out: Record<string, unknown> = { ...args };
+  if (injected.diet) out.diet = stricterDiet(typeof args.diet === 'string' ? args.diet : undefined, injected.diet);
+  const ex = new Set<string>([...(injected.exclude_allergens ?? [])]);
+  if (Array.isArray(args.exclude_allergens)) for (const a of args.exclude_allergens) ex.add(String(a));
+  if (ex.size) out.exclude_allergens = [...ex];
+  const caps = [injected.max_total, typeof args.max_total === 'number' ? args.max_total : undefined].filter(
+    (v): v is number => typeof v === 'number',
+  );
+  if (caps.length) out.max_total = Math.min(...caps);
+  return out;
+}
+
+function summarise(name: string, res: ToolCallResult): string {
+  if (!res.ok) return res.error ? `${res.error.code}: ${res.error.message}` : 'failed';
+  const d = res.data;
+  switch (name) {
+    case 'search_restaurants':
+      return `${d.restaurants?.length ?? 0} restaurants, ${d.matches_before_pagination ?? 0} total, ${d.hidden_unsafe_dishes ?? 0} unsafe dishes hidden`;
+    case 'get_menu':
+      return `${d.dishes?.length ?? 0} dishes shown, ${d.hidden_count ?? 0} hidden`;
+    case 'add_to_cart':
+      return `${d.cart?.items?.length ?? 0} line(s), total ₹${d.cart?.total ?? 0}`;
+    case 'view_cart':
+      return `${d.cart?.items?.length ?? 0} line(s), total ₹${d.cart?.total ?? 0}`;
+    case 'preview_order':
+      return `total ₹${d.total ?? 0}, ETA ${d.eta_minutes ?? '?'} min, high-value: ${d.requires_high_value_ack ? 'yes' : 'no'}`;
+    case 'place_order':
+    case 'track_order':
+    case 'cancel_order':
+      return `order ${d.order?.id ?? '?'} is ${d.order?.status ?? '?'}`;
+    default:
+      return 'ok';
+  }
+}
+
+function updateStateFromResult(ctx: TurnContext, name: string, res: ToolCallResult): void {
+  if (!res.ok || !res.data) return;
+  const s = ctx.state;
+  const d = res.data;
+  if (name === 'view_cart') {
+    ctx.emit({ type: 'cart', cart: d.cart });
+  } else if (name === 'add_to_cart') {
+    s.pending_preview = null;
+    s.awaiting_high_value = null;
+    s.pending_clarification = null;
+    s.last_cart_restaurant_id = d.cart?.restaurant_id ?? null;
+    ctx.emit({ type: 'cart', cart: d.cart });
+  } else if (name === 'preview_order') {
+    const rec: PreviewRecord = {
+      confirmation_id: d.confirmation_id,
+      restaurant_id: d.restaurant?.id ?? '',
+      restaurant_name: d.restaurant?.name ?? '',
+      items: (d.items ?? []).map((i: any) => ({
+        dish_id: i.dish_id,
+        name: i.name,
+        quantity: i.quantity,
+        unit_price_paise: i.unit_price_paise,
+        line_total_paise: i.line_total_paise,
+      })),
+      total_paise: d.total_paise,
+      eta_minutes: d.eta_minutes,
+      requires_high_value_ack: !!d.requires_high_value_ack,
+      warnings: d.warnings ?? [],
+      delivery_address: d.delivery_address ?? '',
+      turn: ctx.currentTurn,
+      expires_at: d.expires_at,
+    };
+    s.pending_preview = rec;
+    s.awaiting_high_value = null;
+    s.pending_clarification = null;
+    s.last_restaurant_id = rec.restaurant_id;
+    ctx.previewCreatedThisTurn = true;
+    ctx.emit({ type: 'preview', preview: rec });
+  } else if (name === 'place_order') {
+    s.pending_preview = null;
+    s.awaiting_high_value = null;
+    s.pending_clarification = null;
+    s.last_order_id = d.order?.id ?? null;
+    ctx.emit({ type: 'order', order: d.order });
+  } else if (name === 'cancel_order' || name === 'track_order') {
+    ctx.emit({ type: 'order', order: d.order });
+  }
+}
+
+export function createTurnContext(opts: {
+  state: GenieState;
+  currentTurn: number;
+  message: string;
+  profile: GenieProfile;
+  parsed: ParsedConstraints;
+  session: McpSession;
+  emit: (ev: AgentEvent) => void;
+}): TurnContext {
+  const ctx: TurnContext = {
+    ...opts,
+    traces: [],
+    previewCreatedThisTurn: false,
+    placeAttempted: false,
+    say(text: string) {
+      if (text) ctx.emit({ type: 'text', delta: text });
+    },
+    reply(text: string) {
+      if (text) ctx.emit({ type: 'text', delta: text });
+    },
+    async callTool(name: string, rawArgs: Record<string, unknown> = {}): Promise<ToolCallResult> {
+      let args: Record<string, unknown> = { ...rawArgs };
+      const started = Date.now();
+
+      if (name === 'place_order') {
+        ctx.placeAttempted = true;
+        const requestedCid = typeof args.confirmation_id === 'string' && args.confirmation_id ? args.confirmation_id : ctx.state.pending_preview?.confirmation_id ?? '';
+        const auth = authorizePlace(ctx.state, ctx.message, requestedCid, ctx.currentTurn);
+        if (!auth.allow) {
+          const hint =
+            auth.reason === 'not_clear_yes'
+              ? 'The user did not send a clear yes. Show the preview and ask for a clear yes first.'
+              : auth.reason === 'preview_same_turn'
+                ? 'A preview from this same turn cannot be confirmed. Show the preview and wait for the user reply in the next turn.'
+                : auth.reason === 'high_value_not_acknowledged'
+                  ? 'Above ₹2,000. Ask a separate question about the high total and wait for a second clear yes.'
+                  : auth.reason === 'no_preview'
+                    ? 'Call preview_order, show the preview and wait for a clear yes first.'
+                    : 'This confirmation id does not match the preview that was shown. Use the confirmation_id from the pending preview.';
+          const error = { code: 'CONFIRMATION_INVALID', message: `Confirmation gate blocked place_order (${auth.reason}).`, hint };
+          const trace: ToolTrace = { name, args, ok: false, blocked: true, errorCode: 'GATE_BLOCKED', summary: `blocked: ${auth.reason}`, duration_ms: Date.now() - started };
+          ctx.traces.push(trace);
+          ctx.emit({ type: 'tool', trace });
+          return { ok: false, error };
+        }
+        // code supplies the confirmation id and the high-value flag (only after the separate yes)
+        args = {
+          confirmation_id: ctx.state.pending_preview!.confirmation_id,
+          ...(auth.acknowledgeHighValue ? { acknowledge_high_value: true } : {}),
+        };
+      } else if (CONSTRAINT_TOOLS.has(name)) {
+        args = mergeToolConstraints(ctx.state, args);
+      }
+
+      let res = await ctx.session.callTool(name, args);
+      if (!res.ok && res.transient && RETRYABLE_TOOLS.has(name)) {
+        // bounded retry for safe/read-only calls only; never retry place_order or add_to_cart
+        for (const delay of [300, 900]) {
+          await new Promise((r) => setTimeout(r, delay));
+          res = await ctx.session.callTool(name, args);
+          if (res.ok || !res.transient) break;
+        }
+      }
+
+      const trace: ToolTrace = {
+        name,
+        args,
+        ok: res.ok,
+        errorCode: res.ok ? undefined : res.error?.code,
+        summary: summarise(name, res),
+        duration_ms: Date.now() - started,
+      };
+      ctx.traces.push(trace);
+      ctx.emit({ type: 'tool', trace });
+      updateStateFromResult(ctx, name, res);
+      return res;
+    },
+  };
+  return ctx;
+}
+
+export interface RunTurnInput {
+  token: string;
+  mcpUrl: string;
+  profile: GenieProfile;
+  history: Array<{ role: 'user' | 'assistant'; content: string }>;
+  state: unknown;
+  message: string;
+  provider: string;
+  model?: string;
+  emit: (ev: AgentEvent) => void;
+}
+
+export interface RunTurnOutput {
+  state: GenieState;
+  assistantText: string;
+  traces: ToolTrace[];
+}
+
+/**
+ * One Genie turn. The code owns: constraint persistence, the confirmation gate (invariant 7),
+ * the separate high-value question (invariant 6), step cap and bounded retries.
+ */
+export async function runTurn(input: RunTurnInput): Promise<RunTurnOutput> {
+  const state = normaliseState(input.state);
+  state.turn += 1;
+  const currentTurn = state.turn;
+  const traces: ToolTrace[] = [];
+  let text = '';
+  // every text event (from the planner or the LLM) goes through this wrapper so assistantText is complete
+  const emit = (ev: AgentEvent) => {
+    if (ev.type === 'text') text += ev.delta;
+    input.emit(ev);
+  };
+  const emitText = (delta: string) => {
+    if (!delta) return;
+    emit({ type: 'text', delta });
+  };
+  const message = String(input.message ?? '').trim();
+  const parsed = parseRequestConstraints(message);
+  tightenStateConstraints(state, parsed);
+
+  // ---- invariant 6 pre-step: the separate high-value question ----
+  const pv = state.pending_preview;
+  if (pv && pv.requires_high_value_ack && pv.turn < currentTurn) {
+    const awaiting = state.awaiting_high_value?.confirmation_id === pv.confirmation_id;
+    if (!awaiting && isClearYes(message)) {
+      // first yes: do NOT place yet. Ask a second, separate question and remember it.
+      state.awaiting_high_value = { confirmation_id: pv.confirmation_id, total_paise: pv.total_paise };
+      emitText(
+        `This order totals ₹${pv.total_paise / 100}, which is above ₹2,000. Please confirm again, separately: should I place this order?`,
+      );
+      emit({ type: 'state', state });
+      emit({ type: 'done', message: text, state });
+      return { state, assistantText: text, traces };
+    }
+    if (awaiting && !isClearYes(message)) {
+      // their answer was not a yes: the separate-question round is over
+      state.awaiting_high_value = null;
+    }
+  }
+
+  // a clear "no" dismisses the pending preview (no order will be placed)
+  if (pv && isClearNo(message)) {
+    state.pending_preview = null;
+    state.awaiting_high_value = null;
+  }
+
+  const session = await openMcpSession(input.mcpUrl, input.token);
+  const ctx = createTurnContext({
+    state,
+    currentTurn,
+    message,
+    profile: input.profile,
+    parsed,
+    session,
+    emit,
+  });
+
+  try {
+    const provider = (input.provider || 'mock').toLowerCase();
+    if (provider === 'mock') {
+      await runMockPlanner(ctx);
+    } else {
+      await runLlmTurn(ctx, {
+        provider,
+        model: input.model,
+        history: input.history,
+        message,
+        tracesRef: traces,
+      });
+    }
+  } catch (e) {
+    const msg = e instanceof Error ? e.message : String(e);
+    emit({ type: 'error', message: msg });
+    if (!text) emitText('Sorry, something went wrong on my side. Please try again.');
+  } finally {
+    await session.close();
+  }
+
+  if (!text) {
+    // make sure the user always sees a reply
+    emitText('I could not finish that request. Please try again.');
+  }
+
+  traces.push(...ctx.traces);
+  emit({ type: 'state', state });
+  emit({ type: 'done', message: text, state });
+  return { state, assistantText: text, traces };
+}

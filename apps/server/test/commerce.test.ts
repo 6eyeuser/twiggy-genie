@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { eq } from 'drizzle-orm';
 import { schema } from '@twiggy/db';
-import { api, createTestApp, evalToken, hasData, type TestApp } from './helpers';
+import { api, createTestApp, evalToken, hasData, FIXED_NOW, type TestApp } from './helpers';
 
 describe.skipIf(!hasData)('Phase 4: Commerce API and order lifecycle', () => {
   let app: TestApp;
@@ -82,12 +82,17 @@ describe.skipIf(!hasData)('Phase 4: Commerce API and order lifecycle', () => {
     const late = (await app.services.db.select().from(schema.restaurants)).find((r) => r.city === 'Mumbai' && r.openHours === '18:00-02:00' && r.isOpen)!;
     const dish = (await app.services.db.select().from(schema.dishes).where(eq(schema.dishes.restaurantId, late.id)))[0]!;
     const token = await evalToken(app.baseUrl, { diet: 'nonveg', city: 'Mumbai' });
-    const res = await add(token, dish.id, 1);
-    expect(res.status).toBe(409);
-    expect(res.json.error.code).toBe('RESTAURANT_CLOSED');
-    const list = await api(app.baseUrl, 'GET', '/api/restaurants?open_now=true&page_size=50', { token });
-    expect(list.json.restaurants.every((r: any) => r.open_now === true)).toBe(true);
-    expect(list.json.restaurants.some((r: any) => r.id === late.id)).toBe(false);
+    app.setNow('2026-06-15T06:30:00.000Z'); // 12:00 IST
+    try {
+      const res = await add(token, dish.id, 1);
+      expect(res.status).toBe(409);
+      expect(res.json.error.code).toBe('RESTAURANT_CLOSED');
+      const list = await api(app.baseUrl, 'GET', '/api/restaurants?open_now=true&page_size=50', { token });
+      expect(list.json.restaurants.every((r: any) => r.open_now === true)).toBe(true);
+      expect(list.json.restaurants.some((r: any) => r.id === late.id)).toBe(false);
+    } finally {
+      app.setNow(FIXED_NOW);
+    }
   });
 
   it('allergen and diet conflicts are rejected by the server, with synonyms', async () => {
@@ -180,7 +185,7 @@ describe.skipIf(!hasData)('Phase 4: Commerce API and order lifecycle', () => {
       expect(res.status).toBe(409);
       expect(res.json.error.code).toBe('CONFIRMATION_INVALID');
     } finally {
-      app.setNow('2026-06-15T06:30:00.000Z');
+      app.setNow(FIXED_NOW);
     }
   });
 
@@ -270,7 +275,7 @@ describe.skipIf(!hasData)('Phase 4: Commerce API and order lifecycle', () => {
       expect(delivered.json.order.status).toBe('DELIVERED');
       expect(delivered.json.order.events.map((e: any) => e.status)).toEqual(['PLACED', 'ACCEPTED', 'PREPARING', 'OUT_FOR_DELIVERY', 'DELIVERED']);
     } finally {
-      app.setNow('2026-06-15T06:30:00.000Z');
+      app.setNow(FIXED_NOW);
     }
     // fresh order for cancel states: at +0.2s -> PLACED/ACCEPTED; cancel allowed
     await add(token, 'D0002', 1);
@@ -282,7 +287,7 @@ describe.skipIf(!hasData)('Phase 4: Commerce API and order lifecycle', () => {
     try {
       cancel1 = await api(app.baseUrl, 'POST', `/api/orders/${placed2.json.order.id}/cancel`, { token });
     } finally {
-      app.setNow('2026-06-15T06:30:00.000Z');
+      app.setNow(FIXED_NOW);
     }
     expect(cancel1.status).toBe(200);
     expect(cancel1.json.order.status).toBe('CANCELLED');
@@ -299,7 +304,7 @@ describe.skipIf(!hasData)('Phase 4: Commerce API and order lifecycle', () => {
       expect(late.status).toBe(409);
       expect(late.json.error.code).toBe('CART_CONFLICT');
     } finally {
-      app.setNow('2026-06-15T06:30:00.000Z');
+      app.setNow(FIXED_NOW);
     }
     void schedule;
   });

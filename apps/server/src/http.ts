@@ -398,6 +398,22 @@ export function createServerApp(services: Services) {
       }
     }
 
+    // ---- genie chat state (not commerce; commerce still goes through MCP) ----
+    if (path === '/api/agent/state' && method === 'GET') {
+      const cid = url.searchParams.get('conversation_id') || 'default';
+      sendJson(req, res, services, 200, await services.getAgentState(user.id, cid));
+      return;
+    }
+    if (path === '/api/agent/state' && method === 'PUT') {
+      const body = (await readJson(req)) as any;
+      const cid = typeof body?.conversation_id === 'string' && body.conversation_id.trim() ? body.conversation_id.trim().slice(0, 80) : 'default';
+      const state = body?.state && typeof body.state === 'object' ? body.state : {};
+      const messages = Array.isArray(body?.messages) ? body.messages.filter((m: any) => m && typeof m.role === 'string' && typeof m.content === 'string') : [];
+      await services.saveAgentState(user.id, cid, state, messages);
+      sendJson(req, res, services, 200, { ok: true });
+      return;
+    }
+
     throw new DomainError('NOT_FOUND', 'Route not found.', 'Check the path and method.');
   }
 

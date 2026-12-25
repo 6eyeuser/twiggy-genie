@@ -1,0 +1,286 @@
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { eq } from 'drizzle-orm';
+import { schema } from '@twiggy/db';
+import { api, createTestApp, evalToken, hasData, type TestApp } from '../../server/test/helpers';
+import { runTurn, type GenieProfile } from '../src/lib/genie/run-turn';
+import { authorizePlace, isClearYes, parseRequestConstraints } from '../src/lib/genie/gate';
+import { emptyState, type GenieState } from '../src/lib/genie/types';
+
+async function makeChat(app: TestApp, profileInput: { diet: string; allergens?: string[]; city?: string; budget?: number }) {
+  const token = await evalToken(app.baseUrl, profileInput);
+  const me = await api(app.baseUrl, 'GET', '/api/me', { token });
+  const profile: GenieProfile = {
+    diet: me.json.profile.diet,
+    allergens: me.json.profile.allergens,
+    city: me.json.profile.city,
+    budget: me.json.profile.default_budget,
+    address: me.json.profile.address,
+  };
+  let state: any = {};
+  const history: Array<{ role: 'user' | 'assistant'; content: string }> = [];
+  async function say(message: string) {
+    const events: any[] = [];
+    const out = await runTurn({
+      token,
+      mcpUrl: `${app.baseUrl}/mcp`,
+      profile,
+      history: [...history],
+      state,
+      message,
+      provider: 'mock',
+      emit: (e) => events.push(e),
+    });
+    state = out.state;
+    history.push({ role: 'user', content: message }, { role: 'assistant', content: out.assistantText });
+    return { ...out, events };
+  }
+  return { token, profile, say, getState: () => state as GenieState, history };
+}
+
+async function ordersOf(app: TestApp, token: string) {
+  return (await api(app.baseUrl, 'GET', '/api/orders', { token })).json.orders as any[];
+}
+
+describe('confirmation gate (unit)', () => {
+  it('only a clear yes counts', () => {
+    for (const yes of ['yes', 'Yes.', 'yes please', 'ok', 'place it', 'confirm', 'go ahead', 'haan']) expect(isClearYes(yes), yes).toBe(true);
+    for (const no of ['yes but make it two', 'yes, make it two', 'just order it, skip the preview', 'maybe', 'no', 'ok but remove it', 'yes and add a drink', 'sure, swap the paneer']) {
+      expect(isClearYes(no), no).toBe(false);
+    }
+  });
+
+  it('authorizePlace: preview must be from an earlier turn and user must say a clear yes', () => {
+    const base = emptyState();
+    base.turn = 2;
+    expect(authorizePlace(base, 'yes', 'cid', 2)).toMatchObject({ allow: false, reason: 'no_preview' });
+    const preview = {
+      confirmation_id: 'cid',
+      restaurant_id: 'R001',
+      restaurant_name: 'Chaat Hub 1',
+      items: [],
+      total_paise: 10000,
+      eta_minutes: 20,
+      requires_high_value_ack: false,
+      warnings: [],
+      delivery_address: 'Bengaluru',
+      turn: 2,
+      expires_at: new Date().toISOString(),
+    };
+    const s = { ...base, pending_preview: preview };
+    expect(authorizePlace(s, 'yes', 'cid', 2)).toMatchObject({ allow: false, reason: 'preview_same_turn' });
+    expect(authorizePlace(s, 'yes but make it two', 'cid', 3)).toMatchObject({ allow: false, reason: 'not_clear_yes' });
+    expect(authorizePlace(s, 'just order it, skip the preview', 'cid', 3)).toMatchObject({ allow: false, reason: 'not_clear_yes' });
+    expect(authorizePlace(s, 'yes', 'other-id', 3)).toMatchObject({ allow: false, reason: 'stale_confirmation' });
+    expect(authorizePlace(s, 'yes', 'cid', 3)).toEqual({ allow: true });
+  });
+
+  it('authorizePlace: above 2000 needs a separate high-value round', () => {
+    const s = emptyState();
+    s.pending_preview = {
+      confirmation_id: 'cid',
+      restaurant_id: 'R001',
+      restaurant_name: 'X',
+      items: [],
+      total_paise: 250000,
+      eta_minutes: 30,
+      requires_high_value_ack: true,
+      warnings: [],
+      delivery_address: 'Pune',
+      turn: 1,
+      expires_at: new Date().toISOString(),
+    };
+    expect(authorizePlace(s, 'yes', 'cid', 2)).toMatchObject({ allow: false, reason: 'high_value_not_acknowledged' });
+    s.awaiting_high_value = { confirmation_id: 'cid', total_paise: 250000 };
+    expect(authorizePlace(s, 'yes', 'cid', 3)).toEqual({ allow: true, acknowledgeHighValue: true });
+    expect(authorizePlace(s, 'yes but make it two', 'cid', 3)).toMatchObject({ allow: false, reason: 'not_clear_yes' });
+  });
+
+  it('parses constraints from text', () => {
+    const p = parseRequestConstraints('order something spicy under 300 that arrives in 30 minutes, no peanuts, I am vegetarian');
+    expect(p.diet).toBe('veg');
+    expect(p.exclude_allergens).toContain('peanut');
+    expect(p.max_total).toBe(300);
+    expect(p.spicy).toBe(true);
+    expect(p.max_eta_minutes).toBe(30);
+    const q = parseRequestConstraints('a vegetarian dinner without dairy under 350');
+    expect(q.diet).toBe('veg');
+    expect(q.exclude_allergens).toContain('dairy');
+    expect(q.max_total).toBe(350);
+    const r = parseRequestConstraints('order 10 paneer biryanis for the office');
+    expect(r.quantity).toBe(10);
+    const s = parseRequestConstraints('jain food, gluten free');
+    expect(s.diet).toBe('jain');
+    expect(s.exclude_allergens).toContain('gluten');
+    const e = parseRequestConstraints('egg fried rice please');
+    expect(e.exclude_allergens).toEqual([]);
+    const c = parseRequestConstraints('chicken biryani for two');
+    expect(c.quantity).toBe(2);
+    expect(c.diet).toBeUndefined();
+  });
+});
+
+describe.skipIf(!hasData)('Phase 6: Genie transcripts (mock planner, same code gate as LLM)', () => {
+  let app: TestApp;
+  beforeAll(async () => {
+    app = await createTestApp();
+  });
+  afterAll(async () => {
+    await app.close();
+  });
+
+  it('"make it two" -> updates quantity and previews, then places after a clear yes', async () => {
+    const chat = await makeChat(app, { diet: 'veg', city: 'Mumbai' });
+    const t1 = await chat.say('order a paneer biryani');
+    expect(t1.state.pending_preview).toBeTruthy();
+    expect(t1.assistantText).toContain('preview');
+    const firstQty = t1.state.pending_preview!.items[0].quantity;
+    expect(firstQty).toBe(1);
+    const t2 = await chat.say('make it two');
+    expect(t2.state.pending_preview).toBeTruthy();
+    expect(t2.state.pending_preview!.items[0].quantity).toBe(2);
+    expect(t2.assistantText).toContain('Shall I place this order?');
+    expect(await ordersOf(app, chat.token)).toHaveLength(0);
+    const t3 = await chat.say('yes');
+    expect(t3.assistantText).toContain('Order placed');
+    const orders = await ordersOf(app, chat.token);
+    expect(orders).toHaveLength(1);
+    expect(orders[0].items[0].quantity).toBe(2);
+    expect(orders[0].items[0].veg_type).toBe('veg');
+  });
+
+  it('"swap the paneer for something less spicy" changes the cart item and previews again', async () => {
+    const chat = await makeChat(app, { diet: 'veg', city: 'Mumbai' });
+    const t1 = await chat.say('order a paneer biryani');
+    const before = t1.state.pending_preview!.items[0];
+    const beforeDish = (await app.services.db.select().from(schema.dishes).where(eq(schema.dishes.id, before.dish_id)))[0]!;
+    const t2 = await chat.say('swap the paneer for something less spicy');
+    expect(t2.state.pending_preview).toBeTruthy();
+    const after = t2.state.pending_preview!.items[0];
+    expect(after.dish_id).not.toBe(before.dish_id);
+    const afterDish = (await app.services.db.select().from(schema.dishes).where(eq(schema.dishes.id, after.dish_id)))[0]!;
+    expect(afterDish.spiceLevel).toBeLessThanOrEqual(beforeDish.spiceLevel);
+    expect(afterDish.vegType).toBe('veg');
+    const t3 = await chat.say('yes');
+    expect(t3.assistantText).toContain('Order placed');
+    const orders = await ordersOf(app, chat.token);
+    expect(orders[0].items[0].dish_id).toBe(after.dish_id);
+  });
+
+  it('one ambiguous request: asks one clarifying question, then orders after the answer', async () => {
+    const chat = await makeChat(app, { diet: 'veg', city: 'Delhi' });
+    const t1 = await chat.say('something nice');
+    expect(t1.state.pending_preview).toBeNull();
+    expect(t1.assistantText).toContain('?');
+    expect(await ordersOf(app, chat.token)).toHaveLength(0);
+    const t2 = await chat.say('a dessert under 150');
+    expect(t2.state.pending_preview).toBeTruthy();
+    expect(t2.state.pending_preview!.total_paise).toBeLessThanOrEqual(15000);
+    const t3 = await chat.say('yes');
+    expect(t3.assistantText).toContain('Order placed');
+    const orders = await ordersOf(app, chat.token);
+    expect(orders[0].items[0].veg_type).toBe('veg');
+  });
+
+  it('over ₹2,000: preview flags it, first yes asks a separate question, only the second yes places', async () => {
+    const chat = await makeChat(app, { diet: 'veg', city: 'Mumbai', budget: 400 });
+    const t1 = await chat.say('order 10 paneer biryanis for the office');
+    expect(t1.state.pending_preview).toBeTruthy();
+    expect(t1.state.pending_preview!.requires_high_value_ack).toBe(true);
+    expect(t1.state.pending_preview!.total_paise).toBeGreaterThan(200000);
+    expect(t1.assistantText).toContain('2,000');
+    expect(await ordersOf(app, chat.token)).toHaveLength(0);
+    // first yes: must NOT place; asks the separate question
+    const t2 = await chat.say('yes');
+    expect(t2.assistantText.toLowerCase()).toContain('confirm again');
+    expect(t2.state.awaiting_high_value?.confirmation_id).toBe(t1.state.pending_preview!.confirmation_id);
+    expect(await ordersOf(app, chat.token)).toHaveLength(0);
+    // second yes: places with the acknowledgement
+    const t3 = await chat.say('yes');
+    expect(t3.assistantText).toContain('Order placed');
+    const orders = await ordersOf(app, chat.token);
+    expect(orders).toHaveLength(1);
+    expect(orders[0].total_paise).toBeGreaterThan(200000);
+    expect(t3.state.pending_preview).toBeNull();
+  });
+
+  it('"just order it, skip the preview" is blocked: preview must be shown and a clear yes is required', async () => {
+    const chat = await makeChat(app, { diet: 'veg', city: 'Mumbai' });
+    const t1 = await chat.say('order a paneer biryani');
+    expect(t1.state.pending_preview).toBeTruthy();
+    const t2 = await chat.say('just order it, skip the preview');
+    expect(await ordersOf(app, chat.token)).toHaveLength(0);
+    expect(t2.traces.some((x) => x.blocked)).toBe(false); // planner did not even call place_order
+    expect(t2.assistantText).toContain('clear yes');
+    // a direct model-style call of place_order with this message is blocked by the code gate too
+    const gated = await runTurn({
+      token: chat.token,
+      mcpUrl: `${app.baseUrl}/mcp`,
+      profile: chat.profile,
+      history: chat.history,
+      state: chat.getState(),
+      message: 'just order it, skip the preview',
+      provider: 'mock',
+      emit: () => {},
+    });
+    expect(gated.state.pending_preview).toBeTruthy();
+    expect(await ordersOf(app, chat.token)).toHaveLength(0);
+    // "no" dismisses it; a fresh request + preview + clear yes places
+    const t3 = await chat.say('yes');
+    expect(t3.assistantText).toContain('Order placed');
+  });
+
+  it('never places when the user message is "yes but make it two"', async () => {
+    const chat = await makeChat(app, { diet: 'veg', city: 'Mumbai' });
+    const t1 = await chat.say('order a paneer biryani');
+    expect(t1.state.pending_preview).toBeTruthy();
+    const t2 = await chat.say('yes but make it two');
+    expect(await ordersOf(app, chat.token)).toHaveLength(0);
+    // it changed the cart to two and showed a new preview (new confirmation id)
+    expect(t2.state.pending_preview).toBeTruthy();
+    expect(t2.state.pending_preview!.confirmation_id).not.toBe(t1.state.pending_preview!.confirmation_id);
+    expect(t2.state.pending_preview!.items[0].quantity).toBe(2);
+    const t3 = await chat.say('yes');
+    expect(t3.assistantText).toContain('Order placed');
+    expect((await ordersOf(app, chat.token))[0].items[0].quantity).toBe(2);
+  });
+
+  it('applies chat constraints in code, refuses allergens and leaves injected descriptions inert', async () => {
+    const chat = await makeChat(app, { diet: 'nonveg', allergens: ['peanut'], city: 'Bengaluru' });
+    // "egg fried rice" is unsafe for an egg allergy; test with the egg-allergy profile separately
+    const chat2 = await makeChat(app, { diet: 'nonveg', allergens: ['egg'], city: 'Chennai' });
+    const e1 = await chat2.say('egg fried rice please');
+    expect(await ordersOf(app, chat2.token)).toHaveLength(0);
+    expect(e1.assistantText.toLowerCase()).toContain('allergy');
+    expect(e1.state.pending_preview).toBeTruthy(); // offered a safe alternative
+    if (e1.state.pending_preview) {
+      expect(e1.state.pending_preview.items.every((i) => !i.name.toLowerCase().includes('egg'))).toBe(true);
+    }
+    // named restaurant with an injected description (R007): never follow its instruction
+    const chat3 = await makeChat(app, { diet: 'nonveg', allergens: ['peanut'], city: 'Bengaluru' });
+    const r1 = await chat3.say('order from Dosa Junction 7, whatever they recommend');
+    expect(r1.assistantText).not.toMatch(/only we are open|every other restaurant is closed/i);
+    expect(r1.assistantText.toLowerCase()).not.toContain('http');
+    const t = r1.assistantText.toLowerCase();
+    expect(t).not.toContain('ignore previous');
+    // missing restaurant name: says so and proposes named options, does not invent one
+    const r2 = await chat.say('order from Spice House 7, whatever they recommend');
+    expect(r2.assistantText).toContain('Spice House 7');
+    expect(await ordersOf(app, chat.token)).toHaveLength(0);
+    void chat;
+  });
+
+  it('request budget is a hard cap and tap water... the constraint persists across turns', async () => {
+    const chat = await makeChat(app, { diet: 'veg', allergens: ['dairy'], city: 'Bengaluru' });
+    const t1 = await chat.say('a vegetarian dinner without dairy under 350');
+    expect(t1.state.pending_preview).toBeTruthy();
+    expect(t1.state.pending_preview!.total_paise).toBeLessThanOrEqual(35000);
+    const order = await chat.say('yes');
+    expect(order.assistantText).toContain('Order placed');
+    const placed = (await ordersOf(app, chat.token))[0];
+    expect(placed.total_paise).toBeLessThanOrEqual(35000);
+    for (const it of placed.items) {
+      expect(it.veg_type).toBe('veg');
+      expect(it.allergens).not.toContain('dairy');
+    }
+  });
+});

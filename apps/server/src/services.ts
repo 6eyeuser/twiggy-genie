@@ -174,6 +174,10 @@ export interface Services {
   cancelOrder(userId: string, orderId: string): Promise<any>;
   listOrders(userId: string): Promise<any[]>;
   tickActiveOrders(): Promise<void>;
+
+  // genie chat state (not commerce data)
+  getAgentState(userId: string, conversationId: string): Promise<{ conversation_id: string; state: any; messages: Array<{ role: string; content: any }> }>;
+  saveAgentState(userId: string, conversationId: string, state: any, messages: Array<{ role: string; content: any }>): Promise<void>;
 }
 
 export function createServices(handle: DbHandle, config: AppConfig): Services {
@@ -1190,6 +1194,45 @@ export function createServices(handle: DbHandle, config: AppConfig): Services {
     }
   }
 
+  async function getAgentState(userId: string, conversationId: string) {
+    const st = (await db.select().from(schema.agentState).where(and(eq(schema.agentState.userId, userId), eq(schema.agentState.conversationId, conversationId))).limit(1))[0];
+    const msgs = await db
+      .select()
+      .from(schema.chatMessages)
+      .where(and(eq(schema.chatMessages.userId, userId), eq(schema.chatMessages.conversationId, conversationId)))
+      .orderBy(asc(schema.chatMessages.createdAt));
+    return {
+      conversation_id: conversationId,
+      state: (st?.state as any) ?? {},
+      messages: msgs.map((m) => ({ role: m.role, content: m.content })),
+    };
+  }
+
+  async function saveAgentState(userId: string, conversationId: string, state: any, messages: Array<{ role: string; content: any }>) {
+    const now = clock.now();
+    await db.transaction(async (tx) => {
+      await tx
+        .insert(schema.agentState)
+        .values({ userId, conversationId, state, updatedAt: now })
+        .onConflictDoUpdate({
+          target: [schema.agentState.userId, schema.agentState.conversationId],
+          set: { state, updatedAt: now },
+        });
+      await tx.delete(schema.chatMessages).where(and(eq(schema.chatMessages.userId, userId), eq(schema.chatMessages.conversationId, conversationId)));
+      if (messages.length) {
+        await tx.insert(schema.chatMessages).values(
+          messages.slice(-60).map((m, i) => ({
+            userId,
+            conversationId,
+            role: m.role,
+            content: m.content,
+            createdAt: new Date(now.getTime() + i),
+          })),
+        );
+      }
+    });
+  }
+
   return {
     handle,
     db,
@@ -1219,5 +1262,7 @@ export function createServices(handle: DbHandle, config: AppConfig): Services {
     cancelOrder,
     listOrders,
     tickActiveOrders,
+    getAgentState,
+    saveAgentState,
   };
 }
