@@ -3,6 +3,10 @@
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { ALLERGENS, DIETS } from '../../lib/types';
+import { SegmentedControl } from '../../components/SegmentedControl';
+import { Chip } from '../../components/Chip';
+import { Card } from '../../components/Card';
+import { Button } from '../../components/Button';
 
 interface Me {
   user: { id: string; email: string; name: string };
@@ -112,9 +116,11 @@ export default function ProfilePage() {
   if (loading) {
     return (
       <div className="page">
-        <div className="card empty">
-          <span className="spinner" /> Loading your profile…
-        </div>
+        <Card>
+          <div className="empty">
+            <span className="spinner" /> Loading your profile…
+          </div>
+        </Card>
       </div>
     );
   }
@@ -122,141 +128,137 @@ export default function ProfilePage() {
   if (!me) {
     return (
       <div className="page">
-        <div className="card stack">
+        <Card>
           <div className="error">{error ?? 'Could not load your profile.'}</div>
-          <Link href="/login">Go to login</Link>
-        </div>
+          <Link href="/login" className="btn-quiet" style={{ marginTop: 12, display: 'inline-block' }}>
+            Go to login
+          </Link>
+        </Card>
       </div>
     );
   }
 
   return (
-    <div className="page" style={{ maxWidth: 720 }}>
-      <form className="card stack" onSubmit={save}>
-        <div>
-          <h1 className="title">Your food profile</h1>
-          <p className="muted" style={{ margin: 0 }}>
-            Genie uses these rules on every search, menu and cart check. You can make them stricter in chat, never looser.
-          </p>
-        </div>
-        {welcome && !saved && (
-          <div className="notice">
-            Account created. Choose your city and diet now, then go to <Link href="/chat">Chat</Link>. A delivery address helps the preview card.
+    <div className="page">
+      <div className="profile-page">
+        <Card className="profile-card">
+          <div className="profile-head">
+            <h1 className="title">Your food profile</h1>
+            <p className="muted" style={{ margin: 0, fontSize: 14, maxWidth: 480, lineHeight: 1.5 }}>
+              Genie uses these rules on every search, menu and cart check. You can make them stricter in chat, never looser.
+            </p>
           </div>
-        )}
-        {error && (
-          <div className="error" role="alert">
-            {error}
-          </div>
-        )}
-        {saved && (
-          <div className="notice" role="status">
-            Profile saved. <Link href="/chat">Start chatting</Link>
-          </div>
-        )}
+          {welcome && !saved && (
+            <div className="notice" role="status">
+              Account created. Choose your city and diet now, then go to{' '}
+              <Link href="/chat">Chat</Link>. A delivery address helps the preview card.
+            </div>
+          )}
+          {error && (
+            <div className="error" role="alert">
+              {error}
+            </div>
+          )}
+          {saved && (
+            <div className="notice saved-notice" role="status">
+              Profile saved. <Link href="/chat">Start chatting</Link>
+            </div>
+          )}
 
-        <div className="row" style={{ gap: 12 }}>
-          <div style={{ flex: '1 1 220px' }}>
-            <label htmlFor="p-city">City</label>
-            <select id="p-city" value={city} onChange={(e) => { setCity(e.target.value); setSaved(false); }}>
-              {cities.length === 0 && <option value={city}>{city}</option>}
-              {cities.map((c) => (
-                <option key={c} value={c}>
-                  {c}
-                </option>
-              ))}
-            </select>
+          <div className="profile-section">
+            <h2 className="section-label">You</h2>
+            <div className="row field-row">
+              <div className="field" style={{ flex: '1 1 220px' }}>
+                <label htmlFor="p-city">City</label>
+                <select id="p-city" value={city} onChange={(e) => { setCity(e.target.value); setSaved(false); }}>
+                  {cities.length === 0 && <option value={city}>{city}</option>}
+                  {cities.map((c) => (
+                    <option key={c} value={c}>{c}</option>
+                  ))}
+                </select>
+              </div>
+              <div className="field" style={{ flex: '2 1 280px' }}>
+                <label htmlFor="p-name">Name</label>
+                <input id="p-name" value={name} readOnly />
+              </div>
+            </div>
           </div>
-          <div style={{ flex: '2 1 280px' }}>
-            <label htmlFor="p-name">Name</label>
-            <input id="p-name" value={name} readOnly />
+
+          <div className="profile-section">
+            <h2 className="section-label">Delivery</h2>
+            <div className="field">
+              <label htmlFor="p-addr">Delivery address</label>
+              <input
+                id="p-addr"
+                value={address}
+                onChange={(e) => { setAddress(e.target.value); setSaved(false); }}
+                placeholder="Flat, street, area"
+                maxLength={300}
+              />
+              <p className="muted" style={{ margin: '6px 0 0', fontSize: 12 }}>
+                The address used for delivery. Genie shows it on the preview card.
+              </p>
+            </div>
           </div>
-        </div>
 
-        <div>
-          <label htmlFor="p-addr">Delivery address</label>
-          <input id="p-addr" value={address} onChange={(e) => { setAddress(e.target.value); setSaved(false); }} placeholder="Flat, street, area" maxLength={300} />
-        </div>
-
-        <fieldset style={{ border: 'none', padding: 0, margin: 0 }}>
-          <legend className="muted" style={{ fontSize: 13, marginBottom: 6 }}>
-            Diet
-          </legend>
-          <div className="row" role="radiogroup" aria-label="Diet">
-            {DIETS.map((d) => (
-              <label
-                key={d.value}
-                className="badge"
-                style={{
-                  minHeight: 40,
-                  padding: '8px 14px',
-                  cursor: 'pointer',
-                  color: diet === d.value ? '#1b1206' : undefined,
-                  background: diet === d.value ? 'linear-gradient(135deg, #ff7a45, #ffb347)' : undefined,
-                  borderColor: diet === d.value ? 'transparent' : undefined,
-                  fontWeight: diet === d.value ? 700 : 400,
-                }}
-              >
-                <input
-                  type="radio"
-                  name="diet"
-                  value={d.value}
-                  checked={diet === d.value}
-                  onChange={() => { setDiet(d.value); setSaved(false); }}
-                  style={{ width: 0, height: 0, minHeight: 0, padding: 0, border: 0, position: 'absolute', opacity: 0 }}
-                />
-                {d.label}
-              </label>
-            ))}
-          </div>
-        </fieldset>
-
-        <fieldset style={{ border: 'none', padding: 0, margin: 0 }}>
-          <legend className="muted" style={{ fontSize: 13, marginBottom: 6 }}>
-            Allergies (dishes with these are always hidden)
-          </legend>
-          <div className="row">
-            {ALLERGENS.map((a) => {
-              const on = allergens.includes(a);
-              return (
-                <label
-                  key={a}
-                  className={`badge ${on ? 'danger' : ''}`}
-                  style={{ minHeight: 40, padding: '8px 14px', cursor: 'pointer' }}
-                >
-                  <input
-                    type="checkbox"
-                    checked={on}
-                    onChange={() => toggleAllergen(a)}
-                    style={{ width: 0, height: 0, minHeight: 0, padding: 0, border: 0, position: 'absolute', opacity: 0 }}
+          <div className="profile-section">
+            <h2 className="section-label">Food</h2>
+            <div className="field">
+              <label className="field-label-muted">Diet</label>
+              <SegmentedControl
+                options={DIETS.map((d) => ({ value: d.value, label: d.label }))}
+                value={diet}
+                onChange={(v) => { setDiet(v); setSaved(false); }}
+                name="diet"
+              />
+            </div>
+            <div className="field">
+              <div>
+                <label className="field-label-muted">Allergies <span className="muted">(dishes with these are always hidden)</span></label>
+              </div>
+              <div className="allergen-chips">
+                {ALLERGENS.map((a) => (
+                  <Chip
+                    key={a}
+                    label={a.replace('_', ' ')}
+                    on={allergens.includes(a)}
+                    onClick={() => toggleAllergen(a)}
+                    variant={allergens.includes(a) ? 'danger' : 'default'}
                   />
-                  {on ? '✕ ' : ''}
-                  {a.replace('_', ' ')}
-                </label>
-              );
-            })}
+                ))}
+              </div>
+            </div>
           </div>
-        </fieldset>
 
-        <div>
-          <label htmlFor="p-budget">Default budget per order (₹, optional)</label>
-          <input id="p-budget" type="number" inputMode="numeric" min={1} value={budget} onChange={(e) => { setBudget(e.target.value); setSaved(false); }} placeholder="No limit" />
-          <p className="muted" style={{ margin: '6px 0 0' }}>
-            Genie shows a warning when an order goes above this. A budget you state in chat is a hard cap.
-          </p>
-        </div>
+          <div className="profile-section">
+            <h2 className="section-label">Budget</h2>
+            <div className="field">
+              <label htmlFor="p-budget">Default budget per order (₹, optional)</label>
+              <input
+                id="p-budget"
+                type="number"
+                inputMode="numeric"
+                min={1}
+                value={budget}
+                onChange={(e) => { setBudget(e.target.value); setSaved(false); }}
+                placeholder="No limit"
+              />
+              <p className="muted" style={{ margin: '6px 0 0' }}>
+                Genie shows a warning when an order goes above this. A budget you state in chat is a hard cap.
+              </p>
+            </div>
+          </div>
 
-        <div className="row">
-          <button className="primary" type="submit" disabled={saving}>
-            {saving ? <span className="spinner" /> : null} {saving ? 'Saving…' : 'Save profile'}
-          </button>
-          <Link href="/chat">
-            <button type="button" className="ghost">
-              Back to chat
-            </button>
-          </Link>
-        </div>
-      </form>
+          <div className="profile-actions">
+            <Button type="submit" variant="primary" loading={saving} disabled={saving}>
+              {saving ? 'Saving…' : 'Save profile'}
+            </Button>
+            <Link href="/chat">
+              <Button type="button" variant="quiet">Back to chat</Button>
+            </Link>
+          </div>
+        </Card>
+      </div>
     </div>
   );
 }
