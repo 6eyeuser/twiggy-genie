@@ -1,52 +1,33 @@
 'use client';
 
 import Link from 'next/link';
-import { usePathname, useRouter } from 'next/navigation';
-import { useEffect, useState } from 'react';
+import { usePathname } from 'next/navigation';
+import { Orb } from './Orb';
 
 export function Nav() {
   const pathname = usePathname();
-  const router = useRouter();
-  const [authed, setAuthed] = useState(false);
 
-  useEffect(() => {
-    let alive = true;
-    fetch('/api/me')
-      .then((r) => (alive ? setAuthed(r.ok) : undefined))
-      .catch(() => undefined);
-    return () => {
-      alive = false;
-    };
-  }, [pathname]);
+  const isAuthPage = pathname === '/login' || pathname === '/signup';
 
-  const logout = async () => {
-    await fetch('/api/auth/logout', { method: 'POST' });
-    router.push('/login');
-    router.refresh();
-  };
+  if (isAuthPage) {
+    return null;
+  }
 
   return (
     <header className="topbar">
-      <Link href={authed ? '/chat' : '/login'} className="brand" aria-label="Twiggy Genie home">
-        <span className="dot" /> Twiggy Genie
-      </Link>
+      <div className="brand">
+        <Orb size={18} mood="idle" staticSize />
+        <span>Twiggy Genie</span>
+      </div>
       <nav className="nav">
-        {authed ? (
-          <>
-            <Link href="/chat">Chat</Link>
-            <Link href="/profile">Profile</Link>
-            <Link href="/tokens">API tokens</Link>
-            <button className="ghost" onClick={logout} style={{ minHeight: 36, padding: '6px 10px' }}>
-              Log out
-            </button>
-          </>
-        ) : (
-          <>
-            <Link href="/login">Log in</Link>
-            <Link href="/signup">Sign up</Link>
-          </>
-        )}
+        <Link href="/chat" className="nav-btn">Chat</Link>
+        <Link href="/profile" className="nav-btn">Profile</Link>
+        <Link href="/tokens" className="nav-btn">API tokens</Link>
       </nav>
+      <div className="nav">
+        <Link href="/login" className="nav-btn">Log in</Link>
+        <Link href="/signup" className="nav-btn" style={{ color: 'var(--accent)' }}>Sign up</Link>
+      </div>
     </header>
   );
 }
