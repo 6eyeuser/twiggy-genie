@@ -43,6 +43,8 @@ export const ERROR_CODES = [
   'UNAUTHENTICATED',
   'FORBIDDEN',
   'RATE_LIMITED',
+  'EMAIL_TAKEN',
+  'INVALID_CREDENTIALS',
   'INTERNAL',
 ] as const;
 export type ErrorCode = (typeof ERROR_CODES)[number];
@@ -286,6 +288,8 @@ export const searchRestaurantsOutputSchema = z.object({
       city: z.string(),
       cuisine: z.string(),
       rating: z.number(),
+      lat: z.number(),
+      lng: z.number(),
       open_hours: z.string(),
       is_open: z.boolean(),
       open_now: z.boolean(),
