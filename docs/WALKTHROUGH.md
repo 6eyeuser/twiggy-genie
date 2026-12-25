@@ -202,7 +202,20 @@ Commit: `768a90a`.
   `docs/DATA.md`, `evals/README.md`.
 - CI: added `pnpm evals` after `pnpm test` in `.github/workflows/ci.yml`.
 - Verified locally: `pnpm typecheck`, `pnpm lint`, `pnpm test`, `pnpm --filter @twiggy/web build`,
-  and a clean-clone run (see the final report).
+  and a clean-clone run in a fresh folder:
+
+```
+pnpm install --frozen-lockfile   -> done
+pnpm fetch-data                  -> dataset ready
+pnpm db:migrate                  -> migrations applied (pglite), 14 tables
+pnpm db:seed                     -> 120 restaurants, 3000 dishes, 0 rejected
+pnpm typecheck                   -> 6 packages Done
+pnpm lint                        -> clean
+pnpm test                        -> 10 files, 132 tests passed
+pnpm evals                       -> 40/40 intents (mock planner)
+pnpm --filter @twiggy/web build  -> Compiled successfully
+pnpm e2e                         -> 1 passed (27.1 s)
+```
 - Not deployed: see `TODO_HUMAN.md` section 3 for the Neon + Node host + Vercel steps and env vars.
 
 ## Phase 11 - bonus (optional)

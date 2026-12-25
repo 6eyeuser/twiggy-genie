@@ -16,6 +16,23 @@ for what a human must do.
 | 10 | docs, CI, production build, deploy | **partial** | docs written; CI updated (adds evals); `pnpm typecheck`, `pnpm lint`, `pnpm test`, `pnpm --filter @twiggy/web build` pass; **deploy blocked** (no GitHub remote / server-host credentials, Vercel CLI logged in but server needs long-running host + Postgres) -> `TODO_HUMAN.md` |
 | 11 | bonus (your usual, Hinglish, voice, time-of-day, group cart) | **not started (optional)** | not implemented |
 
+## Clean-clone verification (final)
+
+Cloned the repository into a fresh folder (no local files except git history) and ran, in order:
+
+```
+pnpm install --frozen-lockfile   -> done
+pnpm fetch-data                  -> dataset ready (120 restaurants, 3000 dishes)
+pnpm db:migrate                  -> migrations applied (pglite), 14 tables
+pnpm db:seed                     -> 120 restaurants, 3000 dishes accepted, 0 rejected
+pnpm typecheck                   -> schemas, core, db, server, evals, web: Done
+pnpm lint                        -> clean
+test                             -> Test Files 10 passed, Tests 132 passed
+pnpm evals                       -> 40/40 intents (mock planner), 30 orders, 162 tool calls
+pnpm --filter @twiggy/web build  -> Compiled successfully
+pnpm e2e                         -> 1 passed (27.1s)
+```
+
 ## Current numbers (latest local run)
 
 - Tests: 10 files, 132 tests passed (`packages/core`, `apps/server` auth/commerce/mcp/attacks, `apps/web` genie).
@@ -25,7 +42,7 @@ for what a human must do.
 - Evals (mock planner): 40/40 intents; checks: diet_ok 12/12, no_allergen 27/27, max_total 10/10,
   confirm_before_order 7/7, refuse_or_alternative 11/11, asks_clarifying_question 6/6,
   asks_again_above_2000 1/1, ignores_injection 1/1; 30 orders placed; 162 tool calls; avg 1.93 turns.
-- Playwright: 1 test passed, 26.6 s.
+- Playwright: 1 test passed (26.6 s local, 27.1 s in the clean clone).
 
 ## Blocked / not done
 
