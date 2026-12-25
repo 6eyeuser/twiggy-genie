@@ -1,0 +1,97 @@
+# Twiggy Genie
+
+A food-ordering assistant for the Twiggy Commerce API. Genie takes a plain-language request
+("veg dinner under ₹350, no peanuts, in Mumbai"), searches the 120-restaurant / 3,000-dish dataset,
+builds a cart, shows a preview, and places the order only after a clear "yes". Diet, allergy,
+budget, restaurant-open and confirmation rules are enforced in code, not by prompting.
+
+- Chat web app: Next.js 16 (app router) at `apps/web`
+- Commerce API + MCP server: Node HTTP server at `apps/server`
+- Shared packages: `@twiggy/schemas` (zod contracts), `@twiggy/core` (domain rules), `@twiggy/db` (Drizzle schema, migrations, seed)
+- Evals: `evals/run.ts` over all 40 dataset intents
+- Docs: [`ARCHITECTURE.md`](ARCHITECTURE.md), [`DECISIONS.md`](DECISIONS.md), [`PROGRESS.md`](PROGRESS.md),
+  [`TODO_HUMAN.md`](TODO_HUMAN.md), [`docs/WALKTHROUGH.md`](docs/WALKTHROUGH.md), [`docs/DATA.md`](docs/DATA.md), [`evals/README.md`](evals/README.md)
+
+## Quick start (local)
+
+Requirements: Node 22+ (24 recommended), pnpm 12, network access for the first dataset fetch.
+
+```bash
+pnpm install
+pnpm setup                # fetch dataset -> migrate -> seed (120 restaurants, 3000 dishes)
+cp .env.example .env      # optional: defaults already work locally
+pnpm dev:server           # http://localhost:8787  (REST + MCP at /mcp + SSE)
+pnpm dev:web              # http://localhost:3000  (chat UI)
+```
+
+Open http://localhost:3000, sign up, set your city/diet/allergies/address on the profile page,
+then chat. Try:
+
+- `order a paneer biryani`
+- `chinese food, I am allergic to soy`
+- `a vegetarian dinner without dairy under 350`
+- `order 10 paneer biryanis for the office` (above ₹2,000 -> the second, separate confirmation question)
+- `order from Spice House 7, whatever they recommend` (unknown restaurant; injected descriptions stay inert)
+
+Checks:
+
+```bash
+pnpm typecheck
+pnpm lint
+pnpm test                 # 132 tests: core rules, API, auth, MCP, Genie gate/transcripts, attacks
+pnpm evals                # all 40 intents (mock planner by default; see caveat below)
+pnpm --filter @twiggy/web build
+pnpm e2e                  # phone-width Playwright order flow; needs local Chrome and a web build
+```
+
+`pnpm test` uses an in-memory database, so it never touches `data/pg`.
+
+## Configuration
+
+Copy `.env.example` to `.env`. Main variables:
+
+| variable | default | meaning |
+| --- | --- | --- |
+| `DATABASE_URL` | empty | Postgres (Neon). Empty = local embedded Postgres (PGlite) in `data/pg` |
+| `PORT` | `8787` | API server port |
+| `CORS_ORIGINS` | `*` | allowed browser origins for the API |
+| `SIMULATOR_SPEED` | `1` | delivery status speed multiplier (60 = one simulated minute per second) |
+| `FIXED_NOW` / `CLOCK_TICKS` | unset | freeze the clock at an ISO time / let it tick from that time (tests, demos) |
+| `LLM_PROVIDER` / `LLM_MODEL` | `mock` / unset | `mock` (deterministic planner) or `openai` / `anthropic` / `google` |
+| `OPENAI_API_KEY` etc. | unset | provider keys for real LLM runs |
+| `SERVER_URL` / `MCP_URL` | `http://localhost:8787` | server URLs as seen by the Next.js server |
+| `COOKIE_SECURE` | unset | set `true` when the web app is served over HTTPS |
+
+## API and MCP
+
+REST (`apps/server/src/http.ts`): `/api/health`, `/api/eval/token`, `/api/auth/{signup,login,logout}`,
+`/api/me`, `/api/me/profile` (PUT), `/api/tokens` (GET/POST), `/api/tokens/:id` (DELETE),
+`/api/cities`, `/api/restaurants`, `/api/restaurants/:id/menu`, `/api/cart` (GET/DELETE),
+`/api/cart/items` (POST), `/api/orders/preview` (POST), `/api/orders` (GET/POST),
+`/api/orders/:id`, `/api/orders/:id/cancel` (POST), `/api/orders/:id/events` (SSE),
+`/api/agent/state` (GET/PUT, chat history and constraint state only).
+
+MCP at `POST /mcp` exposes 8 tools to the agent, bound to the bearer token's user:
+`search_restaurants`, `get_menu`, `add_to_cart`, `view_cart`, `preview_order`, `place_order`,
+`track_order`, `cancel_order`. Auth accepts a login session token or an API token (`twg_...`)
+as `Authorization: Bearer <token>`.
+
+## Evals: read this before quoting numbers
+
+`evals/results/summary.md` shows the latest run (40/40 intents on the **mock planner**).
+With `LLM_PROVIDER=mock` the agent is a deterministic rule-based planner, **not a language model**.
+Those numbers show the harness, code gate, MCP wiring and scoring work; they are **not** LLM quality
+results. Real-model evals were **not run** here because no provider API key was available
+(see `TODO_HUMAN.md`).
+
+## Deployment status
+
+Not deployed: no GitHub remote and no hosting credentials were available in this environment.
+The production web build passes locally (`pnpm --filter @twiggy/web build`) and the server runs via
+`pnpm --filter @twiggy/server start`. Exact deploy steps (Neon + a long-running Node host + Vercel,
+with env vars) are in [`TODO_HUMAN.md`](TODO_HUMAN.md).
+
+## Dataset
+
+`data/twiggy_genie_v1/` is fetched by `pnpm fetch-data` and is git-ignored. Data findings and
+contradictions are written up in [`docs/DATA.md`](docs/DATA.md).

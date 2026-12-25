@@ -24,6 +24,7 @@ jobs:
       - run: pnpm typecheck
       - run: pnpm lint
       - run: pnpm test
+      - run: pnpm evals
       - run: pnpm --filter @twiggy/web build
         env:
           NEXT_PUBLIC_SERVER_URL: http://localhost:8787
