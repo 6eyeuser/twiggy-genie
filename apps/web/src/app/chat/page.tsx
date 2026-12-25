@@ -1,10 +1,25 @@
 'use client';
 
-import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import Link from 'next/link';
 import { ORDER_STEPS, rupees, stepLabel, type Cart, type ChatMsg, type Order, type PreviewRecord, type ToolTrace } from '../../lib/types';
+import { Orb } from '../../components/Orb';
+import { VegMark } from '../../components/VegMark';
+import { SpiceMeter } from '../../components/SpiceMeter';
+import { PriceText } from '../../components/PriceText';
+import { Chip } from '../../components/Chip';
+import { Card } from '../../components/Card';
+import { Sheet } from '../../components/Sheet';
+import { Button } from '../../components/Button';
+import { EmptyState } from '../../components/EmptyState';
+import { Icon } from '../../components/Icons';
 
-const QUICK = ['Order a paneer biryani', 'Show me veg Chinese under ₹300', 'What is in my cart?'];
+const SUGGESTIONS = [
+  'Something spicy under ₹300',
+  'Jain lunch in 30 minutes',
+  'A dessert under ₹150',
+  'Vegetarian, no peanuts',
+];
 
 function traceLine(t: ToolTrace): string {
   const args = Object.keys(t.args ?? {}).length ? JSON.stringify(t.args) : '{}';
@@ -23,6 +38,9 @@ export default function ChatPage() {
   const [error, setError] = useState<string | null>(null);
   const [input, setInput] = useState('');
   const [cartBusy, setCartBusy] = useState(false);
+  const [cartOpen, setCartOpen] = useState(false);
+  const [dishes, setDishes] = useState<Array<{ dish_id: string; name: string; restaurant: string; price_paise: number; veg_type?: string; spice_level?: number; eta_minutes?: number }> | null>(null);
+  const [dishesOpen, setDishesOpen] = useState(false);
   const bottomRef = useRef<HTMLDivElement | null>(null);
   const busyRef = useRef(false);
 
@@ -197,6 +215,8 @@ export default function ChatPage() {
               patchAssistant((m) => ({ ...m, traces: [...(m.traces ?? []), ev.trace as ToolTrace] }));
             } else if (ev.type === 'preview') {
               setPreview(ev.preview as PreviewRecord);
+              setDishes(ev.preview?.dishes ?? null);
+              setDishesOpen(true);
             } else if (ev.type === 'cart') {
               if (ev.cart) setCart(ev.cart as Cart);
             } else if (ev.type === 'order') {
@@ -256,16 +276,17 @@ export default function ChatPage() {
     }
   };
 
+  const empty = messages.length === 0 && !loading && !preview && !activeOrder;
+  const showOrderStatus = activeOrder != null;
+
   return (
     <div className="page">
       <div className="chat-layout">
         {/* -------- chat column -------- */}
-        <section className="card stack" aria-label="Chat with Genie">
-          <div>
-            <h1 className="title" style={{ fontSize: 19 }}>
-              What should we eat?
-            </h1>
-            <p className="muted" style={{ margin: 0 }}>
+        <section className="card stack chat-col" aria-label="Chat with Genie">
+          <div className="chat-head">
+            <h1 className="title" style={{ fontSize: 22, marginBottom: 4 }}>What should we eat?</h1>
+            <p className="muted" style={{ margin: 0, maxWidth: 650, lineHeight: 1.5 }}>
               Genie checks your diet and allergies on every dish. It shows a preview first and places the order only after you say yes.
             </p>
           </div>
@@ -273,40 +294,60 @@ export default function ChatPage() {
           {error && (
             <div className="error" role="alert">
               {error}{' '}
-              <button type="button" className="ghost" style={{ minHeight: 28, padding: '2px 8px', fontSize: 12 }} onClick={() => setError(null)}>
-                Dismiss
+              <button type="button" className="btn-quiet btn-icon" style={{ width: 28, height: 28, marginLeft: 8 }} onClick={() => setError(null)} aria-label="Dismiss">
+                ×
               </button>
             </div>
           )}
 
+          {/* empty state: orb + greeting + suggestion chips */}
+          {empty && (
+            <div className="empty-genie">
+              <Orb size={160} mood="idle" />
+              <p className="greeting" style={{ marginTop: 16, lineHeight: 1.5 }}>
+                Hi! Tell me what you feel like eating, your budget, or a restaurant name. I will find safe options for your profile.
+              </p>
+              <div className="quick" aria-label="Suggestions">
+                {SUGGESTIONS.map((s) => (
+                  <Chip key={s} label={s} onClick={() => void send(s)} variant="default" />
+                ))}
+              </div>
+            </div>
+          )}
+
           <div className="messages" role="log" aria-live="polite" aria-label="Messages">
-            {loading ? (
+            {loading && !messages.length ? (
               <div className="empty">
                 <span className="spinner" /> Loading your chat…
               </div>
-            ) : messages.length === 0 ? (
-              <div className="empty">
-                <div style={{ fontSize: 32, marginBottom: 6 }}>🍽️</div>
-                Hi! Tell me what you feel like eating, your budget, or a restaurant name. I will find safe options for your profile.
-              </div>
-            ) : (
+            ) : messages.length === 0 ? null : (
               messages.map((m) => (
-                <div key={m.id} className={`bubble ${m.role} fade-in`}>
+                <div key={m.id} className={`bubble ${m.role} message-enter`}>
                   {m.role === 'assistant' && m.traces && m.traces.length > 0 && (
                     <details className="trace">
                       <summary>
                         {m.traces.length} tool call{m.traces.length > 1 ? 's' : ''}
                       </summary>
                       {m.traces.map((t, i) => (
-                        <div key={i} className={`trace-item ${t.blocked ? 'blocked' : ''}`}>
+                        <div key={i} className={`bubble-trace-item ${t.blocked ? 'blocked' : ''}`}>
                           {traceLine(t)}
+                          {t.duration_ms != null && <div className="trace-dur">{t.duration_ms}ms</div>}
                         </div>
                       ))}
                     </details>
                   )}
-                  {m.role === 'assistant' && m.traces && m.traces.length > 0 ? <div style={{ marginTop: 6 }}>{m.content || (m.streaming ? '…' : '')}</div> : m.content || (m.streaming ? <span className="spinner" /> : '')}
+                  {m.role === 'assistant' && m.traces && m.traces.length > 0 ? (
+                    <div style={{ marginTop: 6 }}>{m.content || (m.streaming ? '…' : '')}</div>
+                  ) : (
+                    m.content || (m.streaming ? <span className="spinner" /> : '')
+                  )}
                 </div>
               ))
+            )}
+            {preview && messages.length > 0 && (
+              <div className="bubble assistant message-enter" aria-label="Genie reply">
+                {preview.restaurant_name}
+              </div>
             )}
             <div ref={bottomRef} />
           </div>
@@ -317,12 +358,126 @@ export default function ChatPage() {
             </div>
           )}
 
+          {preview ? (
+            <div className="preview-card stack message-enter" aria-label="Order preview">
+              <div className="preview-head">
+                <h4 style={{ margin: 0 }}>Order preview</h4>
+                <span className="badge warn">Needs your yes</span>
+              </div>
+              <div className="muted" style={{ fontSize: 14, marginBottom: 10 }}>{preview.restaurant_name}</div>
+              <div className="preview-lines">
+                {preview.items.map((it) => (
+                  <div className="line" key={it.dish_id}>
+                    <span>
+                      {it.quantity} × {it.name}
+                    </span>
+                    <PriceText paise={it.line_total_paise} />
+                  </div>
+                ))}
+                {preview.warnings.map((w, i) => (
+                  <div key={i} className="notice">
+                    {w.message}
+                  </div>
+                ))}
+                <div className="line total">
+                  <span>Total</span>
+                  <PriceText paise={preview.total_paise} weight={700} />
+                </div>
+                {preview.eta_minutes != null && (
+                  <div className="muted" style={{ marginTop: 4 }}>
+                    Delivery ETA about {preview.eta_minutes} min{preview.delivery_address ? ` · ${preview.delivery_address}` : ''}
+                  </div>
+                )}
+                {preview.requires_high_value_ack && (
+                  <div className="notice warn">
+                    This order is above ₹2,000. Genie will ask you a second time before placing it. Confirm again to place.
+                  </div>
+                )}
+              </div>
+              <div className="preview-actions">
+                <Button type="button" variant="primary" onClick={() => void send('yes')} disabled={busy}>
+                  Confirm order
+                </Button>
+                <Button type="button" variant="quiet" onClick={() => void send('no')} disabled={busy}>
+                  Cancel
+                </Button>
+              </div>
+              <p className="muted" style={{ fontSize: 11.5, margin: 0 }}>
+                Confirm sends a clear “yes” to Genie. Nothing is placed without it.
+              </p>
+            </div>
+          ) : null}
+
+          {showOrderStatus && (
+            <div className="card stack" aria-label="Order status" data-status={activeOrder.status}>
+              <div className="panel-title">
+                <span>Order status</span>
+                {activeOrder.status === 'CANCELLED' ? (
+                  <span className="badge danger">Cancelled</span>
+                ) : activeOrder.status === 'DELIVERED' ? (
+                  <span className="badge ok">Delivered</span>
+                ) : (
+                  <span className="badge warn">Live</span>
+                )}
+              </div>
+              <div className="order-status-head">
+                <div style={{ fontWeight: 600 }}>{activeOrder.restaurant_name}</div>
+                <div className="muted" style={{ fontSize: 13 }}>
+                  #{activeOrder.id.slice(0, 8)} · <PriceText paise={activeOrder.total_paise} /> · ETA{' '}
+                  {new Date(activeOrder.eta_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                </div>
+              </div>
+              {activeOrder.status === 'CANCELLED' ? (
+                <div className="delivery-route" style={{ flexDirection: 'row', position: 'relative' }}>
+                  <div className="stop done">
+                    <span className="marker-dot" />
+                    <span className="stop-text">{stepLabel('PLACED')}</span>
+                  </div>
+                  <div className="stop current" style={{ marginLeft: 8 }}>
+                    <span className="marker-dot" />
+                    <span className="stop-text">{stepLabel('CANCELLED')}</span>
+                  </div>
+                </div>
+              ) : (
+                <div className="delivery-route" aria-label="Simulated delivery" role="list">
+                  {ORDER_STEPS.map((s, i) => {
+                    const curIdx = ORDER_STEPS.indexOf(activeOrder.status);
+                    const cls = i < curIdx ? 'done' : i === curIdx ? 'current' : '';
+                    // marker position based on step index — animate via inline left on the marker
+                    const step = ORDER_STEPS[curIdx];
+                    return (
+                      <div key={s} className={`delivery-stop ${cls}`} role="listitem">
+                        <span
+                          className="delivery-marker"
+                          data-status={s}
+                          style={{ left: `calc(${i * 20}% - 8px)` }}
+                        >
+                          <span className="marker-dot" />
+                        </span>
+                        <span className="stop-text">{stepLabel(s)}</span>
+                      </div>
+                    );
+                  })}
+                  <span className="simulated-tag">Simulated delivery · {activeOrder.id.slice(0, 8)}</span>
+                </div>
+              )}
+              {activeOrder.cancellable && (
+                <Button type="button" variant="danger" onClick={() => void send('cancel my order')} disabled={busy}>
+                  Cancel order
+                </Button>
+              )}
+              {activeOrder.status === 'DELIVERED' && (
+                <p className="muted" style={{ fontSize: 13, marginTop: 8, marginBottom: 0 }}>
+                  Your food was delivered. Start a new order, or check your recent orders.
+                </p>
+              )}
+            </div>
+          )}
+
           <div>
-            <div className="quick" aria-label="Quick prompts">
-              {QUICK.map((q) => (
-                <button key={q} type="button" onClick={() => void send(q)} disabled={busy || loading}>
-                  {q}
-                </button>
+            <div className="quick" aria-label="Quick prompts" style={{ marginTop: 16 }}>
+              {SUGGESTIONS.map((q) => (
+                <Chip key={q} label={q} onClick={() => void send(q)} variant="default" />
               ))}
             </div>
             <form
@@ -341,101 +496,112 @@ export default function ChatPage() {
                 rows={1}
                 maxLength={1000}
                 disabled={loading}
+                className="composer-input"
               />
-              <button className="primary" type="submit" disabled={busy || loading || !input.trim()} style={{ minWidth: 84 }}>
-                {busy ? <span className="spinner" /> : 'Send'}
-              </button>
+              <Button type="submit" variant="primary" disabled={busy || loading || !input.trim()} aria-label="Send">
+                {busy ? 'Sending…' : 'Send'}
+              </Button>
             </form>
             <p className="muted" style={{ margin: '6px 0 0', fontSize: 12 }}>
-              Enter sends · Shift+Enter adds a line. Your profile rules always apply.
+              Enter sends · Shift+Enter adds a line. Your profile rules always apply. Genie shows a preview first and places the order only after you say yes. Management is on the <Link href="/profile">profile page</Link>.
             </p>
           </div>
         </section>
 
-        {/* -------- live state column -------- */}
-        <aside className="stack" aria-label="Cart and order">
-          {preview && (
-            <div className="preview-card stack fade-in" aria-label="Order preview">
-              <div className="row" style={{ justifyContent: 'space-between' }}>
-                <h4 style={{ margin: 0 }}>Confirm your order</h4>
-                <span className="badge warn">Needs your yes</span>
+        {/* -------- cart + order panel (desktop 340px, sticky) -------- */}
+        <aside className="live-stack" aria-label="Cart and order">
+          {/* dish results: only from tool output */}
+          {dishes && dishesOpen && (
+            <Sheet open={dishesOpen} onClose={() => setDishesOpen(false)} className="dishes-sheet">
+              <div className="panel-title" style={{ marginBottom: 12 }}>
+                <span>Dishes</span>
+                <button type="button" className="btn-quiet btn-icon" onClick={() => setDishesOpen(false)} aria-label="Close">
+                  ×
+                </button>
               </div>
-              <div className="muted">{preview.restaurant_name}</div>
-              <div>
-                {preview.items.map((it) => (
-                  <div className="line" key={it.dish_id}>
-                    <span>
-                      {it.quantity} × {it.name}
-                    </span>
-                    <span>{rupees(it.line_total_paise)}</span>
-                  </div>
+              <div className="dishes-grid">
+                {dishes.map((d) => (
+                  <button
+                    key={d.dish_id}
+                    type="button"
+                    className="dish-card"
+                    style={{ background: 'var(--panel-2)', border: '1px solid var(--line)', borderRadius: 'var(--radius-card)', padding: 12, display: 'flex', flexDirection: 'column', gap: 6, textAlign: 'left', width: '100%', minHeight: 96, cursor: 'pointer' }}
+                    onClick={() => {
+                      void send(`add ${d.name} to my cart`);
+                      setDishesOpen(false);
+                    }}
+                    disabled={busy}
+                  >
+                    <div className="dish-name" style={{ fontSize: 15, fontWeight: 600 }}>{d.name}</div>
+                    <div className="dish-meta muted" style={{ fontSize: 12, lineHeight: 1.4 }}>
+                      {d.restaurant}
+                      {d.veg_type && <VegMark type={d.veg_type as any} size={12} />}
+                      {d.spice_level != null && <SpiceMeter level={d.spice_level} size={12} />}
+                      {d.eta_minutes != null && <span>ETA {d.eta_minutes} min</span>}
+                    </div>
+                    <PriceText paise={d.price_paise} weight={600} />
+                  </button>
                 ))}
-                <div className="line total">
-                  <span>Total</span>
-                  <span>{rupees(preview.total_paise)}</span>
-                </div>
-                <div className="muted" style={{ marginTop: 6 }}>
-                  Delivery ETA about {preview.eta_minutes} min{preview.delivery_address ? ` · ${preview.delivery_address}` : ''}
-                </div>
               </div>
-              {preview.warnings.map((w, i) => (
-                <div key={i} className="notice">
-                  {w.message}
-                </div>
-              ))}
-              {preview.requires_high_value_ack && <div className="notice">This order is above ₹2,000. Genie will ask you a second time before placing it.</div>}
-              <div className="row">
-                <button type="button" className="primary" style={{ flex: 1 }} onClick={() => void send('yes')} disabled={busy}>
-                  Confirm order
-                </button>
-                <button type="button" style={{ flex: 1 }} onClick={() => void send('no')} disabled={busy}>
-                  Cancel
-                </button>
-              </div>
-              <div className="muted" style={{ fontSize: 11.5 }}>
-                Confirm sends a clear “yes” to Genie. Nothing is placed without it.
-              </div>
-            </div>
+              <p className="muted" style={{ fontSize: 11.5, margin: 0, textAlign: 'center' }}>
+                Pick a dish to add it to your cart. Genie will show the preview before placing your order.
+              </p>
+            </Sheet>
           )}
 
-          <div className="card stack" aria-label="Cart">
+          {/* preview card lives in the chat column when it appears, per spec.
+              Cart panel shows cart + order status + recent orders. */}
+
+          <Card className="cart-card" aria-label="Cart">
             <div className="panel-title">
-              <span>Your cart</span>
+              <span>Cart</span>
               {cart && cart.items.length > 0 && (
-                <button type="button" className="ghost" onClick={clearCart} disabled={cartBusy} style={{ minHeight: 30, padding: '4px 8px', fontSize: 12 }}>
-                  {cartBusy ? 'Clearing…' : 'Clear'}
+                <button
+                  type="button"
+                  className="btn-quiet btn-icon"
+                  onClick={clearCart}
+                  disabled={cartBusy}
+                  aria-label="Clear cart"
+                  style={{ width: 32, height: 32, marginLeft: 8 }}
+                >
+                  {cartBusy ? '…' : 'Clear'}
                 </button>
               )}
             </div>
             {!cart || cart.items.length === 0 ? (
-              <div className="empty">Your cart is empty. Ask Genie to add something.</div>
+              <EmptyState
+                title="Your cart is empty"
+                description="Ask Genie to add something."
+              />
             ) : (
               <>
-                <div className="muted">{cart.restaurant_name}</div>
-                {cart.items.map((it) => (
-                  <div className="line" key={it.dish_id}>
-                    <span>
-                      {it.quantity} × {it.name}
-                    </span>
-                    <span>{rupees(it.line_total_paise)}</span>
-                  </div>
-                ))}
+                <div className="muted" style={{ fontSize: 13 }}>{cart.restaurant_name}</div>
+                <div className="cart-lines">
+                  {cart.items.map((it) => (
+                    <div className="line" key={it.dish_id}>
+                      <span>
+                        {it.quantity} × {it.name}
+                      </span>
+                      <PriceText paise={it.line_total_paise} />
+                    </div>
+                  ))}
+                </div>
                 <div className="line total">
                   <span>Total</span>
-                  <span>{rupees(cart.total_paise)}</span>
+                  <PriceText paise={cart.total_paise} weight={700} />
                 </div>
-                {cart.eta_minutes != null && <div className="muted">Delivery ETA about {cart.eta_minutes} min</div>}
+                {cart.eta_minutes != null && (
+                  <div className="muted" style={{ fontSize: 13, marginTop: 4 }}>Delivery ETA about {cart.eta_minutes} min</div>
+                )}
                 {cart.warnings?.map((w, i) => (
-                  <div key={i} className="notice">
-                    {w.message}
-                  </div>
+                  <div key={i} className="notice">{w.message}</div>
                 ))}
               </>
             )}
-          </div>
+          </Card>
 
-          {activeOrder && (
-            <div className="card stack" aria-label="Order status" data-status={activeOrder.status}>
+          {showOrderStatus && (
+            <Card className="order-status-card" aria-label="Order status" data-status={activeOrder.status}>
               <div className="panel-title">
                 <span>Order status</span>
                 {activeOrder.status === 'CANCELLED' ? (
@@ -446,43 +612,60 @@ export default function ChatPage() {
                   <span className="badge warn">Live</span>
                 )}
               </div>
-              <div>
+              <div className="order-status-head">
                 <div style={{ fontWeight: 600 }}>{activeOrder.restaurant_name}</div>
-                <div className="muted">
-                  #{activeOrder.id.slice(0, 8)} · {rupees(activeOrder.total_paise)} · ETA {new Date(activeOrder.eta_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                <div className="muted" style={{ fontSize: 13 }}>
+                  #{activeOrder.id.slice(0, 8)} · <PriceText paise={activeOrder.total_paise} /> · ETA{' '}
+                  {new Date(activeOrder.eta_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                 </div>
               </div>
               {activeOrder.status === 'CANCELLED' ? (
-                <div className="status-steps">
-                  <div className="status-step done">
-                    <span className="pill-dot" /> {stepLabel('PLACED')}
+                <div className="delivery-route" style={{ flexDirection: 'row', position: 'relative' }}>
+                  <div className="stop done">
+                    <span className="marker-dot" />
+                    <span className="stop-text">{stepLabel('PLACED')}</span>
                   </div>
-                  <div className="status-step current">
-                    <span className="pill-dot" /> {stepLabel('CANCELLED')}
+                  <div className="stop current" style={{ marginLeft: 8 }}>
+                    <span className="marker-dot" />
+                    <span className="stop-text">{stepLabel('CANCELLED')}</span>
                   </div>
                 </div>
               ) : (
-                <div className="status-steps" role="list">
+                <div className="delivery-route" aria-label="Simulated delivery" role="list">
                   {ORDER_STEPS.map((s, i) => {
                     const curIdx = ORDER_STEPS.indexOf(activeOrder.status);
+                    const cls = i < curIdx ? 'done' : i === curIdx ? 'current' : '';
                     return (
-                      <div key={s} role="listitem" className={`status-step ${i < curIdx ? 'done' : i === curIdx ? 'current' : ''}`}>
-                        <span className="pill-dot" /> {stepLabel(s)}
+                      <div key={s} className={`delivery-stop ${cls}`} role="listitem">
+                        <span
+                          className="delivery-marker"
+                          data-status={s}
+                          style={{ left: `calc(${i * 20}% - 8px)` }}
+                        >
+                          <span className="marker-dot" />
+                        </span>
+                        <span className="stop-text">{stepLabel(s)}</span>
                       </div>
                     );
                   })}
+                  <span className="simulated-tag">Simulated delivery · {activeOrder.id.slice(0, 8)}</span>
                 </div>
               )}
               {activeOrder.cancellable && (
-                <button type="button" className="danger" onClick={() => void send('cancel my order')} disabled={busy}>
+                <Button type="button" variant="danger" onClick={() => void send('cancel my order')} disabled={busy}>
                   Cancel order
-                </button>
+                </Button>
               )}
-            </div>
+              {activeOrder.status === 'DELIVERED' && (
+                <p className="muted" style={{ fontSize: 13, marginTop: 8, marginBottom: 0 }}>
+                  Your food was delivered. Start a new order, or check your recent orders.
+                </p>
+              )}
+            </Card>
           )}
 
           {orders.length > 1 && (
-            <div className="card stack" aria-label="Recent orders">
+            <Card className="recent-orders-card" aria-label="Recent orders">
               <div className="panel-title">
                 <span>Recent orders</span>
                 <span className="muted">{orders.length}</span>
@@ -492,18 +675,19 @@ export default function ChatPage() {
                   key={o.id}
                   type="button"
                   className="ghost"
-                  style={{ textAlign: 'left', border: '1px solid var(--border)', minHeight: 40 }}
+                  style={{ textAlign: 'left', border: '1px solid var(--line)', background: 'transparent', color: 'var(--text)', borderRadius: 'var(--radius-chip)', padding: '8px 10px', minHeight: 40, display: 'flex', alignItems: 'center', gap: 6, cursor: 'pointer' }}
                   onClick={() => setActiveOrder(o)}
                 >
+                  <Icon name="bag" size={14} />
                   <div style={{ fontSize: 13, fontWeight: 600 }}>
-                    {o.restaurant_name} · {rupees(o.total_paise)}
+                    {o.restaurant_name} · <PriceText paise={o.total_paise} />
                   </div>
-                  <div className="muted" style={{ fontSize: 11.5 }}>
+                  <div className="muted" style={{ fontSize: 11.5, margin: 0, flex: 1 }}>
                     {new Date(o.placed_at).toLocaleString()} · {stepLabel(o.status)}
                   </div>
                 </button>
               ))}
-            </div>
+            </Card>
           )}
 
           <p className="muted" style={{ margin: 0, fontSize: 12 }}>
