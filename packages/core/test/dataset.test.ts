@@ -42,6 +42,7 @@ describe.skipIf(!hasData)('all 3,000 real dishes respect the diet rules', () => 
     const dirty = 'Hello\u0000\u001b[31m world\u0007\n' + 'x'.repeat(500);
     const clean = sanitizeUntrustedText(dirty, 240);
     expect(clean.length).toBeLessThanOrEqual(240);
+    // eslint-disable-next-line no-control-regex
     expect(/[\u0000-\u001f\u007f]/.test(clean)).toBe(false);
   });
 });

@@ -245,7 +245,7 @@ export async function runMockPlanner(ctx: TurnContext): Promise<void> {
     let otherRestaurant: string | null = null;
     if (!alt) {
       // nothing less spicy at this restaurant: look for a less spicy option at another open restaurant
-      const searchPq = ingredient || (info?.query ?? '') || 'paneer';
+      const searchPq = ingredient || 'paneer';
       const across = await ctx.callTool('search_restaurants', { query: searchPq, open_now: true, page_size: 10 });
       const altMatches: Array<{ restaurant: any; dish: any }> = [];
       if (across.ok) {
@@ -263,7 +263,7 @@ export async function runMockPlanner(ctx: TurnContext): Promise<void> {
     }
     if (!alt) {
       ctx.reply(
-        `I could not find anything less spicy than ${target.name} (spice level ${baseSpice}) for your diet and allergy constraints in ${ctx.profile.city}. Closest option: relax the \"less spicy\" wish, or pick another cuisine.`,
+        `I could not find anything less spicy than ${target.name} (spice level ${baseSpice}) for your diet and allergy constraints in ${ctx.profile.city}. Closest option: relax the 'less spicy' wish, or pick another cuisine.`,
       );
       return;
     }
@@ -335,7 +335,7 @@ export async function runMockPlanner(ctx: TurnContext): Promise<void> {
   if (ctx.parsed.spicy) searchArgs.spice_level = 3;
   if (ctx.parsed.max_eta_minutes) searchArgs.max_eta_minutes = ctx.parsed.max_eta_minutes;
 
-  let res = await ctx.callTool('search_restaurants', searchArgs);
+  const res = await ctx.callTool('search_restaurants', searchArgs);
   if (!res.ok) {
     ctx.reply(`I could not search right now: ${res.error?.message ?? 'unknown error'}`);
     return;

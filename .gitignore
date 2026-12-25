@@ -13,3 +13,8 @@ apps/server/.data/
 playwright-report/
 test-results/
 .DS_Store
+
+# playwright
+test-results/
+playwright-report/
+blob-report/

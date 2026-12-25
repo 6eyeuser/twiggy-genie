@@ -10,6 +10,8 @@ export interface AppConfig {
   evalTokenTtlHours: number;
   evalRateLimitPerMin: number;
   fixedNow: Date | null;
+  /** when FIXED_NOW is set and this is true, the clock starts at FIXED_NOW and advances with real time (e2e demos) */
+  clockTicks: boolean;
   serverPublicUrl: string;
   webPublicUrl: string;
   nodeEnv: string;
@@ -32,6 +34,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     evalTokenTtlHours: num(env.EVAL_TOKEN_TTL_HOURS, 24),
     evalRateLimitPerMin: num(env.EVAL_TOKEN_RATE_LIMIT_PER_MIN, 60),
     fixedNow: fixed && !Number.isNaN(fixed.getTime()) ? fixed : null,
+    clockTicks: env.CLOCK_TICKS === '1' || env.CLOCK_TICKS === 'true',
     serverPublicUrl: env.SERVER_PUBLIC_URL ?? 'http://localhost:8787',
     webPublicUrl: env.WEB_PUBLIC_URL ?? 'http://localhost:3000',
     nodeEnv: env.NODE_ENV ?? 'development',
@@ -42,6 +45,9 @@ export interface Clock {
   now(): Date;
 }
 
-export function makeClock(fixed: Date | null): Clock {
-  return { now: () => (fixed ? new Date(fixed.getTime()) : new Date()) };
+export function makeClock(fixed: Date | null, ticks = false): Clock {
+  if (!fixed) return { now: () => new Date() };
+  if (!ticks) return { now: () => new Date(fixed.getTime()) };
+  const startedAt = Date.now();
+  return { now: () => new Date(fixed.getTime() + (Date.now() - startedAt)) };
 }

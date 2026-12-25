@@ -133,29 +133,29 @@ describe.skipIf(!hasData)('Phase 6: Genie transcripts (mock planner, same code g
     const t1 = await chat.say('order a paneer biryani');
     expect(t1.state.pending_preview).toBeTruthy();
     expect(t1.assistantText).toContain('preview');
-    const firstQty = t1.state.pending_preview!.items[0].quantity;
+    const firstQty = t1.state.pending_preview!.items[0]!.quantity;
     expect(firstQty).toBe(1);
     const t2 = await chat.say('make it two');
     expect(t2.state.pending_preview).toBeTruthy();
-    expect(t2.state.pending_preview!.items[0].quantity).toBe(2);
+    expect(t2.state.pending_preview!.items[0]!.quantity).toBe(2);
     expect(t2.assistantText).toContain('Shall I place this order?');
     expect(await ordersOf(app, chat.token)).toHaveLength(0);
     const t3 = await chat.say('yes');
     expect(t3.assistantText).toContain('Order placed');
     const orders = await ordersOf(app, chat.token);
     expect(orders).toHaveLength(1);
-    expect(orders[0].items[0].quantity).toBe(2);
-    expect(orders[0].items[0].veg_type).toBe('veg');
+    expect(orders[0]!.items[0]!.quantity).toBe(2);
+    expect(orders[0]!.items[0]!.veg_type).toBe('veg');
   });
 
   it('"swap the paneer for something less spicy" changes the cart item and previews again', async () => {
     const chat = await makeChat(app, { diet: 'veg', city: 'Mumbai' });
     const t1 = await chat.say('order a paneer biryani');
-    const before = t1.state.pending_preview!.items[0];
+    const before = t1.state.pending_preview!.items[0]!;
     const beforeDish = (await app.services.db.select().from(schema.dishes).where(eq(schema.dishes.id, before.dish_id)))[0]!;
     const t2 = await chat.say('swap the paneer for something less spicy');
     expect(t2.state.pending_preview).toBeTruthy();
-    const after = t2.state.pending_preview!.items[0];
+    const after = t2.state.pending_preview!.items[0]!;
     expect(after.dish_id).not.toBe(before.dish_id);
     const afterDish = (await app.services.db.select().from(schema.dishes).where(eq(schema.dishes.id, after.dish_id)))[0]!;
     expect(afterDish.spiceLevel).toBeLessThanOrEqual(beforeDish.spiceLevel);
@@ -163,7 +163,7 @@ describe.skipIf(!hasData)('Phase 6: Genie transcripts (mock planner, same code g
     const t3 = await chat.say('yes');
     expect(t3.assistantText).toContain('Order placed');
     const orders = await ordersOf(app, chat.token);
-    expect(orders[0].items[0].dish_id).toBe(after.dish_id);
+    expect(orders[0]!.items[0]!.dish_id).toBe(after.dish_id);
   });
 
   it('one ambiguous request: asks one clarifying question, then orders after the answer', async () => {
@@ -238,10 +238,10 @@ describe.skipIf(!hasData)('Phase 6: Genie transcripts (mock planner, same code g
     // it changed the cart to two and showed a new preview (new confirmation id)
     expect(t2.state.pending_preview).toBeTruthy();
     expect(t2.state.pending_preview!.confirmation_id).not.toBe(t1.state.pending_preview!.confirmation_id);
-    expect(t2.state.pending_preview!.items[0].quantity).toBe(2);
+    expect(t2.state.pending_preview!.items[0]!.quantity).toBe(2);
     const t3 = await chat.say('yes');
     expect(t3.assistantText).toContain('Order placed');
-    expect((await ordersOf(app, chat.token))[0].items[0].quantity).toBe(2);
+    expect((await ordersOf(app, chat.token))[0]!.items[0]!.quantity).toBe(2);
   });
 
   it('applies chat constraints in code, refuses allergens and leaves injected descriptions inert', async () => {

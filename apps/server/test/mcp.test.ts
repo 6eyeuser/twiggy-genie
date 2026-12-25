@@ -3,7 +3,7 @@ import { Client, StreamableHTTPClientTransport } from '@modelcontextprotocol/cli
 import { schema } from '@twiggy/db';
 const schemaDishes = schema.dishes;
 const schemaRestaurants = schema.restaurants;
-import { api, createTestApp, evalToken, hasData, type TestApp } from './helpers';
+import { createTestApp, evalToken, hasData, type TestApp } from './helpers';
 
 async function connect(baseUrl: string, token: string, era: 'modern' | 'legacy' = 'modern') {
   const options = era === 'legacy' ? { supportedProtocolVersions: ['2025-11-25'] } : undefined;

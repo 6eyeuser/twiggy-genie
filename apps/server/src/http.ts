@@ -29,13 +29,6 @@ const STATUS_BY_CODE: Partial<Record<ErrorCode, number>> = {
   INTERNAL: 500,
 };
 
-interface Ctx {
-  req: http.IncomingMessage;
-  res: http.ServerResponse;
-  url: URL;
-  params: Record<string, string>;
-}
-
 const MAX_BODY = 256 * 1024;
 
 function corsHeaders(req: http.IncomingMessage, services: Services): Record<string, string> {

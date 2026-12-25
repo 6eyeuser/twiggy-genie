@@ -1,6 +1,6 @@
 import { EventEmitter } from 'node:events';
 import { randomUUID } from 'node:crypto';
-import { and, asc, desc, eq, inArray, isNull, lt, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, isNull, sql } from 'drizzle-orm';
 import { schema, type Db, type DbHandle } from '@twiggy/db';
 import {
   CITY_CENTROIDS,
@@ -182,7 +182,7 @@ export interface Services {
 
 export function createServices(handle: DbHandle, config: AppConfig): Services {
   const db = handle.db;
-  const clock = makeClock(config.fixedNow);
+  const clock = makeClock(config.fixedNow, config.clockTicks);
   const emitter = new EventEmitter();
   emitter.setMaxListeners(200);
   const evalLimiter = new RateLimiter(config.evalRateLimitPerMin);
@@ -226,7 +226,7 @@ export function createServices(handle: DbHandle, config: AppConfig): Services {
     const h = sha256(token);
     const now = clock.now();
     const tokRows = await db.select().from(schema.apiTokens).where(eq(schema.apiTokens.tokenHash, h)).limit(1);
-    let userId: string | null = null;
+    let userId: string;
     if (tokRows[0]) {
       const t = tokRows[0];
       if (t.revokedAt !== null || t.expiresAt.getTime() <= now.getTime()) return null;
@@ -825,12 +825,6 @@ export function createServices(handle: DbHandle, config: AppConfig): Services {
   }
 
   // ---------- orders ----------
-
-  async function computeCartForOrder(q: DbLike, userId: string, profile: ProfileView, req?: any) {
-    const { cart, lines } = await loadCart(q, userId);
-    const merged = effectiveConstraints(profile, cart, req);
-    return { cart, lines, merged };
-  }
 
   async function previewOrder(userId: string, input: any = {}) {
     const now = clock.now();

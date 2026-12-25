@@ -17,16 +17,18 @@
     "typecheck": "pnpm -r --no-bail typecheck",
     "lint": "eslint .",
     "test": "vitest run",
-    "evals": "pnpm --filter @twiggy/evals start"
+    "evals": "pnpm --filter @twiggy/evals start",
+    "e2e": "playwright test"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
+    "@playwright/test": "^1.66.1",
     "@types/node": "^26.6.12",
     "dotenv": "^18.0.10",
     "eslint": "^10.17.0",
     "globals": "^17.15.1",
     "tsx": "^4.23.16",
-    "typescript": "^7.1.2",
+    "typescript": "^6.0.3",
     "typescript-eslint": "^8.77.0",
     "vitest": "^5.1.2"
   }
