@@ -20,6 +20,23 @@ export async function POST(req: Request) {
   if (!token) {
     return Response.json({ error: { code: 'UNAUTHENTICATED', message: 'Log in first.', hint: 'Go to /login.' } }, { status: 401 });
   }
+
+  // check per-user chat rate limit before starting a turn
+  const quotaRes = await fetch(`${serverUrl()}/api/agent/quota`, {
+    headers: { authorization: `Bearer ${token}` },
+    cache: 'no-store',
+  });
+  if (quotaRes.status === 429) {
+    const quota = (await quotaRes.json()) as any;
+    return Response.json(
+      { error: { code: 'RATE_LIMITED', message: 'Chat rate limit reached. Slow down and try again later.', hint: quota.error?.hint ?? 'Wait a moment before trying again.' } },
+      { status: 429, headers: { 'retry-after': String(quota.retry_after_minutes ?? 1) } },
+    );
+  }
+  if (!quotaRes.ok) {
+    return Response.json({ error: { code: 'UPSTREAM_ERROR', message: 'Could not check rate limit.', hint: 'Check the server.' } }, { status: 502 });
+  }
+
   const body = (await req.json().catch(() => ({}))) as { message?: string; conversation_id?: string };
   const message = typeof body.message === 'string' ? body.message.trim().slice(0, 1000) : '';
   const conversationId = (typeof body.conversation_id === 'string' && body.conversation_id.trim()) || 'default';

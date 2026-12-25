@@ -15,6 +15,7 @@ for what a human must do.
 | 9 | attack tests | **passed** | `apps/server/test/attacks.test.ts` 16 tests; full suite 132 tests |
 | 10 | docs, CI, production build, deploy | **partial** | docs written; CI updated (adds evals); `pnpm typecheck`, `pnpm lint`, `pnpm test`, `pnpm --filter @twiggy/web build` pass; **deploy blocked** (no GitHub remote / server-host credentials, Vercel CLI logged in but server needs long-running host + Postgres) -> `TODO_HUMAN.md` |
 | 11 | bonus (your usual, Hinglish, voice, time-of-day, group cart) | **not started (optional)** | not implemented |
+| 6h | per-user chat rate limit (minute + day) | **in progress** | `AppConfig` fields + `consumeChatQuota` + `/api/agent/quota` endpoint added to `apps/server`; tests added to `auth.test.ts`; web route wire-up pending; env example updated. Build (tsc --noEmit) passes. |
 
 ## Clean-clone verification (final)
 

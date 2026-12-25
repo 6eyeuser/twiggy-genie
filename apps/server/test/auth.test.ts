@@ -131,4 +131,33 @@ describe.skipIf(!hasData)('Phase 3: auth, profile, eval token', () => {
     expect((await api(app.baseUrl, 'GET', '/api/me', { token: 'twg_not_a_real_token' })).status).toBe(401);
     expect((await api(app.baseUrl, 'GET', '/api/cart', { token: 'garbage' })).status).toBe(401);
   });
+
+  it('GET /api/agent/quota returns quota and enforces per-user rate limits', async () => {
+    const token = await evalToken(app.baseUrl, { diet: 'veg', city: 'Delhi' });
+    // first call should succeed with quota info
+    const first = await api(app.baseUrl, 'GET', '/api/agent/quota', { token });
+    expect(first.status).toBe(200);
+    expect(first.json.ok).toBe(true);
+    expect(typeof first.json.remaining_minute).toBe('number');
+    expect(typeof first.json.remaining_day).toBe('number');
+
+    // consume the per-minute quota (default 30/min)
+    for (let i = 0; i < 30; i++) {
+      const r = await api(app.baseUrl, 'GET', '/api/agent/quota', { token });
+      if (r.status === 429) break;
+      expect(r.status).toBe(200);
+    }
+    // the next call should be rate-limited
+    const overMinute = await api(app.baseUrl, 'GET', '/api/agent/quota', { token });
+    expect(overMinute.status).toBe(429);
+    expect(overMinute.json.error.code).toBe('RATE_LIMITED');
+    expect(overMinute.json.scope).toBe('minute');
+    expect(overMinute.json.retry_after_minutes).toBeTypeOf('number');
+
+    // different user should still have quota
+    const otherToken = await evalToken(app.baseUrl, { diet: 'nonveg', city: 'Mumbai' });
+    const other = await api(app.baseUrl, 'GET', '/api/agent/quota', { token: otherToken });
+    expect(other.status).toBe(200);
+    expect(other.json.ok).toBe(true);
+  });
 });

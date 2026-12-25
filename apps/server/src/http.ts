@@ -11,6 +11,20 @@ import { DomainError, isDomainError } from '@twiggy/core';
 import { createMcpHttpHandler } from './mcp';
 import type { AuthUser, Services } from './services';
 
+function chatMinuteLimiterHitsRemaining(limiter: any, key: string): number {
+  const hits = limiter.hits?.get(key) ?? [];
+  const now = Date.now();
+  const inWindow = hits.filter((t: number) => now - t < 60_000);
+  return Math.max(0, limiter.limit - inWindow.length);
+}
+
+function chatDayLimiterHitsRemaining(limiter: any, key: string): number {
+  const hits = limiter.hits?.get(key) ?? [];
+  const now = Date.now();
+  const inWindow = hits.filter((t: number) => now - t < 3_600_000);
+  return Math.max(0, limiter.limit - inWindow.length);
+}
+
 const STATUS_BY_CODE: Partial<Record<ErrorCode, number>> = {
   VALIDATION_ERROR: 400,
   UNAUTHENTICATED: 401,
@@ -93,6 +107,7 @@ function bearer(req: http.IncomingMessage): string | null {
 
 export function createServerApp(services: Services) {
   const mcpNode = createMcpHttpHandler(services);
+  const serverPublicUrl = services.config.serverPublicUrl;
 
   async function requireUser(req: http.IncomingMessage): Promise<{ user: AuthUser; token: string }> {
     const token = bearer(req);
@@ -208,6 +223,23 @@ export function createServerApp(services: Services) {
       return;
     }
 
+    if (path === '/api/agent/quota') {
+      if (method !== 'GET') throw new DomainError('VALIDATION_ERROR', 'Only GET is allowed on this endpoint.', 'Use GET.');
+      const { user } = await requireUser(req);
+      const quota = services.consumeChatQuota(user.id);
+      if (!quota.allowed) {
+        sendJson(req, res, services, 429, {
+          error: { code: 'RATE_LIMITED', message: 'Chat rate limit reached for this user.', hint: 'Slow down. You can try again shortly.' },
+          retry_after_minutes: quota.retryAfterMinutes ?? undefined,
+          retry_after_days: quota.retryAfterDays ?? undefined,
+          scope: quota.scope ?? undefined,
+        });
+        return;
+      }
+      sendJson(req, res, services, 200, { ok: true, remaining_minute: chatMinuteLimiterHitsRemaining(services.chatMinuteLimiter, user.id), remaining_day: chatDayLimiterHitsRemaining(services.chatDayLimiter, user.id) });
+      return;
+    }
+
     if (method === 'POST' && path === '/api/eval/token') {
       const fwd = req.headers['x-forwarded-for'];
       const ip = (typeof fwd === 'string' ? fwd.split(',')[0]?.trim() : '') || req.socket.remoteAddress || 'unknown';
@@ -219,17 +251,16 @@ export function createServerApp(services: Services) {
       sendJson(req, res, services, 200, result);
       return;
     }
-
-    if (method === 'POST' && path === '/api/auth/signup') {
-      const body = parseWith(signupSchema, await readJson(req));
-      const result = await services.signup(body);
-      sendJson(req, res, services, 201, result);
-      return;
-    }
     if (method === 'POST' && path === '/api/auth/login') {
       const body = parseWith(loginSchema, await readJson(req));
       const result = await services.login(body.email, body.password);
       sendJson(req, res, services, 200, result);
+      return;
+    }
+    if (method === 'POST' && path === '/api/auth/signup') {
+      const body = parseWith(signupSchema, await readJson(req));
+      const result = await services.signup(body);
+      sendJson(req, res, services, 201, result);
       return;
     }
 
@@ -415,7 +446,7 @@ export function createServerApp(services: Services) {
       const err: DomainError = isDomainError(e)
         ? e
         : new DomainError('INTERNAL', 'Internal server error.', 'Retry the request. If it repeats, check the server logs.');
-      if (!isDomainError(e)) console.error(JSON.stringify({ level: 'error', msg: 'unhandled_route_error', error: e instanceof Error ? e.message : String(e) }));
+      console.error(JSON.stringify({ level: 'error', msg: 'unhandled_route_error', error: e instanceof Error ? e.message : String(e) }));
       if (!res.headersSent) sendError(req, res, services, err);
       else res.end();
     });

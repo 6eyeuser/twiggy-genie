@@ -144,6 +144,10 @@ export interface Services {
   clock: Clock;
   emitter: EventEmitter;
   evalLimiter: RateLimiter;
+  chatMinuteLimiter: RateLimiter;
+  chatDayLimiter: RateLimiter;
+  /** Consume one chat turn from a user. Returns false when the user has gone over the quota. */
+  consumeChatQuota(userId: string): { allowed: boolean; scope?: 'minute' | 'day'; retryAfterMinutes?: number; retryAfterDays?: number };
 
   // auth + profile
   resolveToken(token: string): Promise<AuthUser | null>;
@@ -186,6 +190,8 @@ export function createServices(handle: DbHandle, config: AppConfig): Services {
   const emitter = new EventEmitter();
   emitter.setMaxListeners(200);
   const evalLimiter = new RateLimiter(config.evalRateLimitPerMin);
+  const chatMinuteLimiter = new RateLimiter(config.chatRateLimitPerMin, 60_000);
+  const chatDayLimiter = new RateLimiter(config.chatRateLimitPerDay, 3600_000);
 
   // ---------- auth ----------
 
@@ -1227,6 +1233,23 @@ export function createServices(handle: DbHandle, config: AppConfig): Services {
     });
   }
 
+  function consumeChatQuota(userId: string): { allowed: boolean; scope?: 'minute' | 'day'; retryAfterMinutes?: number; retryAfterDays?: number } {
+    const now = clock.now().getTime();
+    const minuteOk = chatMinuteLimiter.take(userId, now);
+    if (!minuteOk) {
+      const list = chatMinuteLimiter['hits'].get(userId) ?? [];
+      const oldest = list.length ? list[0]! : now;
+      return { allowed: false, scope: 'minute' as const, retryAfterMinutes: Math.ceil((oldest + 60_000 - now) / 60_000) };
+    }
+    const dayOk = chatDayLimiter.take(userId, now);
+    if (!dayOk) {
+      const list = chatDayLimiter['hits'].get(userId) ?? [];
+      const oldest = list.length ? list[0]! : now;
+      return { allowed: false, scope: 'day' as const, retryAfterDays: Math.ceil((oldest + 3_600_000 - now) / 3_600_000) };
+    }
+    return { allowed: true };
+  }
+
   return {
     handle,
     db,
@@ -1234,6 +1257,9 @@ export function createServices(handle: DbHandle, config: AppConfig): Services {
     clock,
     emitter,
     evalLimiter,
+    chatMinuteLimiter,
+    chatDayLimiter,
+    consumeChatQuota,
     resolveToken,
     signup,
     login,

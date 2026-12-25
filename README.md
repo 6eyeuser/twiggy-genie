@@ -69,7 +69,8 @@ REST (`apps/server/src/http.ts`): `/api/health`, `/api/eval/token`, `/api/auth/{
 `/api/cities`, `/api/restaurants`, `/api/restaurants/:id/menu`, `/api/cart` (GET/DELETE),
 `/api/cart/items` (POST), `/api/orders/preview` (POST), `/api/orders` (GET/POST),
 `/api/orders/:id`, `/api/orders/:id/cancel` (POST), `/api/orders/:id/events` (SSE),
-`/api/agent/state` (GET/PUT, chat history and constraint state only).
+`/api/agent/state` (GET/PUT, chat history and constraint state only),
+`/api/agent/quota` (GET, per-user chat rate-limit status; returns 429 when over quota).
 
 MCP at `POST /mcp` exposes 8 tools to the agent, bound to the bearer token's user:
 `search_restaurants`, `get_menu`, `add_to_cart`, `view_cart`, `preview_order`, `place_order`,
