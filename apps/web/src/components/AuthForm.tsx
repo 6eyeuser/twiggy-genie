@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useState, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Orb } from './Orb';
 import { Button } from './Button';
 
@@ -17,11 +17,11 @@ export function AuthForm({ mode }: { mode: 'login' | 'signup' }) {
   const [busy, setBusy] = useState(false);
   const formRef = useRef<HTMLFormElement>(null);
 
-  // orb entrance animation: scale from 0.9 once
+  // orb entrance animation: scale from 0.9 once (client only)
   const [orbEnter, setOrbEnter] = useState(false);
-  useState(() => {
-    requestAnimationFrame(() => setOrbEnter(true));
-  });
+  useEffect(() => {
+    if (typeof window !== 'undefined') setOrbEnter(true);
+  }, []);
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();

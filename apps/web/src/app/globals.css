@@ -643,7 +643,7 @@ label {
 .orb-ring-inner { inset: -4px; opacity: 0.6; }
 
 .orb-core {
-n  position: absolute;
+  position: absolute;
   top: 50%; left: 50%;
   width: 38%;
   height: 38%;
