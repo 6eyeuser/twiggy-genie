@@ -1,7 +1,12 @@
 'use client';
 
-import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
+import { Card } from '../../components/Card';
+import { Button } from '../../components/Button';
+import { Chip } from '../../components/Chip';
+import { Icon } from '../../components/Icons';
+import { EmptyState } from '../../components/EmptyState';
+import { Skeleton } from '../../components/Skeleton';
 
 interface ApiToken {
   id: string;
@@ -22,6 +27,7 @@ export default function TokensPage() {
   const [fresh, setFresh] = useState<{ token: string; name: string } | null>(null);
   const [copied, setCopied] = useState(false);
   const [revoking, setRevoking] = useState<string | null>(null);
+  const [revokeConfirm, setRevokeConfirm] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     try {
@@ -89,6 +95,7 @@ export default function TokensPage() {
         setError(data?.error?.message || 'Could not revoke the token.');
         return;
       }
+      setRevokeConfirm(null);
       await load();
     } catch {
       setError('Cannot reach the server. Try again.');
@@ -107,98 +114,180 @@ export default function TokensPage() {
     }
   };
 
+  const formatDate = (s: string) => new Date(s).toLocaleDateString();
+  const formatDateTime = (s: string) => new Date(s).toLocaleString();
+
   return (
-    <div className="page stack" style={{ maxWidth: 760 }}>
-      <div>
-        <h1 className="title">API tokens</h1>
-        <p className="muted" style={{ margin: 0 }}>
-          Use a token as <code>Authorization: Bearer &lt;token&gt;</code> for the REST API or the MCP endpoint at <code>/mcp</code>. A token has the same
-          permissions as your account. Treat it like a password.
-        </p>
-      </div>
-
-      {error && (
-        <div className="error" role="alert">
-          {error}
+    <div className="page">
+      <div className="tokens-page">
+        <div className="tokens-head">
+          <h1 className="title">API tokens</h1>
+          <p className="muted" style={{ margin: 0, maxWidth: 600, lineHeight: 1.5 }}>
+            Use a token as{' '}
+            <code>Authorization: Bearer &lt;token&gt;</code> for the REST API or the MCP endpoint at{' '}
+            <code>/mcp</code>. A token has the same permissions as your account. Treat it like a password.
+          </p>
         </div>
-      )}
 
-      {fresh && (
-        <div className="notice stack" role="status" style={{ gap: 8 }}>
-          <strong>Token “{fresh.name}” created. Copy it now — it is shown only once.</strong>
-          <code style={{ wordBreak: 'break-all', background: '#10131a', padding: 10, borderRadius: 8, border: '1px solid #2a2f3a' }}>{fresh.token}</code>
-          <div className="row">
-            <button type="button" className="primary" onClick={copy}>
-              {copied ? 'Copied' : 'Copy token'}
-            </button>
-            <button type="button" className="ghost" onClick={() => setFresh(null)}>
-              I saved it
-            </button>
+        {error && (
+          <div className="error" role="alert">
+            {error}
           </div>
-        </div>
-      )}
-
-      <form className="card row" onSubmit={create} style={{ alignItems: 'flex-end' }}>
-        <div style={{ flex: '2 1 200px' }}>
-          <label htmlFor="t-name">Token name</label>
-          <input id="t-name" value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Claude Desktop" maxLength={80} />
-        </div>
-        <div style={{ flex: '1 1 110px' }}>
-          <label htmlFor="t-days">Expires in (days)</label>
-          <input id="t-days" type="number" min={1} max={365} value={days} onChange={(e) => setDays(e.target.value)} />
-        </div>
-        <button className="primary" type="submit" disabled={creating}>
-          {creating ? <span className="spinner" /> : null} {creating ? 'Creating…' : 'Create token'}
-        </button>
-      </form>
-
-      <div className="card stack">
-        <div className="panel-title">
-          <span>Your tokens</span>
-          <span className="muted">{tokens.filter((t) => !t.revoked_at).length} active</span>
-        </div>
-        {loading ? (
-          <div className="empty">
-            <span className="spinner" /> Loading tokens…
-          </div>
-        ) : tokens.length === 0 ? (
-          <div className="empty">No tokens yet. Create one above for API or MCP access.</div>
-        ) : (
-          tokens.map((t) => {
-            const revoked = !!t.revoked_at;
-            const expired = new Date(t.expires_at).getTime() < Date.now();
-            return (
-              <div key={t.id} className="row" style={{ justifyContent: 'space-between', borderTop: '1px solid var(--border)', paddingTop: 10 }}>
-                <div style={{ minWidth: 0 }}>
-                  <div style={{ fontWeight: 600, wordBreak: 'break-word' }}>{t.name}</div>
-                  <div className="muted">
-                    Created {new Date(t.created_at).toLocaleDateString()} · Expires {new Date(t.expires_at).toLocaleDateString()} ·{' '}
-                    {t.last_used_at ? `Last used ${new Date(t.last_used_at).toLocaleString()}` : 'Never used'}
-                  </div>
-                </div>
-                <div className="row" style={{ gap: 8 }}>
-                  {revoked ? (
-                    <span className="badge">Revoked</span>
-                  ) : expired ? (
-                    <span className="badge warn">Expired</span>
-                  ) : (
-                    <span className="badge ok">Active</span>
-                  )}
-                  {!revoked && (
-                    <button type="button" className="danger" onClick={() => revoke(t.id)} disabled={revoking === t.id} style={{ minHeight: 36, padding: '6px 10px' }}>
-                      {revoking === t.id ? 'Revoking…' : 'Revoke'}
-                    </button>
-                  )}
-                </div>
-              </div>
-            );
-          })
         )}
-      </div>
 
-      <p className="muted" style={{ margin: 0 }}>
-        <Link href="/chat">Back to chat</Link>
-      </p>
+        {fresh && (
+          <Card className="fresh-token-card" role="status">
+            <div className="fresh-token-head">
+              <strong>Token "{fresh.name}" created. Copy it now — it is shown only once.</strong>
+            </div>
+            <div className="fresh-token-wrap">
+              <code className="fresh-token">{fresh.token}</code>
+            </div>
+            <div className="fresh-token-actions">
+              <Button
+                type="button"
+                variant="primary"
+                onClick={copy}
+                disabled={copied}
+              >
+                {copied ? (
+                  <>
+                    <Icon name="check" size={16} /> Copied
+                  </>
+                ) : (
+                  <>
+                    <Icon name="copy" size={16} /> Copy token
+                  </>
+                )}
+              </Button>
+              <Button
+                type="button"
+                variant="quiet"
+                onClick={() => setFresh(null)}
+              >
+                I saved it
+              </Button>
+            </div>
+          </Card>
+        )}
+
+        <form className="create-form" onSubmit={create}>
+          <div className="create-fields">
+            <div className="field">
+              <label htmlFor="t-name">Token name</label>
+              <input
+                id="t-name"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                placeholder="e.g. Claude Desktop"
+                maxLength={80}
+              />
+            </div>
+            <div className="field" style={{ maxWidth: 140 }}>
+              <label htmlFor="t-days">Expires in (days)</label>
+              <input
+                id="t-days"
+                type="number"
+                min={1}
+                max={365}
+                value={days}
+                onChange={(e) => setDays(e.target.value)}
+              />
+            </div>
+          </div>
+          <Button type="submit" variant="primary" loading={creating} disabled={creating}>
+            {creating ? 'Creating…' : 'Create token'}
+          </Button>
+        </form>
+
+        <Card className="tokens-list-card" aria-label="Your tokens">
+          <div className="panel-title">
+            <span>Your tokens</span>
+            {!loading && (
+              <span className="muted">
+                {tokens.filter((t) => !t.revoked_at).length} active
+              </span>
+            )}
+          </div>
+
+          {loading ? (
+            <div className="tokens-skeleton">
+              <Skeleton height={48} width="100%" />
+              <Skeleton height={48} width="100%" />
+              <Skeleton height={48} width="70%" />
+            </div>
+          ) : tokens.length === 0 ? (
+            <EmptyState
+              icon={<Icon name="bag" size={32} />}
+              title="No tokens yet"
+              description="Create one above for API or MCP access. You can revoke a token at any time."
+            />
+          ) : (
+            <div className="tokens-list" role="list">
+              {tokens.map((t) => {
+                const revoked = !!t.revoked_at;
+                const expired = new Date(t.expires_at).getTime() < Date.now();
+                return (
+                  <div key={t.id} className={['token-row', revoked ? 'token-revoked' : ''].filter(Boolean).join(' ')} role="listitem">
+                    <div className="token-info">
+                      <div className="token-name">{t.name}</div>
+                      <div className="token-meta muted">
+                        Created {formatDate(t.created_at)} · Expires {formatDate(t.expires_at)}
+                        {t.last_used_at ? ` · Last used ${formatDateTime(t.last_used_at)}` : ' · Never used'}
+                      </div>
+                    </div>
+                    <div className="token-state">
+                      {revoked ? (
+                        <Chip label="Revoked" on variant="danger" />
+                      ) : expired ? (
+                        <Chip label="Expired" on variant="warn" />
+                      ) : (
+                        <Chip label="Active" on variant="ok" />
+                      )}
+                      {!revoked && (
+                        <Button
+                          type="button"
+                          variant="danger"
+                          size="sm"
+                          onClick={() => setRevokeConfirm(revokeConfirm === t.id ? null : t.id)}
+                          disabled={revoking === t.id}
+                          aria-label={revokeConfirm === t.id ? `Confirm revoke ${t.name}` : `Revoke ${t.name}`}
+                        >
+                          {revoking === t.id ? 'Revoking…' : revokeConfirm === t.id ? 'Confirm revoke' : 'Revoke'}
+                        </Button>
+                      )}
+                    </div>
+                    {revokeConfirm === t.id && (
+                      <div className="revoke-confirm">
+                        <span>Revoke "{t.name}"? This cannot be undone.</span>
+                        <div className="revoke-confirm-actions">
+                          <Button type="button" variant="danger" onClick={() => revoke(t.id)} disabled={revoking === t.id}>
+                            Yes, revoke
+                          </Button>
+                          <Button type="button" variant="quiet" onClick={() => setRevokeConfirm(null)}>
+                            Cancel
+                          </Button>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </Card>
+
+        <div className="tokens-foot">
+          <p className="muted" style={{ margin: 0, fontSize: 13 }}>
+            The MCP endpoint is at{' '}
+            <code>/mcp</code>. Pass the token as{' '}
+            <code>Authorization: Bearer &lt;token&gt;</code>.
+          </p>
+          <p className="muted" style={{ margin: '6px 0 0', fontSize: 12 }}>
+            <a href="/chat">Back to chat</a>
+          </p>
+        </div>
+      </div>
     </div>
   );
 }
