@@ -3,5 +3,5 @@ import { getSessionToken } from '../lib/session';
 
 export default async function Home() {
   const token = await getSessionToken();
-  redirect(token ? '/chat' : '/login');
+  redirect(token ? '/discover' : '/login');
 }

@@ -1,9 +1,10 @@
-import type { AgentEvent, CartSummary, GenieState, PreviewRecord, ToolTrace } from './types';
+import type { AgentEvent, CartSummary, GenieState, PreviewRecord, ResultCard, ToolTrace } from './types';
 import { normaliseState } from './types';
-import { authorizePlace, constraintArgs, isClearNo, isClearYes, parseRequestConstraints, tightenStateConstraints, type ParsedConstraints } from './gate';
+import { authorizePlace, constraintArgs, isClearNo, isClearYes, isFollowUpMessage, parseRequestConstraints, tightenStateConstraints, type ParsedConstraints } from './gate';
 import { openMcpSession, type McpSession, type ToolCallResult } from './mcp-session';
 import { runMockPlanner } from './mock-planner';
 import { runLlmTurn } from './llm';
+import { classifyScope, GREETING_REPLY, SCOPE_REPLY, THANKS_REPLY } from './scope';
 
 export interface GenieProfile {
   diet: string;
@@ -39,6 +40,8 @@ export interface TurnContext {
   usage: TurnUsage;
   previewCreatedThisTurn: boolean;
   placeAttempted: boolean;
+  /** the arguments of the most recent tool call (used for "Show more" / last query) */
+  toolArgs: Record<string, unknown>;
   callTool(name: string, args?: Record<string, unknown>): Promise<ToolCallResult>;
   say(text: string): void;
   /** emits text, then returns; used for whole replies from the deterministic planner */
@@ -106,11 +109,53 @@ function cartSummaryFrom(cart: any): CartSummary | null {
   };
 }
 
+function toCards(d: any): ResultCard[] {
+  const list: ResultCard[] = [];
+  for (const r of d.restaurants ?? []) {
+    const dishes = (r.matching_dishes ?? []).map((x: any) => ({
+      dish_id: x.id,
+      name: x.name,
+      price_paise: x.price_paise,
+      price: x.price,
+      veg_type: x.veg_type,
+      spice_level: x.spice_level,
+      rating: x.rating,
+      prep_minutes: x.prep_minutes,
+      allergens: x.allergens ?? [],
+      jain_friendly: x.jain_friendly,
+      eta_minutes: r.eta_minutes,
+    }));
+    if (!dishes.length) continue;
+    list.push({
+      restaurant_id: r.id,
+      restaurant_name: r.name,
+      cuisine: r.cuisine,
+      city: r.city,
+      rating: r.rating,
+      open_now: r.open_now,
+      open_hours: r.open_hours,
+      eta_minutes: r.eta_minutes,
+      dishes,
+    });
+  }
+  return list;
+}
+
 function updateStateFromResult(ctx: TurnContext, name: string, res: ToolCallResult): void {
   if (!res.ok || !res.data) return;
   const s = ctx.state;
   const d = res.data;
-  if (name === 'view_cart') {
+  if (name === 'search_restaurants') {
+    const cards = toCards(d);
+    s.last_cards = cards;
+    s.last_search = { query: typeof ctx.toolArgs.query === 'string' ? ctx.toolArgs.query : undefined };
+    s.last_cards_query = typeof ctx.toolArgs.query === 'string' ? ctx.toolArgs.query : null;
+    ctx.emit(
+      cards.length
+        ? { type: 'cards', cards, suggested_query: d.suggested_query ?? null, hidden: d.hidden_unsafe_dishes ?? 0, query: s.last_cards_query }
+        : { type: 'cards', cards: [], suggested_query: d.suggested_query ?? null, hidden: d.hidden_unsafe_dishes ?? 0, query: s.last_cards_query },
+    );
+  } else if (name === 'view_cart') {
     s.cart_summary = cartSummaryFrom(d.cart);
     ctx.emit({ type: 'cart', cart: d.cart });
   } else if (name === 'add_to_cart') {
@@ -154,6 +199,8 @@ function updateStateFromResult(ctx: TurnContext, name: string, res: ToolCallResu
     s.cart_summary = null;
     ctx.emit({ type: 'order', order: d.order });
   } else if (name === 'cancel_order' || name === 'track_order') {
+    if (name === 'cancel_order') s.pending_cancel = null;
+    s.last_order_id = d.order?.id ?? s.last_order_id;
     ctx.emit({ type: 'order', order: d.order });
   }
 }
@@ -173,6 +220,7 @@ export function createTurnContext(opts: {
     usage: emptyUsage(),
     previewCreatedThisTurn: false,
     placeAttempted: false,
+    toolArgs: {},
     say(text: string) {
       if (text) ctx.emit({ type: 'text', delta: text });
     },
@@ -182,6 +230,25 @@ export function createTurnContext(opts: {
     async callTool(name: string, rawArgs: Record<string, unknown> = {}): Promise<ToolCallResult> {
       let args: Record<string, unknown> = { ...rawArgs };
       const started = Date.now();
+      ctx.toolArgs = args;
+
+      if (name === 'cancel_order') {
+        // Cancel asks once: the user must have been asked in an earlier turn and answered with a clear yes.
+        const pendingId = ctx.state.pending_cancel?.order_id ?? null;
+        const requestedId = typeof args.order_id === 'string' ? args.order_id : pendingId ?? '';
+        if (!pendingId || pendingId !== requestedId || !isClearYes(ctx.message)) {
+          const error = {
+            code: 'CONFIRMATION_INVALID',
+            message: 'Cancel confirmation gate blocked cancel_order.',
+            hint: 'Ask the user once: "Cancel order <id>?" and call cancel_order only after a clear yes.',
+          };
+          const trace: ToolTrace = { name, args, ok: false, blocked: true, errorCode: 'GATE_BLOCKED', summary: 'blocked: cancel needs a clear yes', duration_ms: Date.now() - started };
+          ctx.traces.push(trace);
+          ctx.emit({ type: 'tool', trace });
+          return { ok: false, error };
+        }
+        args = { order_id: pendingId };
+      }
 
       if (name === 'place_order') {
         ctx.placeAttempted = true;
@@ -297,7 +364,62 @@ export async function runTurn(input: RunTurnInput): Promise<RunTurnOutput> {
   };
   const message = String(input.message ?? '').trim();
   const parsed = parseRequestConstraints(message);
-  tightenStateConstraints(state, parsed);
+  // A new independent request replaces the previous one-off constraints (an old "under 300"
+  // must not hide every dish in the next request). Follow-ups only tighten.
+  tightenStateConstraints(state, parsed, { replace: !isFollowUpMessage(message) && !(state.pending_preview && isClearYes(message)) });
+
+  // ---- scope check (H4): greetings get one line, off-topic messages get the fixed reply and no tool call ----
+  const scope = classifyScope(message);
+  if (scope.kind === 'greeting') {
+    emitText(GREETING_REPLY);
+    emit({ type: 'state', state });
+    emit({ type: 'done', message: text, state });
+    return { state, assistantText: text, traces, usage: emptyUsage() };
+  }
+  if (scope.kind === 'thanks') {
+    emitText(THANKS_REPLY);
+    emit({ type: 'state', state });
+    emit({ type: 'done', message: text, state });
+    return { state, assistantText: text, traces, usage: emptyUsage() };
+  }
+  if (scope.kind === 'off_topic' && !state.pending_preview && !state.pending_cancel) {
+    emitText(SCOPE_REPLY);
+    emit({ type: 'state', state });
+    emit({ type: 'done', message: text, state });
+    return { state, assistantText: text, traces, usage: emptyUsage() };
+  }
+
+  // ---- cancel flow: asks once, then cancels only on a clear yes while PLACED or ACCEPTED ----
+  if (state.pending_cancel) {
+    if (isClearYes(message)) {
+      const session = await openMcpSession(input.mcpUrl, input.token);
+      const ctx = createTurnContext({ state, currentTurn, message, profile: input.profile, parsed, session, emit });
+      const cancelId = state.pending_cancel.order_id;
+      try {
+        const res = await ctx.callTool('cancel_order', { order_id: cancelId });
+        if (res.ok) {
+          emitText(`Order cancelled. ${res.data.order?.restaurant_name ?? ''} order #${String(cancelId).slice(0, 8)} is CANCELLED.`.replace('  ', ' '));
+        } else {
+          emitText(`I could not cancel the order: ${res.error?.message ?? 'unknown error'} ${res.error?.hint ?? ''}`.trim());
+        }
+      } finally {
+        await session.close();
+      }
+      traces.push(...ctx.traces);
+      state.pending_cancel = null;
+      emit({ type: 'state', state });
+      emit({ type: 'done', message: text, state });
+      return { state, assistantText: text, traces, usage: ctx.usage };
+    }
+    if (isClearNo(message)) {
+      state.pending_cancel = null;
+      emitText('Okay, I will keep the order.');
+      emit({ type: 'state', state });
+      emit({ type: 'done', message: text, state });
+      return { state, assistantText: text, traces, usage: emptyUsage() };
+    }
+    state.pending_cancel = null;
+  }
 
   // ---- invariant 6 pre-step: the separate high-value question ----
   const pv = state.pending_preview;
@@ -338,6 +460,8 @@ export async function runTurn(input: RunTurnInput): Promise<RunTurnOutput> {
 
   try {
     const provider = (input.provider || 'mock').toLowerCase();
+    const demo = provider === 'mock' || (provider === 'groq' && !process.env.GROQ_API_KEY) || (provider === 'openai' && !process.env.OPENAI_API_KEY) || (provider === 'anthropic' && !process.env.ANTHROPIC_API_KEY) || (provider === 'google' && !process.env.GOOGLE_GENERATIVE_AI_API_KEY);
+    ctx.emit({ type: 'mode', provider: demo ? 'mock' : provider, model: input.model ?? null, demo });
     if (provider === 'mock') {
       await runMockPlanner(ctx);
     } else {

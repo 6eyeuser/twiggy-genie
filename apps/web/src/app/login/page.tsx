@@ -1,5 +1,8 @@
-import { AuthForm } from '../../components/AuthForm';
+import { redirect } from 'next/navigation';
+import { getSessionToken } from '../../lib/session';
 
-export default function LoginPage() {
+export default async function LoginPage() {
+  if (await getSessionToken()) redirect('/discover');
+  const { AuthForm } = await import('../../components/AuthForm');
   return <AuthForm mode="login" />;
 }

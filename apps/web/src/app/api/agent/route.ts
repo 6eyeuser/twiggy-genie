@@ -90,8 +90,8 @@ export async function POST(req: Request) {
           history,
           state: conv.state ?? {},
           message,
-          provider: process.env.LLM_PROVIDER || 'mock',
-          model: process.env.LLM_MODEL || undefined,
+          provider: process.env.LLM_PROVIDER || (process.env.GROQ_API_KEY ? 'groq' : 'mock'),
+          model: process.env.LLM_MODEL || (process.env.GROQ_API_KEY ? 'openai/gpt-oss-120b' : undefined),
           emit: (ev) => send(ev),
         });
         // persist chat + constraint/preview state on the server

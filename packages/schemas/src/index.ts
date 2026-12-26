@@ -303,6 +303,8 @@ export const searchRestaurantsOutputSchema = z.object({
   matches_before_pagination: z.number().int(),
   pagination: z.object({ page: z.number().int(), page_size: z.number().int(), total_pages: z.number().int() }),
   hidden_unsafe_dishes: z.number().int(),
+  suggested_query: z.string().optional(),
+  diagnostics: z.record(z.string(), z.unknown()).optional(),
   applied_constraints: z.object({
     diet: z.string(),
     exclude_allergens: z.array(z.string()),

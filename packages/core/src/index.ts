@@ -8,3 +8,4 @@ export * from './openingHours';
 export * from './confirmation';
 export * from './status';
 export * from './filters';
+export * from './search';

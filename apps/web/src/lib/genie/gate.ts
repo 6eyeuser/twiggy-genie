@@ -32,6 +32,14 @@ const YES_PHRASES = new Set([
   'yes go ahead',
 ]);
 
+/** True when the message continues the current order flow (yes/no, edits, add by reference, cancel/track). */
+export function isFollowUpMessage(text: string): boolean {
+  const t = normaliseUserText(text);
+  if (!t) return false;
+  if (isClearYes(t) || isClearNo(t)) return true;
+  return /^(make it|make them|swap|replace|instead of|add |remove |delete |change |set it|the first|the second|the third|the cheapest|the last|first one|second one|third one|cheapest one|show more|more|less spicy|track|where is|order status|my order|status|cancel|stop|it\b|them\b|that\b|this\b|same|another|one more|also|and\b|but\b|yes\b|no\b|ok\b|two|three|four|five|\d{1,2}\b)/.test(t) || /\b(second|third|first|cheapest|largest|make it large|same again)\b/.test(t);
+}
+
 export function normaliseUserText(text: string): string {
   return String(text ?? '')
     .toLowerCase()
@@ -226,8 +234,19 @@ export function parseRequestConstraints(text: string): ParsedConstraints {
   return out;
 }
 
-/** Merge extracted constraints into state constraints (tighten only). */
-export function tightenStateConstraints(state: GenieState, parsed: ParsedConstraints): void {
+/**
+ * Merge extracted constraints into state constraints.
+ * Inside one request flow they only tighten (a follow-up can never loosen them). A brand-new
+ * request replaces the previous one-off constraints so an old "under 300" does not leak into
+ * the next order (Part 1 bug: Delhi "nothing found" after an earlier budget/spice request).
+ */
+export function tightenStateConstraints(state: GenieState, parsed: ParsedConstraints, opts: { replace?: boolean } = {}): void {
+  if (opts.replace) {
+    state.constraints.diet = parsed.diet ?? null;
+    state.constraints.exclude_allergens = [...parsed.exclude_allergens];
+    state.constraints.max_total = parsed.max_total ?? null;
+    return;
+  }
   if (parsed.diet) {
     const cur = state.constraints.diet;
     const curRank = cur ? (DIET_RANK[cur] ?? 0) : 0;

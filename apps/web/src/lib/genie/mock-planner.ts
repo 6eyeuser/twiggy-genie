@@ -25,6 +25,7 @@ const STOP_WORDS = new Set([
   'office', 'two', 'three', 'one', 'four', 'five', 'ten', 'some', 'of', 'on', 'is', 'are', 'can', 'you', 'have', 'it', 'this',
   'we', 'our', 'my', 'at', 'in', 'free', 'diet', 'meal',
   'jain', 'want', 'need', 'give', 'show', 'now', 'just', 'skip', 'preview', 'place', 'confirm', 'it\'s',
+  'options', 'option', 'list', 'find', 'see', 'display', 'suggest', 'recommend', 'recommends', 'search', 'whats', 'what\'s',
 ]);
 
 const ALLERGEN_TOKEN_RE = /^(egg|eggs|peanuts?|groundnuts?|dairy|milk|gluten|wheat|soy|soya|tofu|paneer|cheese|tree|nut|nuts|shellfish|prawns?|shrimp)$/;
@@ -152,8 +153,123 @@ function parseMakeItQuantity(t: string): number | null {
   return Number.isFinite(n) && n >= 1 && n <= 99 ? n : null;
 }
 
+const ORDINAL: Record<string, number> = { first: 0, '1st': 0, second: 1, '2nd': 1, third: 2, '3rd': 2, fourth: 3, '4th': 3, fifth: 4, '5th': 4, last: -1 };
+
+function flattenCards(state: TurnContext['state']): Array<{ card: any; dish: any }> {
+  const out: Array<{ card: any; dish: any }> = [];
+  for (const c of state.last_cards ?? []) for (const d of c.dishes ?? []) out.push({ card: c, dish: d });
+  return out;
+}
+
 export async function runMockPlanner(ctx: TurnContext): Promise<void> {
   const t = normaliseUserText(ctx.message);
+
+  // 0) cancel / track orders through MCP
+  if (/\b(cancel|stop)\b/.test(t) && /\border\b|^cancel$|^stop$|cancel it|that order/.test(t)) {
+    if (!ctx.state.last_order_id) {
+      ctx.reply('You have no order in this chat to cancel. You can see your orders on the Orders page.');
+      return;
+    }
+    const tracked = await ctx.callTool('track_order', { order_id: ctx.state.last_order_id });
+    if (!tracked.ok) {
+      ctx.reply(`I could not look up your order: ${tracked.error?.message ?? 'unknown error'}`);
+      return;
+    }
+    const order = tracked.data.order;
+    if (!order.cancellable) {
+      const why = order.status === 'CANCELLED' ? 'It is already cancelled.' : order.status === 'DELIVERED' ? 'It is already delivered.' : `It is already ${order.status.replace(/_/g, ' ').toLowerCase()}.`;
+      ctx.reply(`Order #${String(order.id).slice(0, 8)} from ${order.restaurant_name} cannot be cancelled now. ${why} Cancellation works only while the order is PLACED or ACCEPTED.`);
+      return;
+    }
+    ctx.state.pending_cancel = { order_id: order.id, restaurant_name: order.restaurant_name };
+    ctx.reply(`Cancel order #${String(order.id).slice(0, 8)} from ${order.restaurant_name} (₹${order.total})? Reply yes to cancel, or no to keep it.`);
+    return;
+  }
+  if (/\b(track|where is|where's|status of|order status)\b/.test(t)) {
+    if (!ctx.state.last_order_id) {
+      ctx.reply('You have no order in this chat yet. Place an order first, or check the Orders page.');
+      return;
+    }
+    const tracked = await ctx.callTool('track_order', { order_id: ctx.state.last_order_id });
+    if (!tracked.ok) {
+      ctx.reply(`I could not look up your order: ${tracked.error?.message ?? 'unknown error'}`);
+      return;
+    }
+    const o = tracked.data.order;
+    ctx.reply(`Order #${String(o.id).slice(0, 8)} from ${o.restaurant_name} is ${String(o.status).replace(/_/g, ' ')}. Total ₹${o.total}, ETA ${o.eta_minutes} minutes.`);
+    return;
+  }
+
+  // 0b) add by reference to the cards that were just shown (H3): "add the second one", "add the cheapest", "2 from Chaat Hub", "make it large"
+  if (/^(add|get|order|give|take)\b/.test(t) || /^(make it large|large|upgrade)/.test(t)) {
+    const cards = ctx.state.last_cards ?? [];
+    const flat = flattenCards(ctx.state);
+    if (flat.length) {
+      let pick: { card: any; dish: any } | null = null;
+      const ordM = /^(?:add|get|order|give|take)\s+(?:the\s+)?(first|1st|second|2nd|third|3rd|fourth|4th|fifth|5th|last)(?:\s+one)?\b/.exec(t);
+      const cheapM = /^(?:add|get|order|give|take)\s+the\s+cheapest\b/.exec(t);
+      const fromM = /^(?:add|get|order|give|take)?\s*(\d{1,2})?\s*(?:from|at)\s+(.+)$/.exec(t);
+      const qtyM = /^(?:add|get|order)\s+(\d{1,2})\s+(?:x\s+)?(.+)$/.exec(t);
+      if (ordM) {
+        const idx = ORDINAL[ordM[1]!]!;
+        pick = idx === -1 ? flat[flat.length - 1]! : flat[idx] ?? null;
+      } else if (cheapM) {
+        pick = [...flat].sort((a, b) => a.dish.price_paise - b.dish.price_paise)[0] ?? null;
+      } else if (fromM && fromM[2]) {
+        const name = fromM[2].trim();
+        const inRest = flat.filter((x) => x.card.restaurant_name.toLowerCase().includes(name) || x.card.restaurant_id.toLowerCase() === name.toLowerCase());
+        if (inRest.length === 1) pick = inRest[0]!;
+        else if (inRest.length > 1) {
+          pick = [...inRest].sort((a, b) => b.dish.rating - a.dish.rating || a.dish.price_paise - b.dish.price_paise)[0]!;
+        }
+        if (pick && fromM[1] && Number(fromM[1]) >= 1) {
+          ctx.state.pending_clarification = { question: `Add ${fromM[1]} x ${pick.dish.name} from ${pick.card.restaurant_name}?` };
+        }
+      } else if (qtyM && qtyM[2]) {
+        const target = flattenCards(ctx.state).find((x) => x.dish.name.toLowerCase().includes(qtyM[2]!.toLowerCase()) || x.dish.dish_id.toLowerCase() === qtyM[2]!.toLowerCase());
+        if (target) {
+          const qty = Number(qtyM[1]);
+          if (!(await addDish(ctx, target.dish.dish_id, qty))) return;
+          ctx.reply(`Added ${qty} × ${target.dish.name} from ${target.card.restaurant_name}. `);
+          await showPreview(ctx);
+          return;
+        }
+      }
+      if (pick) {
+        const qty = fromM?.[1] ? Math.max(1, Number(fromM[1])) : 1;
+        if (!(await addDish(ctx, pick.dish.dish_id, qty))) return;
+        ctx.reply(`Added ${qty} × ${pick.dish.name} from ${pick.card.restaurant_name} (₹${pick.dish.price * qty}). `);
+        const view = await ctx.callTool('view_cart', {});
+        if (view.ok && (view.data?.cart?.items?.length ?? 0) > 0) await showPreview(ctx);
+        return;
+      }
+    }
+    if (/^(make it large|large|upgrade)/.test(t)) {
+      const view = await ctx.callTool('view_cart', {});
+      const items = view.ok ? view.data?.cart?.items ?? [] : [];
+      const target = items[0];
+      if (target) {
+        const menu = await ctx.callTool('get_menu', { restaurant_id: view.data.cart.restaurant_id, page_size: 100 });
+        const base = target.name.replace(/\s*\((regular|large|special|combo)\)\s*$/i, '');
+        const large = menu.ok ? menu.data.dishes.find((d: any) => d.name.toLowerCase() === `${base} (large)`.toLowerCase()) ?? menu.data.dishes.find((d: any) => d.name.toLowerCase().startsWith(base.toLowerCase()) && /\(large\)/i.test(d.name)) : null;
+        if (large) {
+          if (!(await addDish(ctx, large.id, target.quantity, 'set'))) return;
+          await ctx.callTool('add_to_cart', { dish_id: target.dish_id, quantity: 0, mode: 'set' });
+          ctx.reply(`Upgraded ${target.name} to ${large.name}. `);
+          await showPreview(ctx);
+          return;
+        }
+        if (/^(make it large|large|upgrade)/.test(t)) {
+          ctx.reply(`There is no Large variant of ${target.name} at ${view.data.cart.restaurant_name}.`);
+          return;
+        }
+      } else if (/^(make it large|large|upgrade)/.test(t)) {
+        ctx.reply('Your cart is empty, so there is nothing to make large.');
+        return;
+      }
+    }
+    void cards;
+  }
 
   // 1) clear yes with a preview from an earlier turn -> place through the code gate
   if (isClearYes(ctx.message)) {
@@ -341,6 +457,23 @@ export async function runMockPlanner(ctx: TurnContext): Promise<void> {
     return;
   }
 
+  if (info.query && res.data.suggested_query && res.data.restaurants.length === 0) {
+    ctx.reply(`Did you mean ${res.data.suggested_query}?`);
+    return;
+  }
+
+  // browse-style request: show the result cards and wait for the user ("add the second one") (H2/H3)
+  const browse = /^(show|find|options?|list|what|any|see|suggest|recommend|search|display|i want to see|whats|what's)\b/.test(t) || /\b(options|suggestions|what do you have|show me)\b/.test(t);
+  if (browse && res.data.restaurants.length) {
+    const count = res.data.restaurants.length;
+    const first = res.data.restaurants[0];
+    const hiddenNote = res.data.hidden_unsafe_dishes > 0 ? ` ${res.data.hidden_unsafe_dishes} option${res.data.hidden_unsafe_dishes === 1 ? '' : 's'} hidden for your diet or allergies.` : '';
+    const names = res.data.restaurants.slice(0, 3).map((r: any) => `${r.name} (${r.cuisine}, ₹${r.matching_dishes[0]?.price ?? '?'}, ETA ${r.eta_minutes} min)`).join('; ');
+    ctx.reply(`Here are ${count} option${count === 1 ? '' : 's'}: ${names}.${hiddenNote} Tap Add to cart on a card, or tell me "add the second one".`);
+    void first;
+    return;
+  }
+
   if (!res.data.restaurants.length && info.query) {
     // maybe the dish is unsafe or absent: try a broader alternative
     const altInfo = { ...info };
@@ -405,6 +538,23 @@ export async function runMockPlanner(ctx: TurnContext): Promise<void> {
   }
 
   if (!res.data.restaurants.length) {
+    const dg = res.data.diagnostics as any;
+    if (res.data.suggested_query) {
+      ctx.reply(`Did you mean ${res.data.suggested_query}?`);
+      return;
+    }
+    if (dg && dg.closed_matching_restaurants > 0) {
+      ctx.reply(
+        `Matching restaurants in ${ctx.profile.city} are closed right now. Restaurants there open at ${dg.next_open_time ?? '10:00'} IST. Try again then, or ask me for something from a place that is open now.`,
+      );
+      return;
+    }
+    if (dg && dg.open_now_count === 0) {
+      ctx.reply(
+        `All restaurants in ${ctx.profile.city} are closed right now. They open at ${dg.next_open_time ?? '10:00'} IST. Try again then.`,
+      );
+      return;
+    }
     ctx.reply(
       `I could not find anything that fits your diet and allergy constraints in ${ctx.profile.city}. If you relax one constraint (for example the cuisine or the spice level), I can look again.`,
     );

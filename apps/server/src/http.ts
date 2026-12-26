@@ -107,7 +107,7 @@ function bearer(req: http.IncomingMessage): string | null {
 
 export function createServerApp(services: Services) {
   const mcpNode = createMcpHttpHandler(services);
-  const serverPublicUrl = services.config.serverPublicUrl;
+  const _serverPublicUrl = services.config.serverPublicUrl;
 
   async function requireUser(req: http.IncomingMessage): Promise<{ user: AuthUser; token: string }> {
     const token = bearer(req);

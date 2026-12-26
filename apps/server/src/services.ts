@@ -26,6 +26,10 @@ import {
   makeConfirmationId,
   mergeConstraints,
   needsHighValueAck,
+  baseDishName,
+  matchTextTokens,
+  nextOpeningTime,
+  queryTokens,
   priceCart,
   sanitizeUntrustedText,
   tightenCartConstraints,
@@ -735,20 +739,27 @@ export function createServices(handle: DbHandle, config: AppConfig): Services {
     }
 
     let hiddenUnsafe = 0;
-    const matches: Array<RestaurantOut & { open_now: boolean; eta_minutes: number; matching_dishes: DishOut[] }> = [];
-    const q = input.query ? String(input.query).toLowerCase() : '';
-    const qTokens = q.split(/\s+/).filter(Boolean);
+    const qTokens = input.query ? queryTokens(String(input.query)) : [];
+    const strongMatches: Array<RestaurantOut & { open_now: boolean; eta_minutes: number; matching_dishes: DishOut[] }> = [];
+    const weakMatches: Array<RestaurantOut & { open_now: boolean; eta_minutes: number; matching_dishes: DishOut[]; _weak: number }> = [];
+    const blockedByOpen: Array<{ open_hours: string }> = [];
+    let cityOpenNow = 0;
+    let suggested: string | null = null;
+    let suggestionScore = Infinity;
 
     for (const r of restRows) {
       const openNow = isRestaurantOpenAt({ openHours: r.openHours, isOpen: r.isOpen }, now);
+      if (openNow) cityOpenNow += 1;
       if (input.open_now === true && !openNow) continue;
       if (input.cuisine && r.cuisine.toLowerCase() !== String(input.cuisine).toLowerCase()) continue;
       if (input.min_rating != null && r.rating < input.min_rating) continue;
 
-      const restaurantNameMatches = qTokens.length > 0 && qTokens.every((t) => `${r.name} ${r.cuisine}`.toLowerCase().includes(t));
+      const restaurantNameMatch = qTokens.length > 0 ? matchTextTokens(`${r.name} ${r.cuisine}`, qTokens) : { matched: true, score: 0, weak: false };
       const dishes = byRestaurant.get(r.id) ?? [];
       const matching: DishOut[] = [];
+      let weakDishes: DishOut[] = [];
       let bestEta = Infinity;
+      let anyWeakDish = false;
       for (const d of dishes) {
         const safety = checkDish(dishSafety(d), { diet: merged.diet, excludeAllergens: merged.excludeAllergens });
         if (!safety.allowed) {
@@ -759,9 +770,16 @@ export function createServices(handle: DbHandle, config: AppConfig): Services {
         if (input.max_price != null && d.pricePaise > input.max_price * 100) continue;
         if (input.spice_level != null && d.spiceLevel < input.spice_level) continue;
         if (merged.maxTotalPaise !== null && d.pricePaise > merged.maxTotalPaise) continue;
-        if (qTokens.length > 0 && !restaurantNameMatches) {
-          const hay = `${d.name}`.toLowerCase();
-          if (!qTokens.every((t) => hay.includes(t))) continue;
+        if (qTokens.length > 0 && !restaurantNameMatch.matched) {
+          const m = matchTextTokens(`${d.name} ${baseDishName(d.name)}`, qTokens);
+          if (!m.matched) continue;
+          if (m.weak) {
+            anyWeakDish = true;
+            weakDishes.push(toDishOut(d));
+            continue;
+          }
+        } else if (qTokens.length > 0 && restaurantNameMatch.matched && restaurantNameMatch.weak) {
+          anyWeakDish = true;
         }
         const eta = estimateEta({
           prepMinutes: d.prepMinutes,
@@ -774,24 +792,100 @@ export function createServices(handle: DbHandle, config: AppConfig): Services {
         if (eta < bestEta) bestEta = eta;
         matching.push(toDishOut(d));
       }
-      if (matching.length === 0) continue;
-      matches.push({
+      if (matching.length === 0) {
+        if (anyWeakDish && weakDishes.length) {
+          // weak match: only remembered for "Did you mean ...?" and never shown as a result
+          for (const wd of weakDishes) {
+            const base = baseDishName(wd.name);
+            const m = matchTextTokens(`${wd.name} ${base}`, qTokens);
+            if (m.score < suggestionScore) {
+              suggestionScore = m.score;
+              suggested = base;
+            }
+          }
+        }
+        // would this restaurant have matched if it were open? (for an honest closed-hours reply)
+        if (input.open_now === true && !openNow && qTokens.length > 0) {
+          const would = dishes.some(
+            (d) =>
+              checkDish(dishSafety(d), { diet: merged.diet, excludeAllergens: merged.excludeAllergens }).allowed &&
+              (restaurantNameMatch.matched || matchTextTokens(`${d.name} ${baseDishName(d.name)}`, qTokens).matched),
+          );
+          if (would) blockedByOpen.push({ open_hours: r.openHours });
+        }
+        continue;
+      }
+      const entry = {
         ...toRestaurantOut(r, openNow),
         eta_minutes: bestEta === Infinity ? 0 : bestEta,
         matching_dishes: matching.sort((a, b) => b.rating - a.rating || a.price_paise - b.price_paise || a.id.localeCompare(b.id)),
-      });
+      };
+      if (qTokens.length > 0 && (anyWeakDish || (restaurantNameMatch.matched && restaurantNameMatch.weak))) {
+        weakMatches.push({ ...entry, _weak: restaurantNameMatch.weak ? 1 : 0 });
+        if (qTokens.length > 0) {
+          const first = matching[0]!;
+          const m = matchTextTokens(`${first.name} ${baseDishName(first.name)}`, qTokens);
+          if (m.weak && m.score < suggestionScore) {
+            suggestionScore = m.score;
+            suggested = baseDishName(first.name);
+          }
+        }
+      } else {
+        strongMatches.push(entry);
+      }
     }
 
-    matches.sort((a, b) => b.rating - a.rating || a.eta_minutes - b.eta_minutes || a.id.localeCompare(b.id));
+    // strong matches win. A weak (typo) match is never shown as a result: it only produces a
+    // "Did you mean ...?" suggestion (H1).
+    const matches = strongMatches;
+    if (qTokens.length > 0 && strongMatches.length === 0 && weakMatches.length > 0) {
+      for (const w of weakMatches) {
+        for (const wd of w.matching_dishes) {
+          const m = matchTextTokens(`${wd.name} ${baseDishName(wd.name)}`, qTokens);
+          if (m.score < suggestionScore) {
+            suggestionScore = m.score;
+            suggested = baseDishName(wd.name);
+          }
+        }
+      }
+    }
+
+    const minPriceOf = (r: (typeof matches)[number]) => Math.min(...r.matching_dishes.map((d) => d.price_paise));
+    matches.sort((a, b) => {
+      if (a.open_now !== b.open_now) return a.open_now ? -1 : 1;
+      if (b.rating !== a.rating) return b.rating - a.rating;
+      if (minPriceOf(a) !== minPriceOf(b)) return minPriceOf(a) - minPriceOf(b);
+      return a.eta_minutes - b.eta_minutes || a.id.localeCompare(b.id);
+    });
     const total = matches.length;
     const totalPages = Math.ceil(total / pageSize);
     const paged = matches.slice((page - 1) * pageSize, page * pageSize);
+
+    // diagnostics: explain why nothing matched (closed hours, etc.)
+    let diagnostics: Record<string, unknown> | undefined;
+    if (total === 0) {
+      const nextOpen = blockedByOpen.length
+        ? blockedByOpen.map((b) => nextOpeningTime(b.open_hours, now)).filter((s): s is string => !!s).sort()[0] ?? null
+        : null;
+      const openHoursSet = [...new Set(restRows.filter((r) => r.isOpen).map((r) => r.openHours))].sort();
+      diagnostics = {
+        city,
+        restaurants_in_city: restRows.length,
+        open_now_count: cityOpenNow,
+        closed_matching_restaurants: blockedByOpen.length,
+        next_open_time: nextOpen ?? (cityOpenNow === 0 ? openHoursSet[0]?.split('-')[0] ?? null : null),
+        city_open_windows: openHoursSet,
+      };
+    }
+
     return {
       ok: true as const,
       restaurants: paged,
       matches_before_pagination: total,
       pagination: { page, page_size: pageSize, total_pages: totalPages },
       hidden_unsafe_dishes: hiddenUnsafe,
+      suggested_query: suggested ?? undefined,
+      diagnostics,
       applied_constraints: {
         diet: merged.diet,
         exclude_allergens: merged.excludeAllergens,

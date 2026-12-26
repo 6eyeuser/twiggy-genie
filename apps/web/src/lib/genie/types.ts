@@ -26,6 +26,32 @@ export interface CartSummary {
   eta_minutes: number | null;
 }
 
+export interface ResultCardDish {
+  dish_id: string;
+  name: string;
+  price_paise: number;
+  price: number;
+  veg_type: string;
+  spice_level: number;
+  rating: number;
+  prep_minutes: number;
+  allergens: string[];
+  jain_friendly?: boolean;
+  eta_minutes: number;
+}
+
+export interface ResultCard {
+  restaurant_id: string;
+  restaurant_name: string;
+  cuisine: string;
+  city: string;
+  rating: number;
+  open_now: boolean;
+  open_hours: string;
+  eta_minutes: number;
+  dishes: ResultCardDish[];
+}
+
 export interface GenieState {
   turn: number;
   constraints: {
@@ -35,11 +61,17 @@ export interface GenieState {
   };
   pending_preview: PreviewRecord | null;
   awaiting_high_value: PendingHighValue | null;
+  pending_cancel: { order_id: string; restaurant_name?: string } | null;
   pending_clarification: { question: string } | null;
   last_order_id: string | null;
   last_restaurant_id: string | null;
   last_cart_restaurant_id: string | null;
   cart_summary: CartSummary | null;
+  /** cards shown by the latest search, used to resolve "add the second one" */
+  last_cards: ResultCard[];
+  /** query + filters of the latest search, for "Show more" */
+  last_search: { query?: string; cuisine?: string; city?: string } | null;
+  last_cards_query: string | null;
 }
 
 export function emptyState(): GenieState {
@@ -48,11 +80,15 @@ export function emptyState(): GenieState {
     constraints: { diet: null, exclude_allergens: [], max_total: null },
     pending_preview: null,
     awaiting_high_value: null,
+    pending_cancel: null,
     pending_clarification: null,
     last_order_id: null,
     last_restaurant_id: null,
     last_cart_restaurant_id: null,
     cart_summary: null,
+    last_cards: [],
+    last_search: null,
+    last_cards_query: null,
   };
 }
 
@@ -70,7 +106,11 @@ export function normaliseState(raw: unknown): GenieState {
     },
     pending_preview: s.pending_preview && typeof s.pending_preview === 'object' ? { ...s.pending_preview, turn: Number((s.pending_preview as any).turn ?? 0) } : null,
     awaiting_high_value: s.awaiting_high_value && typeof s.awaiting_high_value === 'object' ? s.awaiting_high_value : null,
+    pending_cancel: s.pending_cancel && typeof s.pending_cancel === 'object' ? s.pending_cancel : null,
     cart_summary: s.cart_summary && typeof s.cart_summary === 'object' ? s.cart_summary : null,
+    last_cards: Array.isArray(s.last_cards) ? s.last_cards : [],
+    last_search: s.last_search && typeof s.last_search === 'object' ? s.last_search : null,
+    last_cards_query: typeof s.last_cards_query === 'string' ? s.last_cards_query : null,
   };
 }
 
@@ -88,8 +128,10 @@ export type AgentEvent =
   | { type: 'text'; delta: string }
   | { type: 'tool'; trace: ToolTrace }
   | { type: 'preview'; preview: PreviewRecord }
+  | { type: 'cards'; cards: ResultCard[]; suggested_query?: string | null; hidden?: number; query?: string | null }
   | { type: 'cart'; cart: unknown }
   | { type: 'order'; order: unknown }
   | { type: 'state'; state: GenieState }
+  | { type: 'mode'; provider: string; model?: string | null; demo: boolean }
   | { type: 'error'; message: string }
   | { type: 'done'; message: string; state: GenieState };

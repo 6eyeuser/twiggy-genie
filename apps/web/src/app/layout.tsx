@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from 'next';
 import './globals.css';
 import { Nav } from '../components/Nav';
-import { Orb } from '../components/Orb';
+import { getServerCartCount, getServerMe } from '../lib/server-auth';
 
 export const metadata: Metadata = {
   title: 'Twiggy Genie',
@@ -11,16 +11,17 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
-  themeColor: '#120804',
+  themeColor: '#FFBF32',
 };
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  // Auth is resolved on the server once per request: one header state, no flicker.
+  const [me, cartCount] = await Promise.all([getServerMe(), getServerCartCount()]);
   return (
     <html lang="en">
       <body>
-        <Nav />
+        <Nav user={me ? { name: me.user.name, email: me.user.email } : null} cartCount={cartCount} />
         <main>{children}</main>
-        <Orb id="top-orb" size={160} mood="idle" />
       </body>
     </html>
   );
