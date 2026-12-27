@@ -1,6 +1,9 @@
 import type { Metadata, Viewport } from 'next';
 import './globals.css';
 import { Nav } from '../components/Nav';
+import { MobileNav } from '../components/MobileNav';
+import { GenieFab } from '../components/GenieFab';
+import { Footer } from '../components/Footer';
 import { getServerCartCount, getServerMe } from '../lib/server-auth';
 
 export const metadata: Metadata = {
@@ -22,6 +25,9 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       <body>
         <Nav user={me ? { name: me.user.name, email: me.user.email } : null} cartCount={cartCount} />
         <main>{children}</main>
+        <Footer />
+        <GenieFab />
+        <MobileNav />
       </body>
     </html>
   );

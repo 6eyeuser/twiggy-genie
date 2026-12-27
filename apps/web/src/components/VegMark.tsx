@@ -1,35 +1,9 @@
-import { memo } from 'react';
-
-type VegType = 'veg' | 'nonveg' | 'eggetarian' | 'jain';
-
-interface VegMarkProps {
-  type: VegType;
-  size?: number;
-}
-
-const marks: Record<VegType, string> = {
-  veg: 'V',
-  jain: 'J',
-  eggetarian: 'E',
-  nonveg: 'N',
-};
-
-export const VegMark = memo(function VegMark({ type, size = 14 }: VegMarkProps) {
-  const label = marks[type];
-  const color =
-    type === 'veg' || type === 'jain'
-      ? 'var(--ok)'
-      : type === 'eggetarian'
-      ? 'var(--warn)'
-      : 'var(--text)';
-
+export function VegMark({ type, size = 18 }: { type: string; size?: number }) {
+  const kind = type === 'veg' ? 'veg' : type === 'egg' ? 'egg' : 'nonveg';
+  const label = kind === 'veg' ? 'Vegetarian' : kind === 'egg' ? 'Contains egg' : 'Non-vegetarian';
   return (
-    <span
-      className="veg-mark"
-      style={{ color, fontSize: size, fontWeight: 700, lineHeight: 1 }}
-      aria-label={`${type} dish`}
-    >
-      {label}
+    <span className={`veg-mark ${kind}`} style={{ width: size, height: size }} role="img" aria-label={label} title={label}>
+      <i />
     </span>
   );
-});
+}

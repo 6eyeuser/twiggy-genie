@@ -6,14 +6,15 @@ interface PriceTextProps {
   weight?: number;
 }
 
+/** Rupee price. Always uses the Archivo UI font, which includes the rupee sign. */
 export const PriceText = memo(function PriceText({ paise, className, weight }: PriceTextProps) {
-  const rupees = paise / 100;
   return (
-    <span
-      className={['price-text', className ?? ''].filter(Boolean).join(' ')}
-      style={{ fontWeight: weight ?? 600 }}
-    >
-      ₹{rupees.toLocaleString('en-IN')}
+    <span className={['price-tag', className ?? ''].filter(Boolean).join(' ')} style={{ fontWeight: weight ?? 900 }}>
+      ₹{(paise / 100).toLocaleString('en-IN')}
     </span>
   );
 });
+
+export function rupees(paise: number): string {
+  return `₹${(paise / 100).toLocaleString('en-IN')}`;
+}

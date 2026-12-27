@@ -1,20 +1,37 @@
 import type { ReactNode } from 'react';
+import { Genie, type GeniePose } from './Genie';
 
 interface EmptyStateProps {
-  icon?: ReactNode;
   title: string;
   description?: string;
+  tone?: 'idle' | 'sorry' | 'happy' | 'thinking' | 'waving';
+  pose?: GeniePose;
   action?: ReactNode;
-  className?: string;
+  icon?: ReactNode;
 }
 
-export function EmptyState({ icon, title, description, action, className }: EmptyStateProps) {
+export function EmptyState({ title, description, pose = 'idle', action, icon }: EmptyStateProps) {
   return (
-    <div className={['empty-state', className ?? ''].filter(Boolean).join(' ')}>
-      {icon && <div className="empty-icon">{icon}</div>}
-      <div className="empty-title">{title}</div>
-      {description && <div className="empty-desc">{description}</div>}
-      {action && <div className="empty-action">{action}</div>}
+    <div className="empty-state">
+      {icon ?? <Genie pose={pose} size={84} />}
+      <h3>{title}</h3>
+      {description && <p>{description}</p>}
+      {action}
+    </div>
+  );
+}
+
+export function ErrorState({ title = 'Something went wrong', message, onRetry }: { title?: string; message?: string; onRetry?: () => void }) {
+  return (
+    <div className="empty-state" role="alert">
+      <Genie pose="sorry" size={84} />
+      <h3>{title}</h3>
+      {message && <p>{message}</p>}
+      {onRetry && (
+        <button type="button" className="btn btn-primary btn-sm" onClick={onRetry}>
+          Try again
+        </button>
+      )}
     </div>
   );
 }

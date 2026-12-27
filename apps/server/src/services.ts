@@ -757,7 +757,7 @@ export function createServices(handle: DbHandle, config: AppConfig): Services {
       const restaurantNameMatch = qTokens.length > 0 ? matchTextTokens(`${r.name} ${r.cuisine}`, qTokens) : { matched: true, score: 0, weak: false };
       const dishes = byRestaurant.get(r.id) ?? [];
       const matching: DishOut[] = [];
-      let weakDishes: DishOut[] = [];
+      const weakDishes: DishOut[] = [];
       let bestEta = Infinity;
       let anyWeakDish = false;
       for (const d of dishes) {

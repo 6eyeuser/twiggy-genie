@@ -274,9 +274,15 @@ importers:
       '@ai-sdk/react':
         specifier: ^4.0.216
         version: 4.0.216(react@19.3.1)(zod@4.6.7)
+      '@fontsource-variable/archivo':
+        specifier: ^6.0.0
+        version: 6.0.0
       '@fontsource-variable/bricolage-grotesque':
         specifier: ^5.3.2
         version: 5.3.2
+      '@fontsource/anton':
+        specifier: ^6.0.0
+        version: 6.0.0
       '@twiggy/core':
         specifier: workspace:*
         version: link:../../packages/core
@@ -969,8 +975,14 @@ packages:
     resolution: {integrity: sha512-IkO+/KEUvwbVpiURZg+P7zF74z5Jxe0UgJxVni+RtoHQ6IZieXaO02kmadomap/q+l6bc/jdPGGqTjhuZnuz1Q==}
     engines: {node: ^20.19.0 || ^22.13.0 || >=24}
 
+  '@fontsource-variable/archivo@6.0.0':
+    resolution: {integrity: sha512-dWLt400bTsv722kvSHbtY82TljY6zreUEJijKQtJfbrR3hv9jO/xknO0wrYQegcWAe0Ymf3HGjjJ6cuAb01QyA==}
+
   '@fontsource-variable/bricolage-grotesque@5.3.2':
     resolution: {integrity: sha512-Q4zdPkiFwxUc4xSvYU5fUrmBErcyiB/Il1ovE91Esz5GG/IzVHRK5GJsYmc/TINqlWnoM8UVqJkpjP7x2awYIQ==}
+
+  '@fontsource/anton@6.0.0':
+    resolution: {integrity: sha512-tDtaRfby+KwubnqnTvbRBjRez1K69O2KULKBWTi1Qqn/6/lfmrNOM4uJJO/QvhffaRlXNnmGIYmNBlIn9m8maQ==}
 
   '@hono/node-server@2.1.13':
     resolution: {integrity: sha512-/GunSCimhJKMmv3jREzs5qk1DlWxjETtyxlqsQBSEsG7LUUeVpD2VEwrDsCqU4jdedRodnhJpOHW/64iugnQiw==}
@@ -2904,7 +2916,11 @@ snapshots:
       '@eslint/core': 1.2.1
       levn: 0.4.1
 
+  '@fontsource-variable/archivo@6.0.0': {}
+
   '@fontsource-variable/bricolage-grotesque@5.3.2': {}
+
+  '@fontsource/anton@6.0.0': {}
 
   '@hono/node-server@2.1.13(hono@4.13.28)':
     dependencies:

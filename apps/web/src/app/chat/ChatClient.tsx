@@ -1,0 +1,645 @@
+'use client';
+
+import { useEffect, useMemo, useRef, useState } from 'react';
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { DishArt } from '../../components/DishArt';
+import { Genie, type GeniePose } from '../../components/Genie';
+import { Modal, ToastHost, useToasts } from '../../components/Kit';
+import { VegMark } from '../../components/VegMark';
+import { SpiceMeter } from '../../components/SpiceMeter';
+import { rupees } from '../../lib/types';
+import { addToCartApi, replaceCartAndAdd, type CartView } from '../../lib/cart-client';
+import { dishSlug } from '../../lib/dishConfig';
+
+interface CardDish {
+  dish_id: string;
+  name: string;
+  price_paise: number;
+  price: number;
+  veg_type: string;
+  spice_level: number;
+  rating: number;
+  prep_minutes: number;
+  allergens: string[];
+  jain_friendly?: boolean;
+  eta_minutes: number;
+}
+interface CardData {
+  restaurant_id: string;
+  restaurant_name: string;
+  cuisine: string;
+  city: string;
+  rating: number;
+  open_now: boolean;
+  open_hours: string;
+  eta_minutes: number;
+  dishes: CardDish[];
+}
+interface PreviewData {
+  confirmation_id: string;
+  restaurant_id: string;
+  restaurant_name: string;
+  items: Array<{ dish_id: string; name: string; quantity: number; unit_price_paise: number; line_total_paise: number }>;
+  total_paise: number;
+  eta_minutes: number;
+  requires_high_value_ack: boolean;
+  warnings: Array<{ code: string; message: string }>;
+  delivery_address: string;
+}
+interface Trace {
+  name: string;
+  args: Record<string, unknown>;
+  ok: boolean;
+  blocked?: boolean;
+  errorCode?: string;
+  summary?: string;
+  duration_ms: number;
+}
+interface CardMessage {
+  kind: 'cards';
+  id: string;
+  cards: CardData[];
+  suggested_query?: string | null;
+  hidden?: number;
+  query?: string | null;
+}
+interface PreviewMessage {
+  kind: 'preview';
+  id: string;
+  preview: PreviewData;
+}
+interface OrderMessage {
+  kind: 'order';
+  id: string;
+  order: { id: string; restaurant_name?: string; status: string; total_paise?: number };
+}
+interface TextMessage {
+  kind: 'text';
+  id: string;
+  role: 'user' | 'assistant';
+  content: string;
+}
+interface ErrorMessage {
+  kind: 'error';
+  id: string;
+  message: string;
+  retryAfter?: number | null;
+}
+interface NoticeMessage {
+  kind: 'notice';
+  id: string;
+  tone: 'default' | 'danger' | 'warn';
+  text: string;
+}
+type ChatItem = TextMessage | CardMessage | PreviewMessage | OrderMessage | ErrorMessage | NoticeMessage;
+
+const SUGGESTIONS = [
+  'Something spicy under ₹300',
+  'Jain dinner in 30 minutes',
+  'Biryani near me',
+  'Show my last order',
+  'Add a masala dosa',
+];
+
+let seq = 0;
+const uid = () => `m${Date.now()}_${++seq}`;
+
+export function ChatClient() {
+  const router = useRouter();
+  const [items, setItems] = useState<ChatItem[]>([]);
+  const [input, setInput] = useState('');
+  const [sending, setSending] = useState(false);
+  const [traces, setTraces] = useState<Trace[]>([]);
+  const [mode, setMode] = useState<{ provider: string; model?: string | null; demo: boolean } | null>(null);
+  const [cart, setCart] = useState<CartView | null>(null);
+  const [added, setAdded] = useState<Set<string>>(new Set());
+  const [pendingReplace, setPendingReplace] = useState<CardDish | null>(null);
+  const [geniePose, setGeniePose] = useState<GeniePose>('idle');
+  const { toasts, push } = useToasts();
+  const listRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLTextAreaElement>(null);
+  const demoNoticeShown = useRef(false);
+
+  const scrollBottom = () => {
+    requestAnimationFrame(() => {
+      listRef.current?.scrollTo({ top: listRef.current.scrollHeight, behavior: 'smooth' });
+    });
+  };
+
+  // load history + cart on mount
+  useEffect(() => {
+    (async () => {
+      try {
+        const [stRes, cartRes] = await Promise.all([fetch('/api/agent/state?conversation_id=default'), fetch('/api/cart')]);
+        if (stRes.ok) {
+          const st = await stRes.json();
+          const msgs: Array<{ role: string; content: string }> = Array.isArray(st.messages) ? st.messages : [];
+          if (msgs.length) {
+            setItems(
+              msgs.slice(-30).map((m) => ({
+                kind: 'text' as const,
+                id: uid(),
+                role: m.role === 'user' ? ('user' as const) : ('assistant' as const),
+                content: m.content,
+              })),
+            );
+          }
+        }
+        if (cartRes.ok) {
+          const c = await cartRes.json().catch(() => null);
+          if (c?.cart) setCart(c.cart);
+        }
+      } catch { /* ignore */ }
+    })();
+  }, []);
+
+  useEffect(() => {
+    scrollBottom();
+  }, [items.length, sending]);
+
+  const addDish = async (d: CardDish, idx: number) => {
+    const res = await addToCartApi(d.dish_id, 1, 'add');
+    if (res.ok && res.cart) {
+      setCart(res.cart);
+      setAdded((prev) => new Set(prev).add(d.dish_id));
+      push(`Added ${d.name}`);
+      router.refresh();
+      return;
+    }
+    if (res.error?.code === 'CART_CONFLICT') {
+      setPendingReplace(d);
+      return;
+    }
+    push(res.error?.message || 'Could not add that dish.', 'danger');
+    void idx;
+  };
+
+  const confirmReplace = async () => {
+    if (!pendingReplace) return;
+    const d = pendingReplace;
+    setPendingReplace(null);
+    const res = await replaceCartAndAdd(d.dish_id, 1);
+    if (res.ok && res.cart) {
+      setCart(res.cart);
+      setAdded((prev) => new Set(prev).add(d.dish_id));
+      push(`Cart replaced. Added ${d.name}.`);
+      router.refresh();
+    } else {
+      push(res.error?.message || 'Could not replace the cart.', 'danger');
+    }
+  };
+
+  const send = async (text?: string) => {
+    const message = (text ?? input).trim();
+    if (!message || sending) return;
+    setInput('');
+    setSending(true);
+    setGeniePose('thinking');
+    setTraces([]);
+    setItems((prev) => [...prev, { kind: 'text', id: uid(), role: 'user', content: message }, { kind: 'text', id: uid(), role: 'assistant', content: '' }]);
+    scrollBottom();
+    try {
+      const res = await fetch('/api/agent', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ message, conversation_id: 'default' }),
+      });
+      if (res.status === 429) {
+        const ra = Number(res.headers.get('retry-after') ?? '0') || null;
+        setItems((prev) => {
+          const next = prev.slice(0, -1);
+          return [...next, { kind: 'notice', id: uid(), tone: 'warn', text: `Genie is busy right now. Try again in ${ra ? `${ra} minute${ra === 1 ? '' : 's'}` : 'a moment'}.` }];
+        });
+        setGeniePose('sorry');
+        return;
+      }
+      if (!res.ok || !res.body) {
+        const data = await res.json().catch(() => ({}));
+        setItems((prev) => {
+          const next = prev.slice(0, -1);
+          return [...next, { kind: 'error', id: uid(), message: data?.error?.message || 'Genie could not answer. Try again.' }];
+        });
+        setGeniePose('sorry');
+        return;
+      }
+
+      const reader = res.body.getReader();
+      const dec = new TextDecoder();
+      let buf = '';
+      let assistantText = '';
+      // create a stable assistant message id for streaming updates
+      const aid = uid();
+      setItems((prev) => {
+        const next = [...prev];
+        const last = next[next.length - 1];
+        if (last && last.kind === 'text' && last.role === 'assistant' && last.content === '') {
+          next[next.length - 1] = { ...last, id: aid };
+        }
+        return next;
+      });
+
+      const handle = (ev: any) => {
+        switch (ev.type) {
+          case 'mode':
+            setMode({ provider: ev.provider, model: ev.model, demo: Boolean(ev.demo) });
+            if (ev.demo && !demoNoticeShown.current) {
+              demoNoticeShown.current = true;
+              setItems((prev) => [
+                ...prev.slice(0, -1),
+                { kind: 'notice', id: uid(), tone: 'warn', text: 'Demo mode: no LLM key is set, so Genie is using scripted replies. Add GROQ_API_KEY to .env for real answers.' },
+                prev[prev.length - 1]!,
+              ]);
+            }
+            break;
+          case 'text':
+            assistantText += ev.delta ?? '';
+            setGeniePose('happy');
+            setItems((prev) => prev.map((m) => (m.kind === 'text' && m.id === aid ? { ...m, content: assistantText } : m)));
+            scrollBottom();
+            break;
+          case 'tool':
+            setTraces((t) => [...t, ev.trace as Trace]);
+            if (!ev.trace?.ok) setGeniePose('sorry');
+            break;
+          case 'cards':
+            setItems((prev) => [...prev, { kind: 'cards', id: uid(), cards: ev.cards ?? [], suggested_query: ev.suggested_query ?? null, hidden: ev.hidden, query: ev.query ?? null }]);
+            break;
+          case 'preview':
+            setItems((prev) => [...prev, { kind: 'preview', id: uid(), preview: ev.preview as PreviewData }]);
+            break;
+          case 'cart':
+            if (ev.cart && typeof ev.cart === 'object') {
+              const c = (ev.cart as any).items ? (ev.cart as CartView) : ((ev.cart as any).cart as CartView | undefined);
+              if (c?.items) setCart(c);
+            }
+            router.refresh();
+            break;
+          case 'order':
+            if (ev.order && typeof ev.order === 'object') {
+              const o = ev.order as any;
+              if (o.id) setItems((prev) => [...prev, { kind: 'order', id: uid(), order: { id: o.id, restaurant_name: o.restaurant_name, status: o.status ?? 'PLACED', total_paise: o.total_paise } }]);
+              setGeniePose('happy');
+            }
+            break;
+          case 'error':
+            setItems((prev) => [...prev, { kind: 'error', id: uid(), message: ev.message || 'Genie hit an error. Try again.' }]);
+            setGeniePose('sorry');
+            break;
+          case 'done':
+            if (ev.message && !assistantText) {
+              assistantText = ev.message;
+              setItems((prev) => prev.map((m) => (m.kind === 'text' && m.id === aid ? { ...m, content: assistantText } : m)));
+            }
+            break;
+          default:
+            break;
+        }
+      };
+
+      for (;;) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        buf += dec.decode(value, { stream: true });
+        let idx;
+        while ((idx = buf.indexOf('\n\n')) >= 0) {
+          const chunk = buf.slice(0, idx);
+          buf = buf.slice(idx + 2);
+          const line = chunk.split('\n').find((l) => l.startsWith('data: '));
+          if (!line) continue;
+          try {
+            handle(JSON.parse(line.slice(6)));
+          } catch { /* ignore malformed event */ }
+        }
+      }
+      // remove an empty assistant bubble if nothing arrived
+      setItems((prev) => prev.filter((m) => !(m.kind === 'text' && m.id === aid && m.content.trim() === '')));
+      scrollBottom();
+    } catch {
+      setItems((prev) => [...prev, { kind: 'error', id: uid(), message: 'Cannot reach the server. Check your connection and try again.' }]);
+      setGeniePose('sorry');
+    } finally {
+      setSending(false);
+      setGeniePose((p) => (p === 'thinking' ? 'idle' : p));
+      inputRef.current?.focus();
+    }
+  };
+
+  const cartCount = cart?.item_count ?? 0;
+  const tracesView = useMemo(() => traces, [traces]);
+
+  return (
+    <div className="chat-page">
+      <div className="chat-main">
+        <div className="chat-head">
+          <div className="row" style={{ gap: 12 }}>
+            <Genie pose={geniePose} size={56} />
+            <div>
+              <h1 style={{ fontSize: 'var(--ts-4)', margin: 0 }}>Genie</h1>
+              <div className="small muted">
+                {mode?.demo
+                  ? 'Demo mode — scripted replies'
+                  : mode
+                    ? `${mode.provider}${mode.model ? ` · ${mode.model}` : ''}`
+                    : 'Ask for food. I check your diet and allergies.'}
+              </div>
+            </div>
+          </div>
+          <div className="row" style={{ gap: 8 }}>
+            <Link href="/cart" className="btn btn-sm btn-secondary">🛒 {cartCount}</Link>
+          </div>
+        </div>
+        {mode?.demo && (
+          <div className="notice notice-warn" role="status" style={{ margin: '0 var(--s-4)' }}>
+            Demo mode: no LLM key is set. Replies are scripted. Add <code>GROQ_API_KEY</code> to the environment for real answers.
+          </div>
+        )}
+
+        <div className="chat-list" ref={listRef} aria-live="polite">
+          {items.length === 0 && (
+            <div className="chat-empty">
+              <Genie pose="waving" size={110} />
+              <h2>Tell me the craving.</h2>
+              <p className="muted">Say what you feel like eating. I check diet and allergies, show real dishes, and only place an order after you confirm.</p>
+              <div className="row" style={{ justifyContent: 'center' }}>
+                {SUGGESTIONS.slice(0, 3).map((s) => (
+                  <button key={s} type="button" className="chip" onClick={() => void send(s)}>{s}</button>
+                ))}
+              </div>
+            </div>
+          )}
+          {items.map((m) => {
+            if (m.kind === 'text') {
+              if (m.role === 'user') {
+                return (
+                  <div key={m.id} className="bubble bubble-user">
+                    {m.content}
+                  </div>
+                );
+              }
+              return (
+                <div key={m.id} className="bubble-row">
+                  <Genie pose="idle" size={36} />
+                  <div className="bubble bubble-genie">
+                    {m.content || <span className="typing"><i /><i /><i /></span>}
+                  </div>
+                </div>
+              );
+            }
+            if (m.kind === 'error') {
+              return (
+                <div key={m.id} className="notice notice-danger" role="alert">
+                  {m.message}
+                  {m.retryAfter ? ` Try again in ${m.retryAfter}s.` : ''}
+                </div>
+              );
+            }
+            if (m.kind === 'notice') {
+              return (
+                <div key={m.id} className={`notice ${m.tone === 'danger' ? 'notice-danger' : m.tone === 'warn' ? 'notice-warn' : ''}`} role="status">
+                  {m.text}
+                </div>
+              );
+            }
+            if (m.kind === 'cards') {
+              return (
+                <div key={m.id} className="chat-cards">
+                  {m.cards.length === 0 ? (
+                    <div className="notice" role="status">
+                      {m.suggested_query ? (
+                        <>
+                          Did you mean <strong>{m.suggested_query}</strong>?{' '}
+                          <button type="button" className="link" onClick={() => void send(m.suggested_query!)}>Yes, search that</button>
+                        </>
+                      ) : (
+                        'No dishes match those constraints.'
+                      )}
+                    </div>
+                  ) : (
+                    m.cards.map((c) => (
+                      <div key={c.restaurant_id} className="result-card">
+                        <div className="result-head">
+                          <div>
+                            <Link href={`/restaurants/${c.restaurant_id}`} style={{ fontWeight: 900, fontSize: 'var(--ts-2)' }}>
+                              {c.restaurant_name}
+                            </Link>
+                            <div className="small">
+                              {c.cuisine} · {c.city} · ★ {c.rating.toFixed(1)} · ⏱ {c.eta_minutes} min ·{' '}
+                              <strong style={{ color: c.open_now ? 'var(--green-ink, #1b7a3d)' : 'var(--red)' }}>{c.open_now ? 'Open now' : `Closed (opens ${c.open_hours.split('-')[0]})`}</strong>
+                            </div>
+                          </div>
+                          <span className="small muted">{c.dishes.length} matching dish{c.dishes.length === 1 ? '' : 'es'}</span>
+                        </div>
+                        <div className="result-dishes">
+                          {c.dishes.map((d, di) => (
+                            <div key={d.dish_id} className="result-dish">
+                              <div className="result-dish-art">
+                                <DishArt name={d.name} />
+                                <span className="result-dish-num">{di + 1}</span>
+                              </div>
+                              <div style={{ flex: 1, minWidth: 0 }}>
+                                <Link href={`/restaurants/${c.restaurant_id}/dishes/${dishSlug(d.name)}?dish=${d.dish_id}`} style={{ fontWeight: 900, display: 'block' }}>
+                                  {d.name}
+                                </Link>
+                                <div className="dish-card-meta">
+                                  <VegMark type={d.veg_type} size={14} />
+                                  <SpiceMeter level={d.spice_level} />
+                                  <span>★ {d.rating.toFixed(1)}</span>
+                                  <span>{d.prep_minutes} min</span>
+                                </div>
+                                <div className="row" style={{ gap: 8, marginTop: 4 }}>
+                                  <strong>{rupees(d.price_paise)}</strong>
+                                  <button
+                                    type="button"
+                                    className={`btn btn-sm ${added.has(d.dish_id) ? 'btn-secondary' : 'btn-primary'}`}
+                                    onClick={() => void addDish(d, di)}
+                                  >
+                                    {added.has(d.dish_id) ? 'Added ✓' : 'Add to cart'}
+                                  </button>
+                                </div>
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    ))
+                  )}
+                  {m.cards.length > 0 && (
+                    <div className="row">
+                      {m.suggested_query && (
+                        <button type="button" className="chip chip-sm" onClick={() => void send(m.suggested_query!)}>
+                          Did you mean {m.suggested_query}?
+                        </button>
+                      )}
+                      {typeof m.hidden === 'number' && m.hidden > 0 && (
+                        <span className="small muted">{m.hidden} unsafe dish{m.hidden === 1 ? '' : 'es'} hidden for you</span>
+                      )}
+                    </div>
+                  )}
+                </div>
+              );
+            }
+            if (m.kind === 'preview') {
+              const p = m.preview;
+              return (
+                <div key={m.id} className="preview-card">
+                  <div className="row-between">
+                    <strong>Confirm order from {p.restaurant_name}</strong>
+                    <span className="sticker sticker-yellow">PREVIEW</span>
+                  </div>
+                  {p.items.map((it) => (
+                    <div key={it.dish_id} className="row-between small">
+                      <span>{it.quantity} × {it.name}</span>
+                      <span>{rupees(it.line_total_paise)}</span>
+                    </div>
+                  ))}
+                  <div className="row-between" style={{ fontWeight: 900 }}>
+                    <span>Total · ETA {p.eta_minutes} min</span>
+                    <span>{rupees(p.total_paise)}</span>
+                  </div>
+                  {p.delivery_address && <div className="small muted">Deliver to: {p.delivery_address}</div>}
+                  {p.warnings.map((w, i) => (
+                    <div key={i} className={`notice ${w.code === 'HIGH_VALUE' ? 'notice-warn' : ''}`}>{w.message}</div>
+                  ))}
+                  <div className="row">
+                    <button
+                      type="button"
+                      className="btn btn-primary btn-sm"
+                      onClick={() =>
+                        void send(
+                          p.requires_high_value_ack
+                            ? `Yes, I confirm the order above ₹2,000. Place it. (confirmation ${p.confirmation_id.slice(0, 8)})`
+                            : `Yes, place the order. (confirmation ${p.confirmation_id.slice(0, 8)})`,
+                        )
+                      }
+                    >
+                      {p.requires_high_value_ack ? 'Confirm again (above ₹2,000)' : 'Yes, place it'}
+                    </button>
+                    <span className="small muted">Or type &quot;yes&quot; in the chat.</span>
+                  </div>
+                </div>
+              );
+            }
+            if (m.kind === 'order') {
+              return (
+                <div key={m.id} className="preview-card" style={{ background: 'var(--yellow)' }}>
+                  <div className="row-between">
+                    <strong>Order placed{m.order.restaurant_name ? ` · ${m.order.restaurant_name}` : ''}</strong>
+                    <span className="sticker sticker-violet">{m.order.status.replace(/_/g, ' ')}</span>
+                  </div>
+                  {m.order.total_paise != null && <div className="small">Total {rupees(m.order.total_paise)}</div>}
+                  <div className="row">
+                    <Link href={`/orders/${m.order.id}`} className="btn btn-primary btn-sm">Track order →</Link>
+                    <Link href="/orders" className="btn btn-secondary btn-sm">All orders</Link>
+                  </div>
+                </div>
+              );
+            }
+            return null;
+          })}
+          {sending && !items.some((m) => m.kind === 'text' && m.role === 'assistant' && m.content === '') && (
+            <div className="bubble-row">
+              <Genie pose="thinking" size={36} />
+              <div className="bubble bubble-genie"><span className="typing"><i /><i /><i /></span></div>
+            </div>
+          )}
+        </div>
+
+        <div className="chat-composer">
+          <div className="row" style={{ gap: 6, overflowX: 'auto', paddingBottom: 8 }}>
+            {SUGGESTIONS.map((s) => (
+              <button key={s} type="button" className="chip chip-sm" disabled={sending} onClick={() => void send(s)}>
+                {s}
+              </button>
+            ))}
+          </div>
+          <form
+            className="chat-form"
+            onSubmit={(e) => {
+              e.preventDefault();
+              void send();
+            }}
+          >
+            <label htmlFor="chat-input" className="sr-only">Message Genie</label>
+            <textarea
+              id="chat-input"
+              ref={inputRef}
+              rows={1}
+              value={input}
+              onChange={(e) => setInput(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' && !e.shiftKey) {
+                  e.preventDefault();
+                  void send();
+                }
+              }}
+              placeholder={sending ? 'Genie is thinking…' : 'Tell me the craving…'}
+              disabled={sending}
+              maxLength={1000}
+            />
+            <button type="submit" className="btn btn-primary" disabled={sending || !input.trim()}>
+              {sending ? '…' : 'Send'}
+            </button>
+          </form>
+          <div className="small muted" style={{ marginTop: 6 }}>
+            Genie places an order only after you confirm. It never retries a payment by itself.
+          </div>
+        </div>
+      </div>
+
+      <aside className="chat-side" aria-label="Live cart and tool trace">
+        <div className="side-card">
+          <div className="row-between">
+            <h2 style={{ fontSize: 'var(--ts-3)', margin: 0 }}>Live cart</h2>
+            <Link href="/cart" className="small" style={{ fontWeight: 900 }}>Open cart →</Link>
+          </div>
+          {cart && cart.items.length > 0 ? (
+            <>
+              <div className="small" style={{ fontWeight: 800 }}>{cart.restaurant_name} · {cart.item_count} item{cart.item_count === 1 ? '' : 's'}</div>
+              {cart.items.map((it) => (
+                <div key={it.dish_id} className="row-between small">
+                  <span>{it.quantity} × {it.name}</span>
+                  <span>{rupees(it.line_total_paise)}</span>
+                </div>
+              ))}
+              <div className="row-between" style={{ fontWeight: 900 }}>
+                <span>Total</span>
+                <span>{rupees(cart.total_paise)}</span>
+              </div>
+            </>
+          ) : (
+            <p className="small muted" style={{ margin: 0 }}>Cart is empty. Dishes you add show up here.</p>
+          )}
+        </div>
+        <div className="side-card">
+          <h2 style={{ fontSize: 'var(--ts-3)', margin: 0 }}>Tool trace</h2>
+          {tracesView.length === 0 ? (
+            <p className="small muted" style={{ margin: 0 }}>Each tool call for the last reply appears here: name, arguments, result and duration.</p>
+          ) : (
+            tracesView.map((t, i) => (
+              <div key={i} className={`trace-row ${t.ok ? '' : 'trace-fail'}`}>
+                <div className="row-between">
+                  <strong className="small">{t.name}</strong>
+                  <span className="small">{t.blocked ? 'blocked' : t.ok ? 'ok' : t.errorCode || 'error'} · {t.duration_ms}ms</span>
+                </div>
+                <code className="trace-args">{JSON.stringify(t.args)}</code>
+                {t.summary && <div className="small muted">{t.summary}</div>}
+              </div>
+            ))
+          )}
+        </div>
+      </aside>
+
+      <Modal open={Boolean(pendingReplace)} title="Replace cart?" onClose={() => setPendingReplace(null)}>
+        <p style={{ marginTop: 0 }}>
+          Your cart has items from <strong>{cart?.restaurant_name ?? 'another restaurant'}</strong>. One restaurant per cart. Replace it and add <strong>{pendingReplace?.name}</strong>?
+        </p>
+        <div className="row" style={{ justifyContent: 'flex-end', marginTop: 16 }}>
+          <button type="button" className="btn btn-ghost" onClick={() => setPendingReplace(null)}>Keep old cart</button>
+          <button type="button" className="btn btn-primary" onClick={() => void confirmReplace()}>Replace cart</button>
+        </div>
+      </Modal>
+      <ToastHost toasts={toasts} />
+    </div>
+  );
+}

@@ -1,15 +1,16 @@
-import type { ReactNode, HTMLAttributes } from 'react';
+import type { HTMLAttributes, ReactNode } from 'react';
 
 interface CardProps extends HTMLAttributes<HTMLDivElement> {
   children: ReactNode;
-  className?: string;
-  as?: 'div' | 'section' | 'article';
+  tone?: 'white' | 'paper' | 'yellow' | 'violet';
+  flat?: boolean;
 }
 
-export function Card({ children, className, as: Tag = 'div', ...rest }: CardProps) {
+export function Card({ children, className, tone = 'white', flat, ...rest }: CardProps) {
+  const cls = ['card', tone !== 'white' ? `card-${tone}` : '', flat ? 'card-flat' : '', className ?? ''].filter(Boolean).join(' ');
   return (
-    <Tag className={['card', className ?? ''].filter(Boolean).join(' ')} {...rest}>
+    <div className={cls} {...rest}>
       {children}
-    </Tag>
+    </div>
   );
 }
