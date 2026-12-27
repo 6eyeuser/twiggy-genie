@@ -24,8 +24,23 @@ const YES_PHRASES = new Set([
   'proceed',
   'haan',
   'ha',
+  'haan ji',
   'theek hai',
   'thik hai',
+  'kar do',
+  'order kar do',
+  'haan kar do',
+  'theek hai order kar do',
+  'thik hai order kar do',
+  'haan order kar do',
+  'जी हाँ',
+  'हाँ',
+  'हां',
+  'ठीक है',
+  'कर दो',
+  'ऑर्डर कर दो',
+  'हाँ कर दो',
+  'ठीक है ऑर्डर कर दो',
   'yes place it',
   'yes place the order',
   'yes order it',
@@ -56,7 +71,7 @@ export function isClearYes(text: string): boolean {
 
 export function isClearNo(text: string): boolean {
   const t = normaliseUserText(text);
-  return ['no', 'nope', 'nah', 'cancel', 'stop', 'dont', 'do not', 'cancel it', 'no thanks', 'no thank you'].includes(t);
+  return ['no', 'nope', 'nah', 'cancel', 'stop', 'dont', 'do not', 'cancel it', 'no thanks', 'no thank you', 'nahi', 'na', 'mat', 'ruko', 'ruk', 'नहीं', 'ना', 'मत', 'रुको', 'रुक'].includes(t);
 }
 
 export interface PlaceAuthorization {
@@ -91,20 +106,20 @@ export function authorizePlace(state: GenieState, userMessage: string, confirmat
 // ---------- request constraint extraction (only tightens; the server re-merges with the profile) ----------
 
 const ALLERGEN_WORDS: Array<[RegExp, string]> = [
-  [/\bpeanuts?\b|\bgroundnuts?\b|\bmoongphali\b/, 'peanut'],
-  [/\btree[ -]?nuts?\b|\bnuts?\b|\balmonds?\b|\bcashews?\b|\bwalnuts?\b|\bpistachios?\b/, 'tree_nut'],
-  [/\bdairy\b|\bmilk\b|\bpaneer\b|\bcheese\b|\butter\b|\bghee\b|\bcream\b|\bcurd\b/, 'dairy'],
-  [/\bgluten\b|\bwheat\b/, 'gluten'],
+  [/\bpeanuts?\b|\bgroundnuts?\b|\bmoongphali\b|\bmungphali\b|\bmoongfali\b|मूंगफली|मूंगफ़ली/, 'peanut'],
+  [/\btree[ -]?nuts?\b|\bnuts?\b|\balmonds?\b|\bcashews?\b|\bwalnuts?\b|\bpistachios?\b|\bakrot\b|\bbadam\b/, 'tree_nut'],
+  [/\bdairy\b|\bmilk\b|\bpaneer\b|\bcheese\b|\bbutter\b|\bghee\b|\bcream\b|\bcurd\b|\bdahi\b|\bdoodh\b|दूध|पनीर/, 'dairy'],
+  [/\bgluten\b|\bwheat\b|\bgehun\b|गेहूं|गेहूँ/, 'gluten'],
   [/\bsoy\b|\bsoya\b|\btofu\b/, 'soy'],
-  [/\beggs?\b/, 'egg'],
+  [/\beggs?\b|\begg\b|\banda\b|अंडा|अंडे/, 'egg'],
   [/\bshellfish\b|\bprawns?\b|\bshrimp\b|\bcrab\b|\blobster\b/, 'shellfish'],
 ];
 
 const DIET_WORDS: Array<[RegExp, string]> = [
   [/\bjain\b/, 'jain'],
-  [/\bvegetarian\b|\bveg\b/, 'veg'],
+  [/\bvegetarian\b|\bveg\b|\bshakahari\b|\bशाकाहारी\b|\bveg (khana|food)\b/, 'veg'],
   [/\beggetarian\b/, 'eggetarian'],
-  [/\bnon[ -]?veg(etarian)?\b/, 'nonveg'],
+  [/\bnon[ -]?veg(etarian)?\b|\bnonveg\b/, 'nonveg'],
 ];
 
 const DIET_RANK: Record<string, number> = { nonveg: 1, eggetarian: 2, veg: 3, jain: 4 };
@@ -175,7 +190,7 @@ export function parseRequestConstraints(text: string): ParsedConstraints {
   if (/\bjain\b/.test(t)) out.diet = 'jain';
 
   // allergen phrases: "no peanuts", "without dairy", "dairy free", "gluten free", "allergic to soy", "soy allergy"
-  const phraseRe = /\b(?:no|without|free of|avoid|allergic to|allergy to)\s+([a-z ]{3,25})/g;
+  const phraseRe = /\b(?:no|without|free of|avoid|allergic to|allergy to|bina)\s+([a-z ]{3,25})/g;
   let m: RegExpExecArray | null;
   while ((m = phraseRe.exec(t))) {
     const phrase = m[1]!.trim();
@@ -196,11 +211,11 @@ export function parseRequestConstraints(text: string): ParsedConstraints {
   // Any allergen word used in a negative context already handled; also treat "I am allergic to soy" via above.
   // For "no peanuts" where phrase regex may capture extra words, the ALLERGEN_WORDS test on the phrase handles it.
 
-  // budget: "under 300", "below ₹350", "less than 400", "max 500", "budget 500", "within 300"
-  const budgetRe = /\b(?:under|below|less than|within|max|maximum|budget(?: of| is)?|upto|up to|for)\s*(\d{2,5})\b/;
+  // budget: "under 300", "below ₹350", "less than 400", "max 500", "budget 500", "within 300", "300 se kam", "kam than 300"
+  const budgetRe = /\b(?:under|below|less than|within|max|maximum|budget(?: of| is)?|upto|up to|for)\s*(\d{2,5})\b|(\d{2,5})\s*se\s*kam\b/;
   const bm = budgetRe.exec(t);
   if (bm) {
-    const n = Number(bm[1]);
+    const n = Number(bm[1] ?? bm[2]);
     if (Number.isFinite(n) && n >= 10) out.max_total = n;
   }
 
@@ -212,7 +227,7 @@ export function parseRequestConstraints(text: string): ParsedConstraints {
     if (Number.isFinite(n) && n > 0) out.max_eta_minutes = n;
   }
 
-  if (/\bspicy\b/.test(t) && !/\bless spicy\b|\bmild\b|\bnot spicy\b/.test(t)) out.spicy = true;
+  if (/\bspicy\b|\bteekha\b|\btikha\b|\bteekhe\b/.test(t) && !/\bless spicy\b|\bmild\b|\bnot spicy\b|\bkam spicy\b/.test(t)) out.spicy = true;
   if (/\blight\b|\bmild\b|\bnot spicy\b|\bless spicy\b/.test(t)) out.light = true;
 
   // quantity: "10 paneer biryanis", "2 paneer", "order 3 x ...", "for two", "for 3"

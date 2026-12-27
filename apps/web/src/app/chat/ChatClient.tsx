@@ -200,11 +200,15 @@ export function ChatClient() {
     setItems((prev) => [...prev, { kind: 'text', id: uid(), role: 'user', content: message }, { kind: 'text', id: uid(), role: 'assistant', content: '' }]);
     scrollBottom();
     try {
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), 20000);
       const res = await fetch('/api/agent', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({ message, conversation_id: 'default' }),
+        signal: controller.signal,
       });
+      clearTimeout(timeout);
       if (res.status === 429) {
         const ra = Number(res.headers.get('retry-after') ?? '0') || null;
         setItems((prev) => {
@@ -315,8 +319,9 @@ export function ChatClient() {
       // remove an empty assistant bubble if nothing arrived
       setItems((prev) => prev.filter((m) => !(m.kind === 'text' && m.id === aid && m.content.trim() === '')));
       scrollBottom();
-    } catch {
-      setItems((prev) => [...prev, { kind: 'error', id: uid(), message: 'Cannot reach the server. Check your connection and try again.' }]);
+    } catch (e) {
+      const msg = e instanceof Error && e.name === 'AbortError' ? 'Genie took too long to answer (over 20 seconds). Please try again, or use dish search and the buttons.' : 'Cannot reach the server. Check your connection and try again.';
+      setItems((prev) => [...prev, { kind: 'error', id: uid(), message: msg }]);
       setGeniePose('sorry');
     } finally {
       setSending(false);

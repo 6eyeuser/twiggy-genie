@@ -66,6 +66,13 @@ export function resolveModel(provider: string, modelOverride?: string): any {
       if (!apiKey) throw new Error('GROQ_API_KEY is not set. Set it in .env or use LLM_PROVIDER=mock for local tests.');
       return createGroq({ apiKey, ...(baseURL ? { baseURL } : {}), fetch: backoffFetch() })(model || 'openai/gpt-oss-120b');
     }
+    case 'cloudflare': {
+      const accountId = process.env.CF_ACCOUNT_ID;
+      const apiToken = process.env.CF_API_TOKEN;
+      if (!accountId || !apiToken) throw new Error('CF_ACCOUNT_ID/CF_API_TOKEN are not set.');
+      const cfBase = `https://api.cloudflare.com/client/v4/accounts/${accountId}/ai/v1`;
+      return createOpenAI({ apiKey: apiToken, baseURL: cfBase })(model || '@cf/meta/llama-3.1-70b-instruct');
+    }
     default:
       throw new Error(`Unknown LLM_PROVIDER "${provider}". Use mock, groq, openai, anthropic or google.`);
   }
@@ -269,7 +276,8 @@ function buildTools(ctx: TurnContext): Record<string, any> {
  * - Provider errors (429) are retried by the SDK with bounded retries and respect retry-after.
  * - A malformed tool call is repaired once with the validation error.
  */
-export async function runLlmTurn(ctx: TurnContext, opts: LlmTurnOptions): Promise<void> {
+export interface LlmTurnResult { ok: boolean; retryable: boolean; rateLimited: boolean; serverError: boolean; }
+export async function runLlmTurn(ctx: TurnContext, opts: LlmTurnOptions): Promise<LlmTurnResult> {
   const model = resolveModel(opts.provider, opts.model);
   const tools = buildTools(ctx);
   const maxSteps = envInt('AGENT_MAX_STEPS', 8, 1, 12);
@@ -394,7 +402,13 @@ export async function runLlmTurn(ctx: TurnContext, opts: LlmTurnOptions): Promis
         ctx.say(MODEL_DOWN_TEXT);
       }
     }
-    return;
+    const rateLimited = isRateLimitError(streamError);
+    const serverError = !rateLimited && (streamError != null);
+    const ok = emittedText && !failed;
+    // retryable only if no tool changed cart/order state
+    const changedState = ctx.traces.some((tr) => tr.ok && (tr.name === 'add_to_cart' || tr.name === 'preview_order' || tr.name === 'place_order' || tr.name === 'cancel_order'));
+    const retryable = !ok && !changedState && !ctx.placeAttempted && (rateLimited || serverError);
+    return { ok, retryable, rateLimited, serverError };
   } catch (e) {
     // Provider errors from streamText setup are retried by the SDK; this is the final failure.
     const msg = e instanceof Error ? e.message : String(e);
@@ -404,5 +418,10 @@ export async function runLlmTurn(ctx: TurnContext, opts: LlmTurnOptions): Promis
       if (isRateLimitError(e)) ctx.say(BUSY_TEXT);
       else ctx.say(MODEL_DOWN_TEXT);
     }
+    const rateLimited = isRateLimitError(e);
+    const serverError = !rateLimited;
+    const changedState = ctx.traces.some((tr) => tr.ok && (tr.name === 'add_to_cart' || tr.name === 'preview_order' || tr.name === 'place_order' || tr.name === 'cancel_order'));
+    const retryable = !changedState && !ctx.placeAttempted && (rateLimited || serverError);
+    return { ok: false, retryable, rateLimited, serverError };
   }
 }

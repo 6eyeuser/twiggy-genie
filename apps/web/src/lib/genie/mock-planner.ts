@@ -200,6 +200,22 @@ export async function runMockPlanner(ctx: TurnContext): Promise<void> {
     return;
   }
 
+  // show last order (English, Hindi, Hinglish)
+  if (/\b(show|dikha|dikhao|batao|bata)\b.*\border\b|\border\b.*\b(show|dikha|dikhao|batao)\b|\b(last|latest|mera|meri)\b.*\border\b|\border\b.*\b(last|latest|mera)\b/.test(t) || /\bmera last order\b|\bshow my last order\b|\bshow last order\b/.test(t)) {
+    if (!ctx.state.last_order_id) {
+      ctx.reply('You have no order in this chat yet. Place an order first, or check the Orders page.');
+      return;
+    }
+    const tracked = await ctx.callTool('track_order', { order_id: ctx.state.last_order_id });
+    if (!tracked.ok) {
+      ctx.reply(`I could not look up your order: ${tracked.error?.message ?? 'unknown error'}`);
+      return;
+    }
+    const o = tracked.data.order;
+    ctx.reply(`Your last order #${String(o.id).slice(0, 8)} from ${o.restaurant_name} is ${String(o.status).replace(/_/g, ' ')}. Total ₹${o.total}, ETA ${o.eta_minutes} minutes.`);
+    return;
+  }
+
   // 0b) add by reference to the cards that were just shown (H3): "add the second one", "add the cheapest", "2 from Chaat Hub", "make it large"
   if (/^(add|get|order|give|take)\b/.test(t) || /^(make it large|large|upgrade)/.test(t)) {
     const cards = ctx.state.last_cards ?? [];

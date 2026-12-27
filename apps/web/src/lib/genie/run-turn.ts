@@ -459,19 +459,52 @@ export async function runTurn(input: RunTurnInput): Promise<RunTurnOutput> {
   });
 
   try {
-    const provider = (input.provider || 'mock').toLowerCase();
-    const demo = provider === 'mock' || (provider === 'groq' && !process.env.GROQ_API_KEY) || (provider === 'openai' && !process.env.OPENAI_API_KEY) || (provider === 'anthropic' && !process.env.ANTHROPIC_API_KEY) || (provider === 'google' && !process.env.GOOGLE_GENERATIVE_AI_API_KEY);
-    ctx.emit({ type: 'mode', provider: demo ? 'mock' : provider, model: input.model ?? null, demo });
-    if (provider === 'mock') {
-      await runMockPlanner(ctx);
+    const requested = (input.provider || 'mock').toLowerCase();
+    // Build the provider chain (Part 2): Groq primary, second Groq model, Cloudflare, Gemini (if key).
+    const chain: Array<{ provider: string; model?: string }> = [];
+    if (requested === 'mock') {
+      chain.push({ provider: 'mock' });
     } else {
-      await runLlmTurn(ctx, {
+      if (process.env.GROQ_API_KEY) {
+        chain.push({ provider: 'groq', model: input.model || process.env.LLM_MODEL || 'openai/gpt-oss-120b' });
+        chain.push({ provider: 'groq', model: 'llama-3.3-70b-versatile' });
+      }
+      if (process.env.CF_ACCOUNT_ID && process.env.CF_API_TOKEN) {
+        chain.push({ provider: 'cloudflare', model: '@cf/meta/llama-3.1-70b-instruct' });
+      }
+      if (process.env.GOOGLE_GENERATIVE_AI_API_KEY) {
+        chain.push({ provider: 'google', model: 'gemini-2.5-flash' });
+      }
+      if (chain.length === 0) chain.push({ provider: 'mock' });
+    }
+
+    let lastError: string | null = null;
+    let succeeded = false;
+    for (const step of chain) {
+      const provider = step.provider;
+      const demo = provider === 'mock';
+      ctx.emit({ type: 'mode', provider: demo ? 'mock' : provider, model: step.model ?? null, demo });
+      const tracesBefore = ctx.traces.length;
+      if (provider === 'mock') {
+        await runMockPlanner(ctx);
+        succeeded = true;
+        break;
+      }
+      const result = await runLlmTurn(ctx, {
         provider,
-        model: input.model,
+        model: step.model,
         history: input.history,
         message,
         tracesRef: traces,
       });
+      if (result.ok) { succeeded = true; break; }
+      lastError = result.rateLimited ? 'rate limited' : 'provider error';
+      // Never replay after a tool changed cart/order or place was attempted.
+      const changedState = ctx.traces.length > tracesBefore && ctx.traces.slice(tracesBefore).some((tr) => tr.ok && (tr.name === 'add_to_cart' || tr.name === 'preview_order' || tr.name === 'place_order' || tr.name === 'cancel_order'));
+      if (changedState || ctx.placeAttempted || !result.retryable) break;
+    }
+    if (!succeeded && lastError) {
+      ctx.say('I could not reach the assistant right now. Please retry in a moment, or use dish search and the buttons below.');
     }
   } catch (e) {
     const msg = e instanceof Error ? e.message : String(e);
