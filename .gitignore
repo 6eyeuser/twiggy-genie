@@ -37,3 +37,5 @@ docs/screenshots/before/
 
 # screenshots (generated, can rebuild) — commit only the 'after' set for comparison
 # (before/ is ignored; 'after/' is committed so reviewers can diff)
+.vercel
+.env*

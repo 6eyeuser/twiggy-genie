@@ -161,3 +161,24 @@ Decisions taken while building, with the reason. Newest last within each area.
 - **System-prompt clarifications found in Part 4:** valid cuisine enum, "spicy" means
   `spice_level: 3` not a query word, drop optional filters once on a 0-result search, dish allergens
   only matter when they match the user's allergens (the server already hides unsafe dishes).
+
+---
+
+## Final build decisions (2026-12-27)
+
+- **Dish art = original SVG illustrations, not WebP photos.** No image-generation key, `rembg` or
+  `ffmpeg`/`magick` was available. One illustration per base dish plus a "Representative illustration" label is
+  honest and needs no licence; a photo swap path is written in `docs/ASSETS.md`.
+- **Weak (typo) search matches never show as results.** They only produce `suggested_query`. The server returns
+  `suggested_query` only when there are zero strong results, so real results never carry a random "Did you mean".
+- **The chat preview button sends a plain clear yes** ("Yes, place the order."). Adding the confirmation id to the
+  message made the text fail the clear-yes gate. The confirmation id stays in state, not in the user's phrase.
+- **Book view state is saved after hydration.** React strict mode runs mount effects twice in dev; saving only
+  after reading the saved value stops the mount from wiping the remembered spread.
+- **Groq free-tier fit.** Compact system prompt, last 2 history messages, reasoning effort `low`, 8 tool steps,
+  429 wait-and-retry with a cap. Remaining limits are documented in `evals/results/real-groq-partial.md`.
+- **Render blocked, not worked around.** The API answers 402 (payment info required) for new services and
+  nothing was purchased. Neon and Vercel are live; the Vercel env already targets
+  `https://twiggy-genie-server.onrender.com`.
+- **`seed.ts` only runs `main()` when executed directly**, so evals and tests can import `seed` without
+  opening the local PGlite folder.

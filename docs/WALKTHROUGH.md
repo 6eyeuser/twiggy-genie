@@ -233,3 +233,83 @@ Listed in `TODO_HUMAN.md`.
   server with a ticking fixed clock and local PGlite.
 - The GitHub CI workflow has not run on GitHub (no remote).
 - `pnpm e2e` depends on a local Chrome install.
+
+---
+
+# Final build walkthrough (2026-12-27)
+
+## What was run
+
+```
+pnpm typecheck                    -> all 6 packages Done
+pnpm lint                         -> clean
+pnpm test                         -> 11 files, 146 tests passed
+pnpm --filter @twiggy/web build   -> compiled; routes /, /login, /signup, /discover, /restaurants/[id],
+                                     /restaurants/[id]/dishes/[dishId], /cart, /orders, /orders/[id], /chat,
+                                     /profile, /tokens, /styleguide, /credits + /api/* proxies
+pnpm e2e tests/e2e/menu.spec.ts   -> 2 passed (book/scroll/dish at 1440; reduced-motion plain list)
+pnpm e2e tests/e2e/order.spec.ts  -> 1 passed in 28.3 s (phone width: 3-step signup -> discover -> chat ->
+                                     preview -> "Yes, place it" -> order placed -> live order -> Delivered)
+```
+
+Chrome screenshots of the running app are in `docs/screenshots/` (1440x900 and 375x812/390x844): login,
+signup step 3, discover, restaurant book cover/spread, scroll view, dish page, chat (empty, result cards),
+cart with preview, orders, phone views.
+
+## Review rounds on the screenshots
+
+Round 1 found and fixed:
+
+1. Auth stage SVG groups moved to the origin because CSS transform animations replaced the SVG `transform`
+   attribute. Wrapped each animated group in an outer positioned `<g>`.
+2. Chat page had no layout CSS for the new class names. Added the full-bleed `.chat-main` + `.chat-side` grid,
+   result cards, bubbles, composer and mobile rules.
+3. Default text inputs (`<input>` with no `type`) were unstyled. Added `input:not([type])` to the base input rule.
+4. Restaurant ETA was blank on the restaurant page (menu endpoint had no ETA). Added `eta_minutes` to the menu
+   response.
+5. Discover wrote the URL with `router.replace` on load and could cancel a link click made at the same time.
+   Now it only replaces when the query differs. E2E found this.
+
+Round 2 found and fixed:
+
+1. Search returned `suggested_query` even when results existed, so the chat showed a random "Did you mean"
+   chip. Now `suggested_query` is only returned when there are 0 strong results.
+2. The chat preview button appended "(confirmation xxxxxxxx)" to "Yes, place the order.", which the code gate
+   does not treat as a clear yes. It now sends a plain clear yes.
+3. Menu book saved `{open:false}` on mount under React strict mode before restoring state. It now saves only
+   after hydration.
+4. `g-ticker-loop` overflowed the auth sticker; now clipped inside the pill.
+5. `suggested` word and `input:not([type])` checks in the e2e were adjusted.
+
+## Real-model run (partial)
+
+`LLM_PROVIDER=groq LLM_MODEL=openai/gpt-oss-120b pnpm evals` was started. Intents #03 and #04 passed. #01, #02,
+#05-#09 failed because the Groq free tier hit its 8000 tokens/minute limit during a turn; after trimming the
+prompt and adding 429 backoff, the next attempt hit the 100 requests/day limit. Details:
+`evals/results/real-groq-partial.md`.
+
+One real eval failure, explained: **#01 "order something spicy under 300 that arrives in 30 minutes, no
+peanuts"**. Debug log: `steps:1, toolCalls:["search_restaurants"], streamError: Rate limit reached ... tokens
+per minute (TPM): Limit 8000`. The model's first step called `search_restaurants`; the second step that would
+have added a dish and previewed it was rejected by Groq. The agent then emitted "busy" text, so no dish was
+previewed and the checks for `max_total`, `diet_ok` and `confirm_before_order` all failed. Not a gate failure:
+the mock planner passes the same intent, and the same path passed for #03 on real Groq.
+
+## Deploy observations
+
+- Neon: `DATABASE_URL` from `.env.local` -> `pnpm --filter @twiggy/db migrate` (14 tables) and seed
+  (120 restaurants, 3000 dishes, 0 rejected) both succeeded.
+- Render: `POST https://api.render.com/v1/services` returned `402 Payment information is required`. Not
+  worked around (no purchase).
+- Vercel: linked project `twiggy-genie`, set root directory `apps/web`, removed the old root `vercel.json`,
+  patched env (`SERVER_URL`, `MCP_URL`, `SERVER_PUBLIC_URL`, `NEXT_PUBLIC_SERVER_URL` ->
+  `https://twiggy-genie-server.onrender.com`; `WEB_PUBLIC_URL`, `CORS_ORIGINS` ->
+  `https://twiggy-genie-nine-sandy.vercel.app`; `COOKIE_SECURE=true`; `LLM_PROVIDER=groq`;
+  `LLM_MODEL=openai/gpt-oss-120b`). `vercel --prod` succeeded in 39 s.
+  Live checks: `/` 307 -> `/login`, `/login` 200, `/signup` 200, `/discover` 307 -> `/login`.
+
+## Not verified
+
+- Live signup/login/order on the Vercel URL: needs the Render server. Until then `/api/*` proxies return 5xx.
+- Full 40-intent real-model evals and the real-LLM scenario scripts (quota).
+- `pnpm e2e` full run in one command after the last fix (the two specs passed when run per file).

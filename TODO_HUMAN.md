@@ -1,87 +1,78 @@
 # TODO for a human
 
-Everything below needs a credential, an account action, or a decision that the build environment did
-not have. Nothing else is left unfinished on the required phases.
+Short list of what the build environment could not do. Everything else is done and verified (see
+`PROGRESS.md`, `docs/REQUIREMENTS.md` and `docs/WALKTHROUGH.md`).
 
-## 1. Put the code on GitHub (blocked: no `gh`, no GitHub credentials)
+## 1. Render API server (blocked: Render needs payment info on file)
 
-The repo is a local git repository with one commit per phase. Create an empty repository and push:
+`POST https://api.render.com/v1/services` with the provided API key returned:
 
-```bash
-cd twiggy-genie
-git remote add origin https://github.com/<you>/twiggy-genie.git
-git push -u origin main
+```
+402 {"message":"Payment information is required to complete this request. To add a card, visit https://dashboard.render.com/billing"}
 ```
 
-Then check the CI workflow `.github/workflows/ci.yml` (install, fetch-data, migrate, seed, typecheck,
-lint, test, evals, web build). It has not run on GitHub yet because the repo has no remote.
+No card was added (do not buy anything). The Neon database is already migrated and seeded, the web app is
+deployed on Vercel, and its env vars (`SERVER_URL`, `MCP_URL`, `SERVER_PUBLIC_URL`) already point at
+`https://twiggy-genie-server.onrender.com`. Do one of these:
 
-## 2. Run the evals with a real LLM (blocked: no provider API keys)
-
-The checked-in eval run used `LLM_PROVIDER=mock` (a deterministic rule-based planner). Those 40/40
-numbers are a harness/gate check, **not** LLM quality results. To get real numbers:
+**A. Add a payment method, then run the create call** (Render free plan still asks for card verification):
 
 ```bash
-# pick one provider and set its key in .env (and LLM_MODEL)
-LLM_PROVIDER=openai LLM_MODEL=<model> OPENAI_API_KEY=... pnpm evals
-# or: LLM_PROVIDER=anthropic  ANTHROPIC_API_KEY=...
-# or: LLM_PROVIDER=google     GOOGLE_GENERATIVE_AI_API_KEY=...
+RENDER_API_KEY=<key> node scripts/create-render-service.mjs
 ```
 
-The same scripted user, scoring and output files are used; `evals/results/summary.md` will then show
-the provider and model instead of the mock caveat. Review `apps/web/src/lib/genie/llm.ts` first: the
-LLM path was typechecked and built but never executed against a live provider, so expect to tune the
-system prompt and model choice.
+**B. Or create it in the Render dashboard** (New -> Web Service -> connect `6eyeuser/twiggy-genie`, branch `main`):
 
-## 3. Deploy (blocked: needs accounts/resources)
+- Name: `twiggy-genie-server` (so the URL matches the Vercel env; if Render gives another URL, update
+  `SERVER_URL`, `MCP_URL`, `SERVER_PUBLIC_URL` on the Vercel project and redeploy).
+- Root directory: leave empty (repo root).
+- Build command: `corepack enable && pnpm install --frozen-lockfile --prod=false && pnpm --filter @twiggy/db migrate`
+- Start command: `pnpm --filter @twiggy/server exec tsx src/index.ts`
+- Health check path: `/api/health`
+- Env: `DATABASE_URL` (Neon string, already in `.env.local`), `GROQ_API_KEY` (already in `.env`),
+  `CORS_ORIGINS=https://twiggy-genie-nine-sandy.vercel.app`,
+  `WEB_PUBLIC_URL=https://twiggy-genie-nine-sandy.vercel.app`,
+  `SERVER_PUBLIC_URL=https://twiggy-genie-server.onrender.com`, `NODE_VERSION=22`, `NODE_ENV=production`.
 
-The production web build passes locally and the server starts with `pnpm --filter @twiggy/server start`,
-but nothing was deployed. The Vercel CLI on this machine is logged in (`kartik260444-8275`); Neon CLI is
-logged in too. A working deployment needs three pieces, because `apps/server` keeps an in-process
-simulator ticker and long-lived SSE/MCP streams that serverless functions do not host well:
+After the service is live, check:
 
-1. **Postgres (Neon).** Create a project (e.g. `neonctl projects create --name twiggy-genie` or in the
-   Neon console), copy the connection string into `DATABASE_URL`, then run from the repo root:
-   `pnpm db:migrate && pnpm db:seed` (both use `DATABASE_URL` when set).
-   Env: `DATABASE_URL`.
-2. **API server on a long-running Node host** (Railway, Render web service, Fly.io, or a VPS).
-   Build/start: `pnpm install --frozen-lockfile && pnpm --filter @twiggy/server start`.
-   Env: `DATABASE_URL`, `PORT` (host-provided), `CORS_ORIGINS=https://<your-web-domain>`,
-   `SIMULATOR_SPEED=1` (or higher for demos), `SERVER_PUBLIC_URL=https://<api-domain>`,
-   `WEB_PUBLIC_URL=https://<web-domain>`, optionally `LLM_PROVIDER` + `LLM_MODEL` + provider key
-   (the agent runs in the **web** app, so the LLM key belongs on the web deployment; `MCP_URL` on the
-   web side must point at `https://<api-domain>/mcp`).
-   Health check: `GET /api/health`.
-3. **Web app on Vercel** (root directory `apps/web`, or `vercel --cwd apps/web`; the monorepo root
-   `pnpm-lock.yaml` must be visible to the build, so deploying from the repo root with
-   `apps/web` as the project root is the safe option). Env:
-   `SERVER_URL=https://<api-domain>`, `MCP_URL=https://<api-domain>/mcp`,
-   `LLM_PROVIDER=openai|anthropic|google|mock`, `LLM_MODEL`, the matching provider key,
-   `COOKIE_SECURE=true`.
-   Note: `.env.example`'s `NEXT_PUBLIC_SERVER_URL` is not read by the current UI; the browser talks
-   only to Next `/api/*` routes.
+```bash
+curl https://twiggy-genie-server.onrender.com/api/health          # {"ok":true,...}
+curl -X POST https://twiggy-genie-server.onrender.com/api/eval/token -H 'content-type: application/json' -d '{}'
+```
 
-Not verified: none of the hosted steps above were executed, because no hosting was set up. Verify
-after deploy: sign up, set profile, place an order end to end, check the live status stream and the
-MCP endpoint with an API token from the Tokens page.
+Then open https://twiggy-genie-nine-sandy.vercel.app/signup, make an account, set the profile, ask Genie for a
+dish, confirm the preview, and watch the order reach Delivered.
 
-## 4. Small things to decide or check
+## 2. Finish the real-model evals (blocked: Groq free-tier quota)
 
-- **`COOKIE_SECURE`**: must be `true` on HTTPS deployments; leave unset for local `next start` over
-  http (otherwise the browser drops the session cookie).
-- **GitHub Actions e2e**: `pnpm e2e` uses the locally installed Chrome (`channel: 'chrome'`) and a
-  ticking clock, so it is not in CI. Add it to CI if you want (ubuntu-latest has Chrome), or install
-  Playwright's own browser and drop `channel`.
-- **Dataset**: `data/twiggy_genie_v1/` is git-ignored and fetched by `pnpm fetch-data`; the local
-  PGlite database lives in `data/pg` (also ignored). Nothing to commit.
-- **Intent 5 in the evals**: Pune has no paneer biryani (nor veg biryani) in an open restaurant at
-  20:00 IST, so the scripted user accepts `order 10 veg biryanis` after the honest "not found". If
-  you prefer to test the literal request, run evals at another fixed hour or add a city with stock.
-- **Intents 20 and 34 ("a dessert under 150", Mumbai and Hyderabad)**: no open `Desserts` restaurant
-  at 20:00 IST in those cities. The runner passes them when the agent honestly says nothing fits and
-  names a constraint to relax; see the notes in `evals/results/summary.md`.
-- **Phase 11 bonus** (optional, not built): "your usual" reorder, Hinglish handling, Web Speech
-  voice input, time-of-day suggestions, group cart. The engine has clean hooks for them (see
-  `ARCHITECTURE.md`), but they were out of scope for the required phases.
-- **Real LLM path** (`apps/web/src/lib/genie/llm.ts`): built and typechecked, never run against a
-  provider. Budget a short tuning pass when you add a key.
+The Groq key works, but free tier is 8000 tokens/minute and 100 requests/day. That is too small for all 40
+intents (see `evals/results/real-groq-partial.md`: #03 and #04 passed on real Groq, others hit 429, then RPD
+100 was reached). With a Groq Dev key or another provider key:
+
+```bash
+LLM_PROVIDER=groq LLM_MODEL=openai/gpt-oss-120b pnpm evals        # 40 intents
+pnpm --filter @twiggy/evals exec tsx scenarios.ts                  # real-LLM behaviour scenarios
+```
+
+`ONLY=1,2,5 pnpm --filter @twiggy/evals exec tsx run.ts` runs selected intents. The checked-in
+`evals/results/summary.md` is still the mock-planner run and says so.
+
+## 3. Dish photos (optional, decision)
+
+Dish art is original SVG illustration per base dish, labelled "Representative illustration" (see
+`docs/ASSETS.md`). No image key or background remover was available. To use photos later, add
+`public/dishes/<slug>.webp` for the slugs in `dishConfig.ts` and render them in `DishArt.tsx`.
+
+## 4. Small notes
+
+- `COOKIE_SECURE=true` is set on Vercel. Keep it unset for local http dev (`.env.local` from the Vercel pull
+  has it set, so log in against local `http` will not keep a cookie until you unset it).
+- Vercel project `twiggy-genie` now has root directory `apps/web`, framework Next.js. The old root
+  `vercel.json` was removed. A second Vercel project `web` exists from an earlier attempt and is unused.
+- `pnpm e2e` uses the local Chrome (`channel: 'chrome'`) and starts its own server on 8787 + web on 3000 with a
+  fixed ticking clock and local PGlite. Stop any running dev server before running it.
+- Do not `taskkill` the local PGlite server mid-write; if `data/pg` gets corrupted, delete it and run
+  `pnpm db:migrate && pnpm db:seed` again.
+- Local disk C: was almost full during the build (100%); package-manager caches were cleared. Free space before
+  running `next build` + `pnpm e2e` again.

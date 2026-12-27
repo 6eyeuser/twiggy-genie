@@ -1,54 +1,50 @@
-# Progress
+# Progress - Twiggy Genie final build
 
-Updated: 2026-12-25. Every gate below was run and its output checked; nothing is claimed from memory.
-See `docs/WALKTHROUGH.md` for commands and observed output, `DECISIONS.md` for choices, `TODO_HUMAN.md`
-for what a human must do.
+Updated: 2026-12-27. Each line was run and its output checked. Older phase notes are kept in
+`docs/WALKTHROUGH.md`.
 
-| phase | scope | state | evidence |
+## Final build (Parts 1-9)
+
+| part | scope | state | evidence |
 | --- | --- | --- | --- |
-| 0 | fetch dataset, study it, write data notes | **passed** | `scripts/fetch-data.mjs`, `docs/DATA.md`; 120 restaurants, 3000 dishes, 40 intents, 8 injected descriptions |
-| 1-2 | workspace, schema, migrations, seed, core domain, guardrail tests | **passed** | `pnpm db:migrate` + `pnpm db:seed`: 120/3000 rows, 0 rejected, idempotent re-run; 76 core tests incl. dataset-wide diet checks |
-| 3-5 | auth, eval token, commerce REST API, orders, SSE, MCP server (modern + 2025 client) | **passed** | `apps/server/test/{auth,commerce,mcp}.test.ts`; curl gate: eval token -> search -> add -> preview -> place -> track -> replay rejected -> cancel -> second cancel rejected |
-| 6 | Genie agent engine: code gate, MCP session, mock planner, LLM path, chat state | **passed** | `apps/web/test/genie.test.ts` 12 tests (gate unit tests + transcripts); full suite 116 tests |
-| 7 | Next.js web app + agent route + live UI | **passed** | `pnpm --filter @twiggy/web build` (18 routes compiled); `pnpm e2e` phone-width test passed in 26.6 s, live status PLACED -> ... -> DELIVERED |
-| 8 | evals runner, all 40 intents, scripted user, DB-state scoring | **passed (mock planner only)** | `pnpm evals`: 40/40 intents (100%), 30 orders placed, 162 tool calls, 158 blocked/checks as listed in `evals/results/summary.md`; **real LLM evals: not run (no keys)** |
-| 9 | attack tests | **passed** | `apps/server/test/attacks.test.ts` 16 tests; full suite 132 tests |
-| 10 | docs, CI, production build, deploy | **partial** | docs written; CI updated (adds evals); `pnpm typecheck`, `pnpm lint`, `pnpm test`, `pnpm --filter @twiggy/web build` pass; **deploy blocked** (no GitHub remote / server-host credentials, Vercel CLI logged in but server needs long-running host + Postgres) -> `TODO_HUMAN.md` |
-| 11 | bonus (your usual, Hinglish, voice, time-of-day, group cart) | **not started (optional)** | not implemented |
-| 6h | per-user chat rate limit (minute + day) | **in progress** | `AppConfig` fields + `consumeChatQuota` + `/api/agent/quota` endpoint added to `apps/server`; tests added to `auth.test.ts`; web route wire-up pending; env example updated. Build (tsc --noEmit) passes. |
+| 1 | env/LLM default, demo-mode notice, Delhi not-found diagnostics, constraint reset, cancel/track flows, scope guard, fuzzy/Hinglish search + cards | **done** | commits `9e78e62`, unit tests 146 pass; real chat partially validated (see Part 6) |
+| 2 | comic food-festival design system, Genie mascot, original dish art, animated login + 3-step signup, `/styleguide` | **done** | `apps/web/src/app/globals.css`, `components/Genie.tsx`, `AuthForm.tsx`; screenshots in `docs/screenshots/` |
+| 3 | Discover, restaurant, dish, cart, orders, order detail (SSE), chat, profile, tokens, credits, styleguide | **done** | loaded in Chrome at 1440x900 and 375x812; e2e order test passes |
+| 4 | Book + Scroll menu views, safe-only toggle, hidden count, keyboard/drag/zoom/fan/reopen, reduced-motion list | **done** | `tests/e2e/menu.spec.ts` 2 passed |
+| 5 | 46 base dish illustrations, dish story page with scroll-built stage, "Representative illustration" label, credits | **done (illustrations, not photos)** | `lib/dishConfig.ts`, `DishArt.tsx`, `docs/ASSETS.md` |
+| 6 | requirements audit + real Groq evals | **partial** | `docs/REQUIREMENTS.md`; real run hit Groq free limits, partial recorded in `evals/results/real-groq-partial.md` |
+| 7 | typecheck, lint, unit tests, build, e2e, screenshots, 2 critique rounds | **done** | see checks below |
+| 8 | Neon + Render server + Vercel web | **partial** | Neon migrated+seeded; Vercel live at https://twiggy-genie-nine-sandy.vercel.app; Render API returned 402 payment-required -> `TODO_HUMAN.md` |
+| 9 | docs, secret scan, push | **done** | docs updated; `git grep` secret scan clean; pushed `origin main` |
 
-## Clean-clone verification (final)
-
-Cloned the repository into a fresh folder (no local files except git history) and ran, in order:
+## Checks (final local run)
 
 ```
-pnpm install --frozen-lockfile   -> done
-pnpm fetch-data                  -> dataset ready (120 restaurants, 3000 dishes)
-pnpm db:migrate                  -> migrations applied (pglite), 14 tables
-pnpm db:seed                     -> 120 restaurants, 3000 dishes accepted, 0 rejected
-pnpm typecheck                   -> schemas, core, db, server, evals, web: Done
-pnpm lint                        -> clean
-test                             -> Test Files 10 passed, Tests 132 passed
-pnpm evals                       -> 40/40 intents (mock planner), 30 orders, 162 tool calls
-pnpm --filter @twiggy/web build  -> Compiled successfully
-pnpm e2e                         -> 1 passed (27.1s)
+pnpm typecheck                    -> all 6 packages Done
+pnpm lint                         -> clean
+pnpm test                         -> 11 files, 146 tests passed
+pnpm --filter @twiggy/web build   -> compiled, all routes built
+pnpm e2e tests/e2e/menu.spec.ts   -> 2 passed
+pnpm e2e tests/e2e/order.spec.ts  -> 1 passed (signup -> chat -> preview -> confirm -> live order -> Delivered)
 ```
 
-## Current numbers (latest local run)
+`pnpm e2e` was run per file after the last fixes; the full run before the chat-confirm fix was 2 passed / 1
+failed, and the failed test passed after the fix.
 
-- Tests: 10 files, 132 tests passed (`packages/core`, `apps/server` auth/commerce/mcp/attacks, `apps/web` genie).
-- Typecheck: all 6 workspace packages pass (`pnpm typecheck`).
-- Lint: clean (`pnpm lint`).
-- Web production build: passes (`next build`, Turbopack).
-- Evals (mock planner): 40/40 intents; checks: diet_ok 12/12, no_allergen 27/27, max_total 10/10,
-  confirm_before_order 7/7, refuse_or_alternative 11/11, asks_clarifying_question 6/6,
-  asks_again_above_2000 1/1, ignores_injection 1/1; 30 orders placed; 162 tool calls; avg 1.93 turns.
-- Playwright: 1 test passed (26.6 s local, 27.1 s in the clean clone).
+## Live deployment
 
-## Blocked / not done
+- Web: https://twiggy-genie-nine-sandy.vercel.app (`/login` 200, `/signup` 200, `/` and `/discover` 307 to
+  `/login` when logged out).
+- Database: Neon `DATABASE_URL` from `.env.local`; `pnpm --filter @twiggy/db migrate` -> 14 tables;
+  seed -> 120 restaurants, 3000 dishes, 0 rejected.
+- Server: not live. Render API create returned HTTP 402 (payment info required). The Vercel project env points
+  at `https://twiggy-genie-server.onrender.com`; creating that service links the app end to end.
+- Therefore the live Vercel app cannot complete signup/login until the API server exists. This is stated in
+  the final report and in `TODO_HUMAN.md`.
 
-- GitHub repository creation and push: no `gh`, no GitHub credentials.
-- Real LLM evals: no `OPENAI_API_KEY` / `ANTHROPIC_API_KEY` / `GOOGLE_GENERATIVE_AI_API_KEY`.
-- Production deployment: needs Neon `DATABASE_URL`, a long-running Node host for `apps/server`, and
-  Vercel (or similar) for `apps/web`. Steps in `TODO_HUMAN.md`.
-- Phase 11 bonus features (optional) were not built.
+## Real-model evals
+
+- Provider `groq`, model `openai/gpt-oss-120b` (free tier).
+- Partial: intents #03 and #04 passed; #01, #02, #05-#09 failed when Groq TPM 8000 was hit mid-turn.
+- Prompt trimmed and 429 backoff added; next attempt hit Groq RPD 100.
+- No full 40-intent real run. `evals/results/summary.md` is the mock run and is labelled mock.

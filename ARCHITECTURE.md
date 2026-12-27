@@ -113,3 +113,28 @@ Deployed shape needs three pieces: Postgres (Neon) via `DATABASE_URL`; the API s
 long-running Node host (SSE + ticker + MCP streamable HTTP do not fit an ephemeral serverless
 function); the Next app on Vercel with `SERVER_URL`, `MCP_URL`, `LLM_PROVIDER`, provider key, and
 `COOKIE_SECURE=true`. Steps are in `TODO_HUMAN.md`.
+
+---
+
+## Final build additions (2026-12-27)
+
+- **Design system**: one token block in `apps/web/src/app/globals.css`; components in `apps/web/src/components`
+  (`Genie`, `DishArt`, `MealCards`, `MenuBook`, `MenuScroll`, `Kit`, `AuthForm`, `Nav`, `MobileNav`, `Footer`,
+  `GenieFab`). Old dark-theme components were removed.
+- **Restaurant data**: `GET /api/restaurants/[id]/menu` now also returns an `eta_minutes` for the restaurant.
+- **Discover**: `DiscoverClient` calls `/api/restaurants`, `/api/suggestions` (Open-Meteo + IST time bucket),
+  `/api/me`, `/api/orders` (for "Your usual"). Filters are written to the URL with `router.replace` only when
+  the query actually changes.
+- **Book/Scroll**: pure client components. Book state (open/spread) is saved per restaurant in `localStorage`
+  after hydration. Scroll maps window scroll to a horizontal transform inside a `position: sticky` stage; mobile
+  uses a horizontal scroll-snap track; `prefers-reduced-motion` renders a plain list.
+- **Dish page**: `DishClient` reads the menu with `include_unsafe=true`, marks each dish with the same
+  `checkDish` from `@twiggy/core`, and locks unsafe dishes (visible reason, cannot be added).
+- **Chat UI**: `ChatClient` consumes the agent SSE stream (`text`, `tool`, `cards`, `preview`, `cart`, `order`,
+  `mode`, `error`, `done`). Card "Add to cart" calls `/api/cart/items` directly and shows "Replace cart?" on 409.
+  `/api/agent/state` was added as a read proxy so history loads on mount.
+- **LLM path**: compact system prompt, last 2 history messages, reasoning effort `low` by default, 8-step cap,
+  429 wait-and-retry wrapper around the Groq fetch, bounded `AGENT_MAX_RETRIES=1`. Evals runner accepts `ONLY=`
+  and the seed module now only runs `main()` when executed directly (so evals/tests can import it).
+- **Deploy target**: Vercel project `twiggy-genie` with root directory `apps/web` and framework Next.js; Neon
+  Postgres; Render web service `twiggy-genie-server` (not yet created, see `TODO_HUMAN.md`).

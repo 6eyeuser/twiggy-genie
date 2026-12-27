@@ -96,3 +96,28 @@ with env vars) are in [`TODO_HUMAN.md`](TODO_HUMAN.md).
 
 `data/twiggy_genie_v1/` is fetched by `pnpm fetch-data` and is git-ignored. Data findings and
 contradictions are written up in [`docs/DATA.md`](docs/DATA.md).
+
+---
+
+## Final build update (2026-12-27)
+
+The app now uses the "funky comic food festival" design and the final set of pages.
+
+- Design tokens and components: `apps/web/src/app/globals.css` (Anton + Archivo, paper/ink/red/yellow/violet/pink,
+  3px borders, hard shadows), `apps/web/src/components/`. Dev styleguide at `/styleguide`.
+- Pages: `/login` (animated stage "The Genie serves"), `/signup` (3-step "Build your thali"), `/discover`
+  (ticker, hero of real dishes, sticky filter bar, "Your usual", time/weather suggestions, restaurant grid),
+  `/restaurants/[id]` (Book and Scroll menu views, safe-only toggle with hidden count), dish story pages at
+  `/restaurants/[id]/dishes/[dishId]` (60% story with scroll build / 40% sticky buy panel, "Representative
+  illustration"), `/cart` (preview then place, second confirm above Rs 2,000), `/orders`, `/orders/[id]` (SSE
+  live status, cancel, reorder), `/chat` (result cards with Add, live cart, tool trace, demo-mode notice),
+  `/profile`, `/tokens`, `/credits`.
+- Dish art is 46 original SVG illustrations (`docs/ASSETS.md`), not photos.
+- Test/demo commands: `pnpm dev:server`, `pnpm dev:web`, `pnpm test` (146), `pnpm typecheck`, `pnpm lint`,
+  `pnpm --filter @twiggy/web build`, `pnpm e2e` (starts its own server + web on 8787/3000; stop dev servers first).
+- Evals: `LLM_PROVIDER=groq LLM_MODEL=openai/gpt-oss-120b pnpm evals` (needs Groq Dev tier for all 40 intents;
+  see `evals/results/real-groq-partial.md`). `ONLY=1,2,5` selects intents.
+- Deploy: web is live at https://twiggy-genie-nine-sandy.vercel.app. Neon is migrated and seeded. The Render
+  API server is blocked by Render's payment-info requirement; see `TODO_HUMAN.md` for the two ways to finish it.
+- Docs: `docs/REQUIREMENTS.md` (audit), `docs/ASSETS.md`, `docs/WALKTHROUGH.md` (final build section),
+  `PROGRESS.md`, `TODO_HUMAN.md`.
