@@ -7,6 +7,7 @@ import { z } from 'zod';
 import type { TurnContext } from './run-turn';
 import type { ToolCallResult } from './mcp-session';
 import { isClearYes, normaliseUserText } from './gate';
+import { normaliseFoodQuery } from './mock-planner';
 
 export interface LlmTurnOptions {
   provider: string;
@@ -281,6 +282,41 @@ function stripNulls(obj: unknown): Record<string, unknown> {
   return out;
 }
 
+/** True when the user message itself names this cuisine (the model must not invent one). */
+function cuisineNamedInMessage(cuisine: string, msg: string): boolean {
+  switch (cuisine) {
+    case 'South Indian': return /\bsouth indian\b/.test(msg);
+    case 'North Indian': return /\bnorth indian\b/.test(msg);
+    case 'Chinese': return /\bchinese\b/.test(msg);
+    case 'Street Food': return /\bstreet food\b|\bchaat\b/.test(msg);
+    case 'Healthy': return /\bhealthy\b|\bsalad\b/.test(msg);
+    case 'Desserts': return /\bdesserts?\b|\bsweets?\b/.test(msg);
+    case 'Seafood': return /\bseafood\b/.test(msg);
+    default: return false; // "biryani" is a dish query, not a cuisine filter
+  }
+}
+
+/** Keep only search filters the user actually stated; drop invented or filler filters. */
+function sanitizeSearchArgs(ctx: TurnContext, raw: Record<string, unknown>): Record<string, unknown> {
+  const out = { ...raw };
+  const msg = normaliseUserText(ctx.message);
+  if (typeof out.query === 'string') {
+    const cleaned = normaliseFoodQuery(out.query);
+    if (cleaned) out.query = cleaned;
+    else delete out.query;
+  }
+  if (out.cuisine != null && !cuisineNamedInMessage(String(out.cuisine), msg)) delete out.cuisine;
+  if (ctx.parsed.spicy) out.spice_level = 3;
+  else delete out.spice_level;
+  if (ctx.parsed.max_eta_minutes != null) out.max_eta_minutes = ctx.parsed.max_eta_minutes;
+  else if (out.max_eta_minutes != null && !/\b(min|mins|minutes|minute)\b/.test(msg)) delete out.max_eta_minutes;
+  if (out.max_price != null && !/\d/.test(msg)) delete out.max_price;
+  if (out.veg === true && !(ctx.parsed.diet === 'veg' || ctx.parsed.diet === 'jain' || /\b(veg|vegetarian|jain)\b/.test(msg))) delete out.veg;
+  if (out.veg === false) delete out.veg;
+  if (out.match_restaurant === true && !/\b(from|at|restaurant)\b/.test(msg)) delete out.match_restaurant;
+  return out;
+}
+
 function buildTools(ctx: TurnContext): Record<string, any> {
   const tools: Record<string, any> = {};
   for (const name of selectToolNames(ctx)) {
@@ -290,7 +326,7 @@ function buildTools(ctx: TurnContext): Record<string, any> {
       execute: async (args: any) => {
         try {
           let callArgs: Record<string, unknown> = stripNulls(args);
-          if (name === 'search_restaurants') callArgs = { ...callArgs, page_size: 3 };
+          if (name === 'search_restaurants') callArgs = { ...sanitizeSearchArgs(ctx, callArgs), page_size: 3 };
           const res = await ctx.callTool(name, callArgs);
           return compactResult(name, res);
         } catch (e) {

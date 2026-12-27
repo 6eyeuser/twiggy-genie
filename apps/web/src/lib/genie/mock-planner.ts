@@ -46,7 +46,7 @@ export function normaliseFoodQuery(input: string): string {
     const escaped = phrase.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
     t = t.replace(new RegExp(`(^|\\s)${escaped}(?=\\s|$)`, 'g'), ' ');
   }
-  t = t.replace(/\b(add|adds|order|get|give|find|show|search|please|pls|bro|bhai|ek|mujhe|chahiye|near|nearby|me|kar|do|want|i|a|an|the)\b/g, ' ');
+  t = t.replace(/\b(add|adds|order|get|give|find|show|search|please|pls|bro|bhai|ek|mujhe|chahiye|near|nearby|me|kar|do|want|i|a|an|the|dinner|lunch|breakfast|food|meal|snack|spicy|cheap|something|anything|nice|good|best|options|option)\b/g, ' ');
   return t.replace(/\s+/g, ' ').trim();
 }
 
