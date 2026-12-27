@@ -155,6 +155,7 @@ export function ChatClient() {
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const demoNoticeShown = useRef(false);
   const bootedRef = useRef(false);
+  const streamRef = useRef(0);
 
   const scrollBottom = () => {
     requestAnimationFrame(() => {
@@ -321,6 +322,7 @@ export function ChatClient() {
     setTraces([]);
     setItems((prev) => [...prev, { kind: 'text', id: uid(), role: 'user', content: message }, { kind: 'text', id: uid(), role: 'assistant', content: '' }]);
     scrollBottom();
+    const streamId = ++streamRef.current;
     let aid = '';
     try {
       const controller = new AbortController();
@@ -426,8 +428,10 @@ export function ChatClient() {
               setItems((prev) => prev.map((m) => (m.kind === 'text' && m.id === aid ? { ...m, content: assistantText } : m)));
             }
             // The reply is complete: let the user type again without waiting for the save round trip.
-            setSending(false);
-            setGeniePose((p) => (p === 'thinking' ? 'idle' : p));
+            if (streamRef.current === streamId) {
+              setSending(false);
+              setGeniePose((p) => (p === 'thinking' ? 'idle' : p));
+            }
             break;
           default:
             break;
@@ -455,16 +459,18 @@ export function ChatClient() {
     } catch (e) {
       const msg = e instanceof Error && e.name === 'AbortError' ? 'Genie took too long to answer (over 20 seconds). Please try again, or use dish search and the buttons.' : 'Cannot reach the server. Check your connection and try again.';
       setItems((prev) => [
-        ...prev.filter((m) => !(m.kind === 'text' && m.role === 'assistant' && m.content.trim() === '')),
+        ...prev.filter((m) => !(aid && m.kind === 'text' && m.id === aid && m.content.trim() === '')),
         { kind: 'error', id: uid(), message: msg },
       ]);
       setGeniePose('sorry');
     } finally {
-      // Always clear the thinking state and remove any empty assistant placeholder so no typing bubble stays stuck.
-      setItems((prev) => prev.filter((m) => !(m.kind === 'text' && m.role === 'assistant' && m.content.trim() === '')));
-      setSending(false);
-      setGeniePose((p) => (p === 'thinking' ? 'idle' : p));
-      inputRef.current?.focus();
+      // Clear only this request's empty placeholder; a newer send may already have its own bubble.
+      setItems((prev) => prev.filter((m) => !(aid && m.kind === 'text' && m.id === aid && m.content.trim() === '')));
+      if (streamRef.current === streamId) {
+        setSending(false);
+        setGeniePose((p) => (p === 'thinking' ? 'idle' : p));
+        inputRef.current?.focus();
+      }
       void refreshConversations();
     }
   };
