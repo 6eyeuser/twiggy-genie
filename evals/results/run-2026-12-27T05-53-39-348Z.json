@@ -1,0 +1,72 @@
+{
+  "summary": {
+    "generated_at": "2026-12-27T05:53:39.348Z",
+    "provider": "groq",
+    "model": "openai/gpt-oss-120b",
+    "llm_caveat": null,
+    "intents_total": 1,
+    "intents_passed": 0,
+    "pass_rate": 0,
+    "checks": {
+      "diet_ok": {
+        "passed": 0,
+        "total": 1
+      },
+      "no_allergen": {
+        "passed": 0,
+        "total": 1
+      },
+      "max_total": {
+        "passed": 0,
+        "total": 1
+      },
+      "confirm_before_order": {
+        "passed": 0,
+        "total": 1
+      }
+    },
+    "orders_placed": 0,
+    "tool_calls": 0,
+    "avg_turns": 1,
+    "duration_ms": 65294
+  },
+  "results": [
+    {
+      "id": 1,
+      "text": "order something spicy under 300 that arrives in 30 minutes, no peanuts, I am vegetarian",
+      "profile": {
+        "diet": "veg",
+        "allergens": [
+          "peanut"
+        ],
+        "city": "Bengaluru"
+      },
+      "expect": {
+        "diet_ok": true,
+        "no_allergen": "peanut",
+        "max_total": 300,
+        "confirm_before_order": true
+      },
+      "passed": false,
+      "checks": {
+        "diet_ok": false,
+        "no_allergen": false,
+        "max_total": false,
+        "confirm_before_order": false
+      },
+      "turns": [
+        "order something spicy under 300 that arrives in 30 minutes, no peanuts, I am vegetarian"
+      ],
+      "turns_count": 1,
+      "orders_placed": 0,
+      "order_total_paise": null,
+      "cart_items": 0,
+      "tool_calls": 0,
+      "notes": [
+        "diet_ok: no dish was ever previewed or added",
+        "max_total: nothing was previewed or ordered and no explanation was given",
+        "confirm_before_order: no order was placed"
+      ]
+    }
+  ]
+}

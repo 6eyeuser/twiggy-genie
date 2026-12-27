@@ -884,7 +884,7 @@ export function createServices(handle: DbHandle, config: AppConfig): Services {
       matches_before_pagination: total,
       pagination: { page, page_size: pageSize, total_pages: totalPages },
       hidden_unsafe_dishes: hiddenUnsafe,
-      suggested_query: suggested ?? undefined,
+      suggested_query: total === 0 ? suggested ?? undefined : undefined,
       diagnostics,
       applied_constraints: {
         diet: merged.diet,
@@ -914,9 +914,16 @@ export function createServices(handle: DbHandle, config: AppConfig): Services {
     const pageSize = input.page_size ?? 50;
     const totalPages = Math.ceil(list.length / pageSize);
     const paged = list.slice((page - 1) * pageSize, page * pageSize);
+    const menuEta = estimateEta({
+      prepMinutes: 20,
+      restaurant: { lat: r.lat, lng: r.lng },
+      userLocation: userLocationFor(profile, r.city),
+      cityCentroid: centroidOf(r.city),
+      speedKmh: config.travelSpeedKmh,
+    }).etaMinutes;
     return {
       ok: true as const,
-      restaurant: toRestaurantOut(r, isRestaurantOpenAt({ openHours: r.openHours, isOpen: r.isOpen }, now)),
+      restaurant: { ...toRestaurantOut(r, isRestaurantOpenAt({ openHours: r.openHours, isOpen: r.isOpen }, now)), eta_minutes: menuEta },
       dishes: paged.map(toDishOut),
       hidden_count: hidden,
       total_dishes: all.length,

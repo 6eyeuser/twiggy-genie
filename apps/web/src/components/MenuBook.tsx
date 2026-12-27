@@ -68,6 +68,7 @@ export function MenuBook({ restaurantId, restaurantName, dishes, onAdd, addedIds
 
   const [open, setOpen] = useState(false);
   const [index, setIndex] = useState(0);
+  const [hydrated, setHydrated] = useState(false);
   const [zoom, setZoom] = useState(1);
   const [fan, setFan] = useState(false);
   const [turning, setTurning] = useState<'next' | 'prev' | null>(null);
@@ -87,13 +88,15 @@ export function MenuBook({ restaurantId, restaurantName, dishes, onAdd, addedIds
         setOpen(Boolean(s.open));
       }
     } catch { /* ignore */ }
+    setHydrated(true);
   }, [storageKey]);
 
   useEffect(() => {
+    if (!hydrated) return;
     try {
       localStorage.setItem(storageKey, JSON.stringify({ open, index }));
     } catch { /* ignore */ }
-  }, [open, index, storageKey]);
+  }, [hydrated, open, index, storageKey]);
 
   useEffect(() => {
     const mq = window.matchMedia('(max-width: 760px)');

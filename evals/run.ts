@@ -318,10 +318,35 @@ async function main() {
   const app = await createTestApp();
   const results: IntentResult[] = [];
   try {
+    const only = (process.env.ONLY || '')
+      .split(',')
+      .map((x) => Number(x.trim()))
+      .filter((n) => Number.isFinite(n) && n > 0);
     for (const intent of intents) {
-      const r = await runIntent(app, intent, provider, model);
+      if (only.length && !only.includes(intent.id) && !only.includes(intent.id + 10000)) continue;
+      let r: IntentResult;
+      try {
+        r = await runIntent(app, intent, provider, model);
+      } catch (e) {
+        r = {
+          id: intent.id,
+          text: intent.text,
+          profile: intent.profile,
+          expect: intent.expect,
+          passed: false,
+          checks: { ran: false },
+          turns: [],
+          turns_count: 0,
+          orders_placed: 0,
+          order_total_paise: null,
+          cart_items: 0,
+          tool_calls: 0,
+          notes: [`error: ${e instanceof Error ? e.message : String(e)}`],
+        };
+      }
       results.push(r);
       console.log(`${r.passed ? 'PASS' : 'FAIL'} #${String(r.id).padStart(2, '0')} ${r.text.slice(0, 70)}${r.notes.length ? ` | ${r.notes.join('; ')}` : ''}`);
+      if (process.env.DEBUG_TURNS === '1' && !r.passed) console.log('   debug:', JSON.stringify({ turns: r.turns, checks: r.checks, notes: r.notes }));
     }
   } finally {
     await app.close();

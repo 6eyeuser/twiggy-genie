@@ -53,12 +53,14 @@ function LoginStage({ fx }: { fx: LoginFx }) {
       </defs>
       <rect width="480" height="360" fill="url(#dots)" />
       {/* lamp */}
-      <g className="g-lamp" transform="translate(86 280)">
-        <ellipse cx="0" cy="0" rx="52" ry="14" fill="#FFBF32" stroke="#080808" strokeWidth="4" />
-        <path d="M-26-2c4-24 30-30 52-14 6 6 12 8 22 4-6 12-20 12-30 8-6 16-30 18-44 2z" fill="#FFBF32" stroke="#080808" strokeWidth="4" strokeLinejoin="round" />
+      <g transform="translate(86 292)">
+        <g className="g-lamp">
+          <ellipse cx="0" cy="0" rx="46" ry="12" fill="#FFBF32" stroke="#080808" strokeWidth="4" />
+          <path d="M-24-2c4-22 28-28 48-13 6 6 11 7 20 4-6 11-18 11-28 7-6 15-28 17-40 2z" fill="#FFBF32" stroke="#080808" strokeWidth="4" strokeLinejoin="round" />
+        </g>
       </g>
       {/* genie pops out */}
-      <g className="g-genie-pop" transform={`translate(96 ${118 + genieY})`}>
+      <g transform={`translate(96 ${118 + genieY})`}><g className="g-genie-pop">
         <path d="M26 50c-14 0-24 12-24 30 0 16 10 28 28 28s28-12 28-28c0-18-10-30-24-30z" fill="#7B3FE4" stroke="#080808" strokeWidth="4" transform="translate(-6 -24) scale(0.85)" />
         <path d="M20 10c-3-10 5-18 16-18s19 8 16 18c-2 4-7 6-16 6s-14-2-16-6z" fill="#FFBF32" stroke="#080808" strokeWidth="4" />
         <ellipse cx="36" cy="31" rx="19" ry="16" fill="#7B3FE4" stroke="#080808" strokeWidth="4" />
@@ -93,23 +95,23 @@ function LoginStage({ fx }: { fx: LoginFx }) {
         <path d="M29 40c4 4 10 4 14 0" stroke="#080808" strokeWidth="3" strokeLinecap="round" fill="none" />
         <path d="M12 66c-8 2-12 10-10 18 5 1 10-3 13-10" fill="#7B3FE4" stroke="#080808" strokeWidth="4" strokeLinejoin="round" />
         <path d="M62 66c8-4 10-16 6-22-6 1-9 5-10 12" fill="#7B3FE4" stroke="#080808" strokeWidth="4" strokeLinejoin="round" />
-      </g>
+      </g></g>
       {/* dishes arcing into the box */}
       <g>
-        <g className="g-dish-arc"><MiniDish x={250} y={80} fill="#F32920" kind={0} /></g>
-        <g className="g-dish-arc"><MiniDish x={272} y={116} fill="#FFBF32" kind={1} /></g>
-        <g className="g-dish-arc"><MiniDish x={238} y={140} fill="#FF7AB6" kind={2} /></g>
-        <g className="g-dish-arc"><MiniDish x={284} y={150} fill="#FFF6E5" kind={0} /></g>
+        <g transform="translate(250 84)"><g className="g-dish-arc"><MiniDish x={0} y={0} fill="#F32920" kind={0} /></g></g>
+        <g transform="translate(282 112)"><g className="g-dish-arc" style={{ animationDelay: '0.9s' }}><MiniDish x={0} y={0} fill="#FFBF32" kind={1} /></g></g>
+        <g transform="translate(238 140)"><g className="g-dish-arc" style={{ animationDelay: '1.8s' }}><MiniDish x={0} y={0} fill="#FF7AB6" kind={2} /></g></g>
+        <g transform="translate(296 150)"><g className="g-dish-arc" style={{ animationDelay: '2.7s' }}><MiniDish x={0} y={0} fill="#FFF6E5" kind={0} /></g></g>
       </g>
       {/* takeaway box */}
-      <g className="g-box" transform="translate(330 236)">
+      <g transform="translate(330 236)"><g className="g-box">
         <path d="M-40 0h80v52H-40z" fill="#FFBF32" stroke="#080808" strokeWidth="4" strokeLinejoin="round" />
         <path d="M-22 0v52M22 0v52" stroke="#080808" strokeWidth="3" />
         <path className="g-box-lid" d="M-44 0h88l-8-18h-72z" fill="#FFF6E5" stroke="#080808" strokeWidth="4" strokeLinejoin="round" />
         <circle cx="0" cy="26" r="9" fill="#F32920" stroke="#080808" strokeWidth="3" />
-      </g>
+      </g></g>
       {/* scooter leaves */}
-      <g className="g-scooter" transform="translate(150 300)">
+      <g transform="translate(150 296)"><g className="g-scooter">
         <circle cx="-28" cy="20" r="13" fill="#080808" />
         <circle cx="42" cy="20" r="13" fill="#080808" />
         <circle cx="-28" cy="20" r="5" fill="#FFF6E5" />
@@ -117,7 +119,7 @@ function LoginStage({ fx }: { fx: LoginFx }) {
         <path d="M-42 12c6-18 28-22 44-22l18 2 10 22h-72z" fill="#F32920" stroke="#080808" strokeWidth="4" strokeLinejoin="round" />
         <rect x="-30" y="23" width="66" height="22" rx="6" fill="#FFBF32" stroke="#080808" strokeWidth="4" />
         <path d="M26 14l8-24" stroke="#080808" strokeWidth="5" />
-      </g>
+      </g></g>
       {/* ticker loop */}
       <g transform="translate(0 342)">
         <rect width="480" height="0" fill="none" />
@@ -186,13 +188,13 @@ function SignupStage({ step, diet, allergens, done, completedSteps }: SignupStag
         </g>
       ))}
       {/* Genie presents the plate on success */}
-      <g className="g-genie-pop" transform="translate(44 66)">
+      <g transform="translate(44 66)"><g className="g-genie-pop" style={{ animationDelay: '0.3s' }}>
         <path d="M26 50c-14 0-24 12-24 30 0 16 10 28 28 28s28-12 28-28c0-18-10-30-24-30z" fill="#7B3FE4" stroke="#080808" strokeWidth="4" transform="translate(-2 -18) scale(0.72)" />
         <path d="M20 10c-3-10 5-18 16-18s19 8 16 18c-2 4-7 6-16 6s-14-2-16-6z" fill="#FFBF32" stroke="#080808" strokeWidth="4" transform="scale(0.84)" />
         <ellipse cx="30" cy="30" rx="17" ry="15" fill="#7B3FE4" stroke="#080808" strokeWidth="4" />
         <path d="M23 31c2-3 6-3 8 0M33 31c2-3 6-3 8 0" stroke="#080808" strokeWidth="3" strokeLinecap="round" fill="none" />
         <path d="M25 39c3 3 9 3 12 0" stroke="#080808" strokeWidth="3" strokeLinecap="round" fill="none" />
-      </g>
+      </g></g>
       <g transform={`translate(${300 + step * 18} 62)`}>
         <rect x="-42" y="-16" width="84" height="32" rx="10" fill="#FFBF32" stroke="#080808" strokeWidth="3" transform="rotate(3)" />
         <text x="0" y="5" textAnchor="middle" fontSize="13" fontWeight="900" fill="#080808" transform="rotate(3)" style={{ fontFamily: 'Archivo, sans-serif' }}>
