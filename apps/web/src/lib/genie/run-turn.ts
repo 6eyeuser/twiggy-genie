@@ -2,7 +2,7 @@ import type { AgentEvent, CartSummary, GenieState, PreviewRecord, ResultCard, To
 import { normaliseState } from './types';
 import { authorizePlace, constraintArgs, isClearNo, isClearYes, isFollowUpMessage, normaliseUserText, parseRequestConstraints, tightenStateConstraints, type ParsedConstraints } from './gate';
 import { openMcpSession, type McpSession, type ToolCallResult } from './mcp-session';
-import { runMockPlanner } from './mock-planner';
+import { normaliseFoodQuery, runMockPlanner } from './mock-planner';
 import { runLlmTurn } from './llm';
 import { classifyScope, GREETING_REPLY, SCOPE_REPLY, THANKS_REPLY } from './scope';
 
@@ -73,6 +73,15 @@ function isDeterministicFastPath(message: string, state: GenieState): boolean {
     return true;
   }
   if (state.pending_preview && (isClearYes(message) || isClearNo(message))) return true;
+  // cart view / clear, "add <dish>" and quantity changes never need a model
+  if (/\b(show|view|see|check|open|what'?s in|whats in)\b.*\bcart\b|^(?:my )?cart$|\b(clear|empty) (?:the |my )?cart\b/.test(t)) return true;
+  if (/^add\b/.test(t) && normaliseFoodQuery(message).length > 0) return true;
+  if (
+    /\b(make (it|them)|change (it|the )?(quantity )?to|set (it|the )?(quantity )?to|update (the )?quantity|one more|another one|remove one|reduce to|increase to)\b/.test(t) ||
+    /^(two|three|four|five|six|seven|eight|nine|ten|\d{1,2})( please)?$/.test(t)
+  ) {
+    return true;
+  }
   return false;
 }
 
@@ -505,11 +514,10 @@ export async function runTurn(input: RunTurnInput): Promise<RunTurnOutput> {
       } else {
         if (process.env.GROQ_API_KEY) {
           chain.push({ provider: 'groq', model: input.model || process.env.LLM_MODEL || 'openai/gpt-oss-120b' });
-          chain.push({ provider: 'groq', model: 'llama-3.3-70b-versatile' });
+          chain.push({ provider: 'groq', model: 'openai/gpt-oss-20b' });
         }
-        if (process.env.CF_ACCOUNT_ID && process.env.CF_API_TOKEN) {
-          chain.push({ provider: 'cloudflare', model: '@cf/meta/llama-3.1-70b-instruct' });
-        }
+        // Cloudflare Workers AI is not in the chain: the configured token returns 401
+        // (Authentication error) and cannot call tools. Add it back only after a key that works.
         if (process.env.GOOGLE_GENERATIVE_AI_API_KEY) {
           chain.push({ provider: 'google', model: 'gemini-2.5-flash' });
         }
@@ -539,6 +547,22 @@ export async function runTurn(input: RunTurnInput): Promise<RunTurnOutput> {
           break;
         }
         lastError = result.errorMessage ?? (result.rateLimited ? 'rate limited' : 'provider error');
+        // Log provider, model, HTTP status and limit type (per minute or per day) for each failure.
+        try {
+          console.error(
+            '[genie-llm-fail]',
+            JSON.stringify({
+              provider,
+              model: step.model ?? null,
+              status: result.status ?? null,
+              rateLimited: result.rateLimited,
+              limitType: result.limitType ?? (result.rateLimited ? 'unknown' : null),
+              message: String(lastError).slice(0, 180),
+            }),
+          );
+        } catch {
+          /* logging must never break a turn */
+        }
         // A provider that already streamed text must not be replayed on another provider.
         if (text.length > textBefore) break;
         // Never replay after a tool changed cart/order or place was attempted.

@@ -236,6 +236,26 @@ export async function runMockPlanner(ctx: TurnContext): Promise<void> {
     return;
   }
 
+  // 0a) cart view / clear (deterministic, no AI call)
+  if (/\b(clear|empty) (?:the |my )?cart\b/.test(t)) {
+    await clearCartLines(ctx);
+    ctx.reply('Cart cleared. Tell me what you would like to order.');
+    return;
+  }
+  if (/\b(show|view|see|check|open|what'?s in|whats in)\b.*\bcart\b|^(?:my )?cart$/.test(t)) {
+    const view = await ctx.callTool('view_cart', {});
+    const cart = view.ok ? view.data?.cart : null;
+    const items = cart?.items ?? [];
+    if (!items.length) {
+      ctx.reply('Your cart is empty. Tell me what you would like to order.');
+      return;
+    }
+    ctx.reply(
+      `Your cart from ${cart.restaurant_name ?? cart.restaurant_id}: ${items.map((i: any) => `${i.quantity} × ${i.name}`).join(', ')}. Total ₹${cart.total ?? Math.round((cart.total_paise ?? 0) / 100)}, ETA ${cart.eta_minutes ?? '?'} minutes.`,
+    );
+    return;
+  }
+
   // 0b) add by reference to the cards that were just shown (H3): "add the second one", "add the cheapest", "2 from Chaat Hub", "make it large"
   if (/^(add|get|order|give|take)\b/.test(t) || /^(make it large|large|upgrade)/.test(t)) {
     const cards = ctx.state.last_cards ?? [];
@@ -345,18 +365,43 @@ export async function runMockPlanner(ctx: TurnContext): Promise<void> {
     ctx.state.awaiting_high_value = null;
   }
 
-  // 4) "make it two" / "make it 3" -> change quantity of the live cart, then preview
+  // 4) quantity changes ("make it two", "set quantity to 3", "one more", "remove one") -> update the live cart, then preview
+  const qtyWords: Record<string, number> = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, double: 2 };
+  const qtyNum = (raw: string): number | null => {
+    const n = /^\d+$/.test(raw) ? Number(raw) : (qtyWords[raw] ?? NaN);
+    return Number.isFinite(n) && n >= 1 && n <= 99 ? n : null;
+  };
+  const qtyWord = '(one|two|three|four|five|six|seven|eight|nine|ten|double|\\d{1,2})';
+  let qtySet: number | null = null;
+  let qtyDelta = 0;
   const makeItQty = parseMakeItQuantity(t);
-  if (makeItQty !== null && /\bmake (it|them)\b|^(two|three|four|five|\d{1,2})( please)?$/.test(t)) {
+  if (makeItQty !== null && /\bmake (it|them)\b|^(two|three|four|five|\d{1,2})( please)?$/.test(t)) qtySet = makeItQty;
+  if (qtySet === null) {
+    const m = new RegExp(`\\b(?:change|set|update)\\b(?:\\s+(?:the|my))?\\s*(?:quantity|qty)?\\s*(?:to\\s+)?${qtyWord}\\b`).exec(t)
+      ?? new RegExp(`\\b(?:make it|make|reduce|decrease|increase)\\b(?:\\s+(?:the quantity|quantity|qty))?\\s*(?:to\\s+)?${qtyWord}\\b`).exec(t);
+    if (m) qtySet = qtyNum(m[1]!);
+  }
+  if (qtySet === null) {
+    if (/\b(one more|another one|add one more)\b/.test(t)) qtyDelta = 1;
+    else if (/\b(remove one|delete one|one less)\b/.test(t)) qtyDelta = -1;
+  }
+  if (qtySet !== null || qtyDelta !== 0) {
     const view = await ctx.callTool('view_cart', {});
     const items = view.ok ? view.data?.cart?.items ?? [] : [];
     if (!items.length) {
-      ctx.state.pending_clarification = { question: 'What would you like me to make it two of?' };
-      ctx.reply('What would you like me to make it two of? I do not have a cart item yet. Tell me the dish or cuisine you want.');
+      ctx.state.pending_clarification = { question: 'Your cart is empty. What would you like to order?' };
+      ctx.reply('Your cart is empty, so there is no quantity to change. Tell me the dish or cuisine you want.');
       return;
     }
     const target = items[0];
-    if (!(await addDish(ctx, target.dish_id, makeItQty, 'set'))) return;
+    const nextQty = qtySet !== null ? qtySet : target.quantity + qtyDelta;
+    if (nextQty <= 0) {
+      if (!(await addDish(ctx, target.dish_id, 0, 'set'))) return;
+      ctx.reply(`Removed ${target.name} from your cart. Your cart is now empty.`);
+      return;
+    }
+    if (!(await addDish(ctx, target.dish_id, nextQty, 'set'))) return;
+    ctx.reply(`Set ${target.name} to ${nextQty}. `);
     await showPreview(ctx);
     return;
   }
@@ -518,8 +563,11 @@ export async function runMockPlanner(ctx: TurnContext): Promise<void> {
     return;
   }
 
-  // Still nothing in the profile city: look in other cities and name the places that carry it.
+  // Still nothing in the profile city: say so, suggest what is available here, and name other cities.
   if (res.data.restaurants.length === 0 && info.query) {
+    const alternatives: string[] = Array.isArray(res.data.city_alternatives)
+      ? res.data.city_alternatives.map((a: any) => `${a.dish} from ${a.restaurant}`)
+      : [];
     const crossArgs: Record<string, unknown> = { page_size: 5, all_cities: true, query: info.query };
     if (info.cuisine) crossArgs.cuisine = info.cuisine;
     const cross = await ctx.callTool('search_restaurants', crossArgs);
@@ -529,7 +577,8 @@ export async function runMockPlanner(ctx: TurnContext): Promise<void> {
         .map((r: any) => `${r.name} (${r.city})`)
         .join(', ');
       const firstDishes = (cross.data.restaurants[0].matching_dishes ?? []).slice(0, 2).map((d: any) => d.name).join(', ');
-      ctx.reply(`No restaurant in ${ctx.profile.city} carries "${info.query}" right now. These places in other cities have ${firstDishes}: ${names}.`);
+      const altText = alternatives.length ? ` In ${ctx.profile.city}, I can offer ${alternatives.slice(0, 2).join(' or ')} instead.` : '';
+      ctx.reply(`No ${info.query} dishes are available in ${ctx.profile.city} right now. These places in other cities have ${firstDishes}: ${names}.${altText}`);
       return;
     }
   }

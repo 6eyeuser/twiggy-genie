@@ -386,7 +386,7 @@ export function ChatClient() {
               demoNoticeShown.current = true;
               setItems((prev) => {
                 const last = prev[prev.length - 1];
-                const notice: NoticeMessage = { kind: 'notice', id: uid(), tone: 'default', text: 'The assistant is busy, so I used the built-in food search for this reply.' };
+                const notice: NoticeMessage = { kind: 'notice', id: uid(), tone: 'default', text: 'Quick search mode: the AI is at its free limit, so these results come straight from the menu.' };
                 return last ? [...prev.slice(0, -1), notice, last] : [...prev, notice];
               });
             }
@@ -551,7 +551,7 @@ export function ChatClient() {
               <h1 style={{ fontSize: 'var(--ts-4)', margin: 0 }}>Genie</h1>
               <div className="small muted">
                 {mode?.fallback
-                  ? 'Built-in fallback — assistant busy'
+                  ? 'Quick search mode'
                   : mode?.demo
                     ? 'Demo mode — scripted replies'
                     : mode

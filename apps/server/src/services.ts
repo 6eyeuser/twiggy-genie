@@ -574,11 +574,12 @@ export function createServices(handle: DbHandle, config: AppConfig): Services {
       const existingItems = await tx.select().from(schema.cartItems).where(eq(schema.cartItems.cartId, cart.id));
       const existingLine = existingItems.find((i) => i.dishId === dish.id) ?? null;
 
-      // tightening constraints
-      const tightened = tightenCartConstraints(
-        { diet: cart.constraintDiet, excludeAllergens: cart.constraintExcludeAllergens, maxTotalPaise: cart.constraintMaxTotalPaise },
-        reqC,
-      );
+      // tightening constraints. Rules stored from an earlier request only live as long as the
+      // cart has items, so an old "Jain dinner" or "under 300" cannot stick to an empty cart.
+      const stored = existingItems.length
+        ? { diet: cart.constraintDiet, excludeAllergens: cart.constraintExcludeAllergens, maxTotalPaise: cart.constraintMaxTotalPaise }
+        : { diet: null, excludeAllergens: [], maxTotalPaise: null };
+      const tightened = tightenCartConstraints(stored, reqC);
       const merged = mergeConstraints(
         { diet: profile.diet, allergens: profile.allergens },
         { diet: tightened.diet ?? undefined, excludeAllergens: tightened.excludeAllergens, maxTotalPaise: tightened.maxTotalPaise ?? undefined },
@@ -691,8 +692,8 @@ export function createServices(handle: DbHandle, config: AppConfig): Services {
 
   // ---------- catalog ----------
 
-  function searchConstraints(profile: ProfileView, input: any) {
-    return effectiveConstraints(profile, null, {
+  function searchConstraints(profile: ProfileView, input: any, cart: CartRow | null = null) {
+    return effectiveConstraints(profile, cart, {
       diet: input.diet ?? undefined,
       exclude_allergens: input.exclude_allergens ?? undefined,
       max_total: input.max_total ?? undefined,
@@ -708,7 +709,8 @@ export function createServices(handle: DbHandle, config: AppConfig): Services {
   async function searchRestaurants(userId: string, input: any) {
     const profile = await getProfile(userId);
     const now = clock.now();
-    const merged = searchConstraints(profile, input);
+    const active = await loadCart(db, userId);
+    const merged = searchConstraints(profile, input, active.lines.length ? active.cart : null);
     const city = (input.city ?? profile.city) as string;
     const location = userLocationFor(profile, city);
     const page = input.page ?? 1;
@@ -888,6 +890,23 @@ export function createServices(handle: DbHandle, config: AppConfig): Services {
       };
     }
 
+    // When a dish query finds nothing in the city, name a few safe dishes that ARE available
+    // in the city so the reply can suggest something real instead of an unrelated match.
+    let cityAlternatives: Array<{ dish: string; restaurant: string }> | undefined;
+    if (total === 0 && qTokens.length > 0) {
+      cityAlternatives = [];
+      for (const r of restRows) {
+        if (!isRestaurantOpenAt({ openHours: r.openHours, isOpen: r.isOpen }, now)) continue;
+        for (const d of byRestaurant.get(r.id) ?? []) {
+          if (!checkDish(dishSafety(d), { diet: merged.diet, excludeAllergens: merged.excludeAllergens }).allowed) continue;
+          cityAlternatives.push({ dish: d.name, restaurant: r.name });
+          if (cityAlternatives.length >= 3) break;
+        }
+        if (cityAlternatives.length >= 3) break;
+      }
+      if (!cityAlternatives.length) cityAlternatives = undefined;
+    }
+
     return {
       ok: true as const,
       restaurants: paged,
@@ -895,6 +914,7 @@ export function createServices(handle: DbHandle, config: AppConfig): Services {
       pagination: { page, page_size: pageSize, total_pages: totalPages },
       hidden_unsafe_dishes: hiddenUnsafe,
       suggested_query: total === 0 ? suggested ?? undefined : undefined,
+      city_alternatives: cityAlternatives,
       diagnostics,
       applied_constraints: {
         diet: merged.diet,
