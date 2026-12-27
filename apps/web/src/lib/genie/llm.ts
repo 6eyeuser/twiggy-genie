@@ -60,7 +60,7 @@ export function resolveModel(provider: string, modelOverride?: string): any {
     case 'google': {
       const apiKey = process.env.GOOGLE_GENERATIVE_AI_API_KEY;
       if (!apiKey) throw new Error('GOOGLE_GENERATIVE_AI_API_KEY is not set. Set it in .env or use LLM_PROVIDER=mock for local tests.');
-      return createGoogle({ apiKey, ...(baseURL ? { baseURL } : {}) })(model || 'gemini-2.5-flash');
+      return createGoogle({ apiKey, ...(baseURL ? { baseURL } : {}) })(model || 'gemini-3.5-flash-lite');
     }
     case 'groq': {
       const apiKey = process.env.GROQ_API_KEY;
@@ -112,41 +112,42 @@ function systemPrompt(ctx: TurnContext): string {
 
 // ---------- compact tool inputs (fewer fields and short descriptions to fit the free TPM limit) ----------
 
+// Optional fields accept null: models often send "max_total": null for an unset filter.
 const constraintArgsSchema = {
-  diet: z.string().optional().describe('stricter diet'),
-  exclude_allergens: z.array(z.string()).optional().describe('extra allergens'),
-  max_total: z.number().optional().describe('hard total cap in rupees'),
+  diet: z.string().nullish().describe('stricter diet'),
+  exclude_allergens: z.array(z.string()).nullish().describe('extra allergens'),
+  max_total: z.number().nullish().describe('hard total cap in rupees'),
 };
 
 const toolInputs = {
   search_restaurants: z.object({
-    query: z.string().optional().describe('restaurant, dish or cuisine'),
-    cuisine: z.enum(['South Indian', 'Chinese', 'Biryani', 'Street Food', 'Healthy', 'Desserts', 'North Indian', 'Seafood']).optional(),
-    veg: z.boolean().optional(),
-    max_price: z.number().optional().describe('per dish, rupees'),
-    spice_level: z.number().optional().describe('minimum 0-5'),
-    open_now: z.boolean().optional(),
-    city: z.string().optional(),
-    all_cities: z.boolean().optional().describe('search every city when the profile city has no match'),
-    match_restaurant: z.boolean().optional().describe('true when query is a restaurant name'),
+    query: z.string().nullish().describe('restaurant, dish or cuisine'),
+    cuisine: z.enum(['South Indian', 'Chinese', 'Biryani', 'Street Food', 'Healthy', 'Desserts', 'North Indian', 'Seafood']).nullish(),
+    veg: z.boolean().nullish(),
+    max_price: z.number().nullish().describe('per dish, rupees'),
+    spice_level: z.number().nullish().describe('minimum 0-5'),
+    open_now: z.boolean().nullish(),
+    city: z.string().nullish(),
+    all_cities: z.boolean().nullish().describe('search every city when the profile city has no match'),
+    match_restaurant: z.boolean().nullish().describe('true when query is a restaurant name'),
     ...constraintArgsSchema,
   }),
   get_menu: z.object({
     restaurant_id: z.string(),
-    include_unsafe: z.boolean().optional(),
+    include_unsafe: z.boolean().nullish(),
     ...constraintArgsSchema,
   }),
   add_to_cart: z.object({
     dish_id: z.string(),
     quantity: z.number().int().min(0).max(99),
-    mode: z.enum(['add', 'set']).optional().describe('add (default) or set exact quantity; 0 with set removes'),
+    mode: z.enum(['add', 'set']).nullish().describe('add (default) or set exact quantity; 0 with set removes'),
     ...constraintArgsSchema,
   }),
   view_cart: z.object({}),
   preview_order: z.object({}),
   place_order: z.object({
     confirmation_id: z.string(),
-    acknowledge_high_value: z.boolean().optional().describe('true only after the separate >2000 yes'),
+    acknowledge_high_value: z.boolean().nullish().describe('true only after the separate >2000 yes'),
   }),
   track_order: z.object({ order_id: z.string() }),
   cancel_order: z.object({ order_id: z.string() }),
@@ -267,6 +268,17 @@ function selectToolNames(ctx: TurnContext): Array<keyof typeof toolInputs> {
   return ['search_restaurants', 'get_menu', 'add_to_cart', 'view_cart', 'preview_order'];
 }
 
+function stripNulls(obj: unknown): Record<string, unknown> {
+  const out: Record<string, unknown> = {};
+  if (!obj || typeof obj !== 'object') return out;
+  for (const [k, v] of Object.entries(obj as Record<string, unknown>)) {
+    if (v === null || v === undefined) continue;
+    if (typeof v === 'string' && v.trim() === '') continue;
+    out[k] = v;
+  }
+  return out;
+}
+
 function buildTools(ctx: TurnContext): Record<string, any> {
   const tools: Record<string, any> = {};
   for (const name of selectToolNames(ctx)) {
@@ -275,7 +287,7 @@ function buildTools(ctx: TurnContext): Record<string, any> {
       inputSchema: toolInputs[name] as any,
       execute: async (args: any) => {
         try {
-          let callArgs: Record<string, unknown> = args && typeof args === 'object' ? { ...args } : {};
+          let callArgs: Record<string, unknown> = stripNulls(args);
           if (name === 'search_restaurants') callArgs = { ...callArgs, page_size: 3 };
           const res = await ctx.callTool(name, callArgs);
           return compactResult(name, res);
@@ -397,7 +409,7 @@ export async function runLlmTurn(ctx: TurnContext, opts: LlmTurnOptions): Promis
           }
           const fixed = repaired.toolCalls.find((c: any) => c.toolName === toolCall.toolName);
           if (!fixed) return null;
-          return { ...toolCall, input: JSON.stringify(fixed.input) };
+          return { ...toolCall, input: JSON.stringify(stripNulls(fixed.input)) };
         } catch {
           return null;
         }

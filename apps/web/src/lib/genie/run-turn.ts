@@ -519,7 +519,8 @@ export async function runTurn(input: RunTurnInput): Promise<RunTurnOutput> {
         // Cloudflare Workers AI is not in the chain: the configured token returns 401
         // (Authentication error) and cannot call tools. Add it back only after a key that works.
         if (process.env.GOOGLE_GENERATIVE_AI_API_KEY) {
-          chain.push({ provider: 'google', model: 'gemini-2.5-flash' });
+          // gemini-2.5-flash is closed to new keys (404); Google's error names this model.
+          chain.push({ provider: 'google', model: 'gemini-3.5-flash-lite' });
         }
         if (chain.length === 0) chain.push({ provider: 'mock' });
       }
