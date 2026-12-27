@@ -229,11 +229,14 @@ export function ChatClient() {
   };
 
   const deleteConversation = async (id: string) => {
-    try {
-      await fetch(`/api/conversations/${encodeURIComponent(id)}`, { method: 'DELETE' });
-    } catch { /* ignore */ }
     setConversations((prev) => prev.filter((c) => c.id !== id));
     if (id === activeId) newChat();
+    try {
+      const res = await fetch(`/api/conversations/${encodeURIComponent(id)}`, { method: 'DELETE' });
+      if (!res.ok) await refreshConversations();
+    } catch {
+      await refreshConversations();
+    }
   };
 
   const toggleHistory = () => {
