@@ -571,6 +571,35 @@ export async function runTurn(input: RunTurnInput): Promise<RunTurnOutput> {
       }
     }
 
+    // 2b) A tool already changed the cart but the model failed to write the reply.
+    // Finish deterministically instead of showing an error after a real cart change.
+    if (!succeeded && !text && hasStateChangingTrace(ctx.traces) && !ctx.placeAttempted) {
+      const cart = state.cart_summary;
+      if (cart && cart.items.length) {
+        const lines = cart.items.map((i) => `${i.quantity} × ${i.name}`).join(', ');
+        ctx.say(`Added ${lines} from ${cart.restaurant_name ?? 'the restaurant'}. `);
+        if (!ctx.previewCreatedThisTurn) {
+          const pv = await ctx.callTool('preview_order', {});
+          if (pv.ok && pv.data) {
+            const items = (pv.data.items ?? []).map((i: any) => `${i.quantity} × ${i.name} (₹${i.line_total_paise / 100})`).join(', ');
+            ctx.say(
+              `Here is your order preview from ${pv.data.restaurant?.name}: ${items}. Total: ₹${pv.data.total}. Delivery ETA: ${pv.data.eta_minutes} minutes. ${pv.data.requires_high_value_ack ? 'This total is above ₹2,000. Shall I place this order?' : 'Shall I place this order?'}`,
+            );
+          } else {
+            ctx.say(`Total ₹${cart.total_paise / 100}.`);
+          }
+        } else {
+          const p = state.pending_preview;
+          ctx.say(
+            p
+              ? `Order preview total ₹${p.total_paise / 100}; ETA ${p.eta_minutes} minutes. Shall I place this order?`
+              : `Total ₹${cart.total_paise / 100}.`,
+          );
+        }
+        succeeded = text.length > 0;
+      }
+    }
+
     // 3) Graceful fallback when every external provider failed and nothing changed state yet.
     if (!succeeded && !text && !hasStateChangingTrace(ctx.traces) && !ctx.placeAttempted) {
       ctx.emit({ type: 'mode', provider: 'mock', model: null, demo: true, fallback: true });
