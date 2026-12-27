@@ -508,8 +508,8 @@ export function ChatClient() {
                       onClick={() =>
                         void send(
                           p.requires_high_value_ack
-                            ? `Yes, I confirm the order above ₹2,000. Place it. (confirmation ${p.confirmation_id.slice(0, 8)})`
-                            : `Yes, place the order. (confirmation ${p.confirmation_id.slice(0, 8)})`,
+                            ? 'Yes, I confirm the order above ₹2,000. Place it.'
+                            : 'Yes, place the order.',
                         )
                       }
                     >

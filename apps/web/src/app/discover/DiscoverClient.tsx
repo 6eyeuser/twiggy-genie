@@ -168,7 +168,10 @@ export function DiscoverClient({ initial }: { initial: Partial<Filters> }) {
     const p = new URLSearchParams(qs(filters, 1));
     p.delete('page');
     p.delete('page_size');
-    router.replace(`/discover${p.toString() ? `?${p.toString()}` : ''}`, { scroll: false });
+    const target = `/discover${p.toString() ? `?${p.toString()}` : ''}`;
+    const current = `${window.location.pathname}${window.location.search}`;
+    // only write the URL when it differs, so a link click made right after load is never cancelled
+    if (current !== target) router.replace(target, { scroll: false });
     void load(filters, 1, false);
   }, [filters, ready, load, router]);
 

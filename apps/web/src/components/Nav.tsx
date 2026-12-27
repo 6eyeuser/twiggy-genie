@@ -39,7 +39,7 @@ export function Nav({ user, cartCount }: { user: NavUser | null; cartCount: numb
             </Link>
           </nav>
           <div className="nav-user">
-            <button type="button" className="nav-avatar" onClick={() => setMenuOpen((v) => !v)} aria-expanded={menuOpen} aria-haspopup="menu">
+            <button type="button" className="nav-avatar" onClick={() => setMenuOpen((v) => !v)} aria-expanded={menuOpen} aria-haspopup="menu" aria-label="Account menu">
               {user.name.slice(0, 1).toUpperCase()}
             </button>
             {menuOpen && (
