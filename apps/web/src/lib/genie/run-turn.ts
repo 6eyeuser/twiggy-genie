@@ -1,6 +1,6 @@
 import type { AgentEvent, CartSummary, GenieState, PreviewRecord, ResultCard, ToolTrace } from './types';
 import { normaliseState } from './types';
-import { authorizePlace, constraintArgs, isClearNo, isClearYes, isFollowUpMessage, parseRequestConstraints, tightenStateConstraints, type ParsedConstraints } from './gate';
+import { authorizePlace, constraintArgs, isClearNo, isClearYes, isFollowUpMessage, normaliseUserText, parseRequestConstraints, tightenStateConstraints, type ParsedConstraints } from './gate';
 import { openMcpSession, type McpSession, type ToolCallResult } from './mcp-session';
 import { runMockPlanner } from './mock-planner';
 import { runLlmTurn } from './llm';
@@ -50,6 +50,31 @@ export interface TurnContext {
 
 const CONSTRAINT_TOOLS = new Set(['search_restaurants', 'get_menu', 'add_to_cart', 'view_cart', 'preview_order']);
 const RETRYABLE_TOOLS = new Set(['search_restaurants', 'get_menu', 'view_cart', 'track_order', 'preview_order']);
+const STATE_CHANGING_TOOLS = new Set(['add_to_cart', 'preview_order', 'place_order', 'cancel_order']);
+
+/** True when a tool in this turn changed the cart or an order. Never replay the LLM after this. */
+function hasStateChangingTrace(traces: ToolTrace[]): boolean {
+  return traces.some((tr) => tr.ok && STATE_CHANGING_TOOLS.has(tr.name));
+}
+
+/**
+ * Deterministic intents that never need an LLM: last-order lookup, order tracking,
+ * and a clear yes/no for a preview that is already on screen. They run before any
+ * external provider, so they also keep working when every provider is down.
+ */
+function isDeterministicFastPath(message: string, state: GenieState): boolean {
+  const t = normaliseUserText(message);
+  if (/\b(cancel|stop)\b/.test(t) && /\border\b|^cancel$|^stop$|cancel it|that order/.test(t)) return true;
+  if (/\b(track|where is|where's|status of|order status)\b/.test(t)) return true;
+  if (
+    /\b(show|dikha|dikhao|batao|bata)\b.*\border\b|\border\b.*\b(show|dikha|dikhao|batao)\b|\b(last|latest|mera|meri)\b.*\border\b|\border\b.*\b(last|latest|mera)\b/.test(t) ||
+    /\bmera last order\b|\bshow my last order\b|\bshow last order\b/.test(t)
+  ) {
+    return true;
+  }
+  if (state.pending_preview && (isClearYes(message) || isClearNo(message))) return true;
+  return false;
+}
 
 function stricterDiet(a: string | undefined, b: string): string {
   const rank: Record<string, number> = { nonveg: 1, eggetarian: 2, veg: 3, jain: 4 };
@@ -334,6 +359,8 @@ export interface RunTurnInput {
   provider: string;
   model?: string;
   emit: (ev: AgentEvent) => void;
+  /** Internal test seam: replace the external LLM call. The web route never sets this. */
+  runLlm?: typeof runLlmTurn;
 }
 
 export interface RunTurnOutput {
@@ -460,52 +487,81 @@ export async function runTurn(input: RunTurnInput): Promise<RunTurnOutput> {
 
   try {
     const requested = (input.provider || 'mock').toLowerCase();
-    // Build the provider chain (Part 2): Groq primary, second Groq model, Cloudflare, Gemini (if key).
-    const chain: Array<{ provider: string; model?: string }> = [];
-    if (requested === 'mock') {
-      chain.push({ provider: 'mock' });
-    } else {
-      if (process.env.GROQ_API_KEY) {
-        chain.push({ provider: 'groq', model: input.model || process.env.LLM_MODEL || 'openai/gpt-oss-120b' });
-        chain.push({ provider: 'groq', model: 'llama-3.3-70b-versatile' });
-      }
-      if (process.env.CF_ACCOUNT_ID && process.env.CF_API_TOKEN) {
-        chain.push({ provider: 'cloudflare', model: '@cf/meta/llama-3.1-70b-instruct' });
-      }
-      if (process.env.GOOGLE_GENERATIVE_AI_API_KEY) {
-        chain.push({ provider: 'google', model: 'gemini-2.5-flash' });
-      }
-      if (chain.length === 0) chain.push({ provider: 'mock' });
-    }
-
     let lastError: string | null = null;
     let succeeded = false;
-    for (const step of chain) {
-      const provider = step.provider;
-      const demo = provider === 'mock';
-      ctx.emit({ type: 'mode', provider: demo ? 'mock' : provider, model: step.model ?? null, demo });
-      const tracesBefore = ctx.traces.length;
-      if (provider === 'mock') {
-        await runMockPlanner(ctx);
-        succeeded = true;
-        break;
-      }
-      const result = await runLlmTurn(ctx, {
-        provider,
-        model: step.model,
-        history: input.history,
-        message,
-        tracesRef: traces,
-      });
-      if (result.ok) { succeeded = true; break; }
-      lastError = result.rateLimited ? 'rate limited' : 'provider error';
-      // Never replay after a tool changed cart/order or place was attempted.
-      const changedState = ctx.traces.length > tracesBefore && ctx.traces.slice(tracesBefore).some((tr) => tr.ok && (tr.name === 'add_to_cart' || tr.name === 'preview_order' || tr.name === 'place_order' || tr.name === 'cancel_order'));
-      if (changedState || ctx.placeAttempted || !result.retryable) break;
+
+    // 1) Deterministic fast path BEFORE any external LLM. These intents never need a model.
+    if (requested !== 'mock' && isDeterministicFastPath(message, state)) {
+      await runMockPlanner(ctx);
+      succeeded = text.length > 0;
     }
-    if (!succeeded && lastError) {
+
+    // 2) Provider chain: Groq primary, second Groq model, Cloudflare, Gemini (if key).
+    const callLlm = input.runLlm ?? runLlmTurn;
+    if (!succeeded) {
+      const chain: Array<{ provider: string; model?: string }> = [];
+      if (requested === 'mock') {
+        chain.push({ provider: 'mock' });
+      } else {
+        if (process.env.GROQ_API_KEY) {
+          chain.push({ provider: 'groq', model: input.model || process.env.LLM_MODEL || 'openai/gpt-oss-120b' });
+          chain.push({ provider: 'groq', model: 'llama-3.3-70b-versatile' });
+        }
+        if (process.env.CF_ACCOUNT_ID && process.env.CF_API_TOKEN) {
+          chain.push({ provider: 'cloudflare', model: '@cf/meta/llama-3.1-70b-instruct' });
+        }
+        if (process.env.GOOGLE_GENERATIVE_AI_API_KEY) {
+          chain.push({ provider: 'google', model: 'gemini-2.5-flash' });
+        }
+        if (chain.length === 0) chain.push({ provider: 'mock' });
+      }
+
+      for (const step of chain) {
+        const provider = step.provider;
+        const demo = provider === 'mock';
+        ctx.emit({ type: 'mode', provider: demo ? 'mock' : provider, model: step.model ?? null, demo });
+        const tracesBefore = ctx.traces.length;
+        const textBefore = text.length;
+        if (provider === 'mock') {
+          await runMockPlanner(ctx);
+          succeeded = text.length > 0;
+          break;
+        }
+        const result = await callLlm(ctx, {
+          provider,
+          model: step.model,
+          history: input.history,
+          message,
+          tracesRef: traces,
+        });
+        if (result.ok) {
+          succeeded = true;
+          break;
+        }
+        lastError = result.errorMessage ?? (result.rateLimited ? 'rate limited' : 'provider error');
+        // A provider that already streamed text must not be replayed on another provider.
+        if (text.length > textBefore) break;
+        // Never replay after a tool changed cart/order or place was attempted.
+        if (hasStateChangingTrace(ctx.traces.slice(tracesBefore)) || ctx.placeAttempted || !result.retryable) break;
+      }
+    }
+
+    // 3) Graceful fallback when every external provider failed and nothing changed state yet.
+    if (!succeeded && !text && !hasStateChangingTrace(ctx.traces) && !ctx.placeAttempted) {
+      ctx.emit({ type: 'mode', provider: 'mock', model: null, demo: true, fallback: true });
+      try {
+        await runMockPlanner(ctx);
+      } catch (e) {
+        if (process.env.DEBUG_LLM === '1') console.error('[run-turn] fallback planner failed', e);
+      }
+      succeeded = text.length > 0;
+    }
+
+    // 4) At most ONE user-facing failure message, and only if the whole chain and fallback failed.
+    if (!succeeded && !text) {
       ctx.say('I could not reach the assistant right now. Please retry in a moment, or use dish search and the buttons below.');
     }
+    void lastError;
   } catch (e) {
     const msg = e instanceof Error ? e.message : String(e);
     emit({ type: 'error', message: msg });

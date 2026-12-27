@@ -111,7 +111,7 @@ export function ChatClient() {
   const [input, setInput] = useState('');
   const [sending, setSending] = useState(false);
   const [traces, setTraces] = useState<Trace[]>([]);
-  const [mode, setMode] = useState<{ provider: string; model?: string | null; demo: boolean } | null>(null);
+  const [mode, setMode] = useState<{ provider: string; model?: string | null; demo: boolean; fallback?: boolean } | null>(null);
   const [cart, setCart] = useState<CartView | null>(null);
   const [added, setAdded] = useState<Set<string>>(new Set());
   const [pendingReplace, setPendingReplace] = useState<CardDish | null>(null);
@@ -246,12 +246,19 @@ export function ChatClient() {
       const handle = (ev: any) => {
         switch (ev.type) {
           case 'mode':
-            setMode({ provider: ev.provider, model: ev.model, demo: Boolean(ev.demo) });
-            if (ev.demo && !demoNoticeShown.current) {
+            setMode({ provider: ev.provider, model: ev.model, demo: Boolean(ev.demo), fallback: Boolean(ev.fallback) });
+            if (ev.demo && !ev.fallback && !demoNoticeShown.current) {
               demoNoticeShown.current = true;
               setItems((prev) => [
                 ...prev.slice(0, -1),
                 { kind: 'notice', id: uid(), tone: 'warn', text: 'Demo mode: no LLM key is set, so Genie is using scripted replies. Add GROQ_API_KEY to .env for real answers.' },
+                prev[prev.length - 1]!,
+              ]);
+            } else if (ev.fallback && !demoNoticeShown.current) {
+              demoNoticeShown.current = true;
+              setItems((prev) => [
+                ...prev.slice(0, -1),
+                { kind: 'notice', id: uid(), tone: 'default', text: 'The assistant is busy, so I used the built-in food search for this reply.' },
                 prev[prev.length - 1]!,
               ]);
             }
@@ -342,11 +349,13 @@ export function ChatClient() {
             <div>
               <h1 style={{ fontSize: 'var(--ts-4)', margin: 0 }}>Genie</h1>
               <div className="small muted">
-                {mode?.demo
-                  ? 'Demo mode — scripted replies'
-                  : mode
-                    ? `${mode.provider}${mode.model ? ` · ${mode.model}` : ''}`
-                    : 'Ask for food. I check your diet and allergies.'}
+                {mode?.fallback
+                  ? 'Built-in fallback — assistant busy'
+                  : mode?.demo
+                    ? 'Demo mode — scripted replies'
+                    : mode
+                      ? `${mode.provider}${mode.model ? ` · ${mode.model}` : ''}`
+                      : 'Ask for food. I check your diet and allergies.'}
               </div>
             </div>
           </div>
@@ -354,7 +363,7 @@ export function ChatClient() {
             <Link href="/cart" className="btn btn-sm btn-secondary">🛒 {cartCount}</Link>
           </div>
         </div>
-        {mode?.demo && (
+        {mode?.demo && !mode.fallback && (
           <div className="notice notice-warn" role="status" style={{ margin: '0 var(--s-4)' }}>
             Demo mode: no LLM key is set. Replies are scripted. Add <code>GROQ_API_KEY</code> to the environment for real answers.
           </div>

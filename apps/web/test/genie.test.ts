@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { eq } from 'drizzle-orm';
 import { schema } from '@twiggy/db';
 import { api, createTestApp, evalToken, hasData, type TestApp } from '../../server/test/helpers';
@@ -282,5 +282,145 @@ describe.skipIf(!hasData)('Phase 6: Genie transcripts (mock planner, same code g
       expect(it.veg_type).toBe('veg');
       expect(it.allergens).not.toContain('dairy');
     }
+  });
+});
+
+async function firstDishId(app: TestApp, token: string, city: string): Promise<string | undefined> {
+  const res = await api(app.baseUrl, 'GET', `/api/restaurants?city=${encodeURIComponent(city)}&page_size=1`, { token });
+  return res.json?.restaurants?.[0]?.matching_dishes?.[0]?.id;
+}
+
+function setLlmEnv(): void {
+  process.env.GROQ_API_KEY = 'test-key';
+  process.env.AGENT_MAX_RETRIES = '0';
+  process.env.LLM_MODEL = 'test-model';
+  delete process.env.CF_ACCOUNT_ID;
+  delete process.env.CF_API_TOKEN;
+  delete process.env.GOOGLE_GENERATIVE_AI_API_KEY;
+}
+
+function clearLlmEnv(): void {
+  for (const k of ['GROQ_API_KEY', 'CF_ACCOUNT_ID', 'CF_API_TOKEN', 'GOOGLE_GENERATIVE_AI_API_KEY', 'AGENT_MAX_RETRIES', 'LLM_MODEL']) {
+    delete process.env[k];
+  }
+}
+
+describe.skipIf(!hasData)('Genie resilience: failover, fast path, no replay', () => {
+  let app: TestApp;
+  beforeAll(async () => {
+    app = await createTestApp();
+  });
+  afterAll(async () => {
+    await app.close();
+  });
+  afterEach(() => {
+    vi.restoreAllMocks();
+    clearLlmEnv();
+  });
+
+  it('provider 1 returns 429, provider 2 returns 500: one clean fallback, no duplicate error text', async () => {
+    const chat = await makeChat(app, { diet: 'veg', city: 'Mumbai' });
+    setLlmEnv();
+    const original = globalThis.fetch;
+    let groqCalls = 0;
+    vi.spyOn(globalThis, 'fetch').mockImplementation(((input: any, init?: any) => {
+      const url = typeof input === 'string' ? input : input?.url ?? '';
+      if (url.includes('api.groq.com')) {
+        groqCalls += 1;
+        const status = groqCalls === 1 ? 429 : 500;
+        return Promise.resolve(
+          new Response(JSON.stringify({ error: { message: status === 429 ? 'rate limit' : 'server error' } }), {
+            status,
+            headers: { 'content-type': 'application/json', 'retry-after': '0' },
+          }),
+        );
+      }
+      return original(input, init);
+    }) as typeof fetch);
+
+    const events: any[] = [];
+    const out = await runTurn({
+      token: chat.token,
+      mcpUrl: `${app.baseUrl}/mcp`,
+      profile: chat.profile,
+      history: [],
+      state: {},
+      message: 'Something spicy under 300',
+      provider: 'groq',
+      emit: (e) => events.push(e),
+    });
+
+    expect(groqCalls).toBeGreaterThanOrEqual(2);
+    const text = events.filter((e) => e.type === 'text').map((e) => e.delta).join('');
+    expect(text).not.toContain('busy right now');
+    expect(text).not.toContain('not available right now');
+    expect(text).not.toContain('could not reach the assistant');
+    expect(text.length).toBeGreaterThan(0);
+    expect(events.some((e) => e.type === 'mode' && e.fallback === true)).toBe(true);
+    // the deterministic fallback still made a real cart + preview
+    expect(out.state.pending_preview).toBeTruthy();
+  });
+
+  it('"Show my last order" resolves deterministically without calling the LLM', async () => {
+    const chat = await makeChat(app, { diet: 'veg', city: 'Mumbai' });
+    await chat.say('order a paneer biryani');
+    const placed = await chat.say('yes');
+    expect(placed.assistantText).toContain('Order placed');
+
+    setLlmEnv();
+    const original = globalThis.fetch;
+    let groqCalls = 0;
+    vi.spyOn(globalThis, 'fetch').mockImplementation(((input: any, init?: any) => {
+      const url = typeof input === 'string' ? input : input?.url ?? '';
+      if (url.includes('api.groq.com')) groqCalls += 1;
+      return original(input, init);
+    }) as typeof fetch);
+
+    const events: any[] = [];
+    const out = await runTurn({
+      token: chat.token,
+      mcpUrl: `${app.baseUrl}/mcp`,
+      profile: chat.profile,
+      history: chat.history,
+      state: chat.getState(),
+      message: 'Show my last order',
+      provider: 'groq',
+      emit: (e) => events.push(e),
+    });
+
+    expect(groqCalls).toBe(0);
+    expect(out.assistantText.toLowerCase()).toContain('last order');
+    expect(events.some((e) => e.type === 'mode' && !e.fallback && e.demo === false)).toBe(false);
+    expect(out.traces.some((t) => t.name === 'track_order' && t.ok)).toBe(true);
+  });
+
+  it('does not replay on another provider after add_to_cart succeeds', async () => {
+    const chat = await makeChat(app, { diet: 'veg', city: 'Mumbai' });
+    setLlmEnv();
+    const dishId = await firstDishId(app, chat.token, 'Mumbai');
+    expect(dishId).toBeTruthy();
+
+    let calls = 0;
+    const fakeLlm = (async (ctx: any) => {
+      calls += 1;
+      const res = await ctx.callTool('add_to_cart', { dish_id: dishId, quantity: 1 });
+      expect(res.ok).toBe(true);
+      return { ok: false, retryable: true, rateLimited: false, serverError: true, errorMessage: 'provider down' };
+    }) as any;
+
+    const out = await runTurn({
+      token: chat.token,
+      mcpUrl: `${app.baseUrl}/mcp`,
+      profile: chat.profile,
+      history: [],
+      state: {},
+      message: 'order a paneer biryani',
+      provider: 'groq',
+      runLlm: fakeLlm,
+      emit: () => {},
+    });
+
+    expect(calls).toBe(1);
+    expect(out.state.cart_summary?.items.some((i) => i.dish_id === dishId)).toBe(true);
   });
 });

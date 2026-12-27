@@ -132,6 +132,6 @@ export type AgentEvent =
   | { type: 'cart'; cart: unknown }
   | { type: 'order'; order: unknown }
   | { type: 'state'; state: GenieState }
-  | { type: 'mode'; provider: string; model?: string | null; demo: boolean }
+  | { type: 'mode'; provider: string; model?: string | null; demo: boolean; fallback?: boolean }
   | { type: 'error'; message: string }
   | { type: 'done'; message: string; state: GenieState };

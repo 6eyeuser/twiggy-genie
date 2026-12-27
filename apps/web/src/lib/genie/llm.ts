@@ -7,9 +7,6 @@ import { z } from 'zod';
 import type { TurnContext } from './run-turn';
 import type { ToolCallResult } from './mcp-session';
 
-export const BUSY_TEXT = 'I am busy right now because the AI service is rate-limited. Please try again in a moment.';
-const MODEL_DOWN_TEXT = 'Sorry, the assistant model is not available right now. Please try again in a moment.';
-
 export interface LlmTurnOptions {
   provider: string;
   model?: string;
@@ -18,12 +15,16 @@ export interface LlmTurnOptions {
   tracesRef: unknown[];
 }
 
-/** Retry a provider 429 by waiting for its retry-after hint (bounded), so a short TPM window does not kill a turn. */
-function backoffFetch(maxWaits = 2): typeof fetch {
+/**
+ * 429 retry for a single provider. Capped so failover stays fast: at most 1 retry
+ * and at most 800 ms of waiting. The provider chain in run-turn.ts moves to the
+ * next model/provider instead of hanging on a rate-limited one.
+ */
+function backoffFetch(maxWaits = 1): typeof fetch {
   return (async (input: any, init?: any) => {
     let res = await fetch(input, init);
     let waits = 0;
-    while (res.status === 429 && waits < maxWaits) {
+    while (res.status === 429 && waits < Math.min(1, maxWaits)) {
       const text = await res.clone().text().catch(() => '');
       let waitMs = 0;
       const ra = res.headers.get('retry-after');
@@ -32,8 +33,8 @@ function backoffFetch(maxWaits = 2): typeof fetch {
         const m = /try again in ([\d.]+)\s*s/i.exec(text);
         if (m) waitMs = Math.ceil(Number(m[1]) * 1000);
       }
-      if (!waitMs) waitMs = 5000 * (waits + 1);
-      waitMs = Math.min(15000, waitMs + 400);
+      if (!waitMs) waitMs = 500;
+      waitMs = Math.min(800, waitMs);
       waits += 1;
       await new Promise((r) => setTimeout(r, waitMs));
       res = await fetch(input, init);
@@ -276,7 +277,14 @@ function buildTools(ctx: TurnContext): Record<string, any> {
  * - Provider errors (429) are retried by the SDK with bounded retries and respect retry-after.
  * - A malformed tool call is repaired once with the validation error.
  */
-export interface LlmTurnResult { ok: boolean; retryable: boolean; rateLimited: boolean; serverError: boolean; }
+export interface LlmTurnResult {
+  ok: boolean;
+  retryable: boolean;
+  rateLimited: boolean;
+  serverError: boolean;
+  /** short internal reason; run-turn.ts decides what (if anything) to show the user */
+  errorMessage?: string;
+}
 export async function runLlmTurn(ctx: TurnContext, opts: LlmTurnOptions): Promise<LlmTurnResult> {
   const model = resolveModel(opts.provider, opts.model);
   const tools = buildTools(ctx);
@@ -393,35 +401,24 @@ export async function runLlmTurn(ctx: TurnContext, opts: LlmTurnOptions): Promis
       }));
     }
     const failed = finish == null || finish.unified == null || finish.unified === 'error' || finish.unified === 'interrupted' || (streamError != null && !emittedText);
-    if (failed) {
-      if (isRateLimitError(streamError)) {
-        ctx.emit({ type: 'error', message: `Rate limited by the LLM provider: ${streamError instanceof Error ? streamError.message : '429'}` });
-        if (!emittedText) ctx.say(BUSY_TEXT);
-      } else if (!emittedText) {
-        ctx.emit({ type: 'error', message: streamError instanceof Error ? streamError.message : 'The model failed.' });
-        ctx.say(MODEL_DOWN_TEXT);
-      }
-    }
     const rateLimited = isRateLimitError(streamError);
     const serverError = !rateLimited && (streamError != null);
     const ok = emittedText && !failed;
     // retryable only if no tool changed cart/order state
     const changedState = ctx.traces.some((tr) => tr.ok && (tr.name === 'add_to_cart' || tr.name === 'preview_order' || tr.name === 'place_order' || tr.name === 'cancel_order'));
     const retryable = !ok && !changedState && !ctx.placeAttempted && (rateLimited || serverError);
-    return { ok, retryable, rateLimited, serverError };
+    // Never emit user-facing text here. run-turn.ts makes one message after the whole chain fails.
+    const errorMessage = failed ? (streamError instanceof Error ? streamError.message : `LLM turn failed (${finish?.unified ?? 'no finish reason'})`) : undefined;
+    return { ok, retryable, rateLimited, serverError, errorMessage };
   } catch (e) {
     // Provider errors from streamText setup are retried by the SDK; this is the final failure.
     const msg = e instanceof Error ? e.message : String(e);
     if (process.env.DEBUG_LLM === '1') console.error('[llm] threw', msg);
-    ctx.emit({ type: 'error', message: msg });
-    if (!emittedText) {
-      if (isRateLimitError(e)) ctx.say(BUSY_TEXT);
-      else ctx.say(MODEL_DOWN_TEXT);
-    }
     const rateLimited = isRateLimitError(e);
     const serverError = !rateLimited;
     const changedState = ctx.traces.some((tr) => tr.ok && (tr.name === 'add_to_cart' || tr.name === 'preview_order' || tr.name === 'place_order' || tr.name === 'cancel_order'));
     const retryable = !changedState && !ctx.placeAttempted && (rateLimited || serverError);
-    return { ok: false, retryable, rateLimited, serverError };
+    // Never emit user-facing text here. run-turn.ts makes one message after the whole chain fails.
+    return { ok: false, retryable, rateLimited, serverError, errorMessage: msg };
   }
 }
