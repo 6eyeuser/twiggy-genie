@@ -5,6 +5,10 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { checkDish } from '@twiggy/core';
 import { Genie } from '../../../components/Genie';
+import { DishArt } from '../../../components/DishArt';
+import { PriceText } from '../../../components/PriceText';
+import { VegMark } from '../../../components/VegMark';
+import { SpiceMeter } from '../../../components/SpiceMeter';
 import { MenuBook, safeOnlyLabel, type MenuDish } from '../../../components/MenuBook';
 import { MenuScroll } from '../../../components/MenuScroll';
 import { Modal, ToastHost, useToasts } from '../../../components/Kit';
@@ -26,7 +30,7 @@ interface RestaurantInfo {
   price_band: number;
 }
 
-type View = 'book' | 'scroll';
+type View = 'grid' | 'book' | 'scroll';
 
 export function RestaurantClient({ id }: { id: string }) {
   const router = useRouter();
@@ -37,30 +41,14 @@ export function RestaurantClient({ id }: { id: string }) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [safeOnly, setSafeOnly] = useState(true);
-  const [view, setView] = useState<View>('book');
+  const [view, setView] = useState<View>('grid');
   const [addedIds, setAddedIds] = useState<Set<string>>(new Set());
   const [cart, setCart] = useState<CartView | null>(null);
   const [pendingReplace, setPendingReplace] = useState<{ dish: MenuDish } | null>(null);
-  const [viewReady, setViewReady] = useState(false);
   const { toasts, push } = useToasts();
   const storageKey = `tg_book_${id}`;
-
-  // view preference persists
-  useEffect(() => {
-    try {
-      const v = localStorage.getItem('tg_menu_view');
-      if (v === 'book' || v === 'scroll') setView(v);
-    } catch { /* ignore */ }
-    setViewReady(true);
-  }, []);
-
-  useEffect(() => {
-    if (viewReady) {
-      try {
-        localStorage.setItem('tg_menu_view', view);
-      } catch { /* ignore */ }
-    }
-  }, [view, viewReady]);
+  // Always open in the grid; ignore any remembered view (Part 4).
+  const [viewReady] = useState(true);
 
   useEffect(() => {
     let alive = true;
@@ -241,9 +229,16 @@ export function RestaurantClient({ id }: { id: string }) {
               {safeOnly && hiddenSafe > 0 ? safeOnlyLabel(hiddenSafe) : safeOnly ? 'No dishes hidden' : `${hiddenCount} unsafe dish${hiddenCount === 1 ? '' : 'es'} visible and locked`}
             </span>
           </div>
-          <div className="view-switch" role="group" aria-label="Menu view">
-            <button type="button" aria-pressed={view === 'book'} onClick={() => setView('book')}>📖 Book</button>
-            <button type="button" aria-pressed={view === 'scroll'} onClick={() => setView('scroll')}>📜 Scroll</button>
+          <div className="row" style={{ gap: 8 }}>
+            {view !== 'book' && (
+              <button type="button" className="btn btn-sm btn-secondary" onClick={() => setView('book')}>Try book view</button>
+            )}
+            {view !== 'scroll' && (
+              <button type="button" className="btn btn-sm btn-secondary" onClick={() => setView('scroll')}>Try scroll view</button>
+            )}
+            {view !== 'grid' && (
+              <button type="button" className="btn btn-sm btn-primary" onClick={() => setView('grid')}>Back to grid</button>
+            )}
           </div>
         </div>
       </div>
@@ -262,6 +257,43 @@ export function RestaurantClient({ id }: { id: string }) {
               )
             }
           />
+        </div>
+      ) : view === 'grid' ? (
+        <div className="container page">
+          <div className="grid-3">
+            {visibleDishes.map((d) => {
+              const locked = Boolean(d.lockedReason);
+              return (
+                <article key={d.id} className={`dish-card ${locked ? 'locked' : ''}`}>
+                  <Link href={`/restaurants/${id}/dishes/${d.id}`} className="dish-card-art" aria-label={locked ? `${d.name} locked` : `View ${d.name}`}> 
+                    <DishArt name={d.name} />
+                  </Link>
+                  <div className="dish-card-body">
+                    <div className="dish-card-name">{d.name}</div>
+                    <div className="dish-card-meta">
+                      <VegMark type={d.veg_type} size={16} />
+                      <SpiceMeter level={d.spice_level} showLabel />
+                      <span>★ {d.rating.toFixed(1)}</span>
+                      <span>⏱ {d.prep_minutes} min</span>
+                    </div>
+                    <div className="small muted">Allergens: {d.allergens.length ? d.allergens.join(', ').replace(/_/g, ' ') : 'none'}</div>
+                    {locked ? (
+                      <div className="dish-lock-reason">🔒 {d.lockedReason}</div>
+                    ) : null}
+                  </div>
+                  <div className="dish-card-actions">
+                    <PriceText paise={d.price_paise} />
+                    {!locked && (
+                      <button type="button" className={`btn btn-sm ${addedIds.has(d.id) ? 'btn-secondary' : 'btn-primary'}`} onClick={() => void add(d)}>
+                        {addedIds.has(d.id) ? 'Added ✓' : 'Add'}
+                      </button>
+                    )}
+                    <Link href={`/restaurants/${id}/dishes/${d.id}`} className="btn btn-ghost btn-sm">View</Link>
+                  </div>
+                </article>
+              );
+            })}
+          </div>
         </div>
       ) : view === 'book' ? (
         <div className="container">

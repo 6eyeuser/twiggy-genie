@@ -27,6 +27,10 @@ test('menu book, scroll view and dish story work at desktop width', async ({ pag
   await expect(page.locator('.rest-toolbar')).toContainText('visible and locked');
   await safeToggle.click();
 
+  // open book view (grid is the default)
+  await page.getByRole('button', { name: /book view/i }).click();
+  await expect(page.locator('.book-cover')).toBeVisible();
+
   // BOOK: cover -> open -> contents -> category spread -> dish page
   await page.locator('.book-cover').click();
   await expect(page.locator('.book-stage')).toBeVisible();
@@ -65,7 +69,30 @@ test('reduced motion shows a plain scroll menu list', async ({ page }) => {
   await page.waitForLoadState('networkidle');
   await firstCard.click();
   await page.waitForURL(/\/restaurants\//);
-  await page.getByRole('button', { name: /Scroll/ }).click();
+  await page.getByRole('button', { name: /scroll view/i }).click();
   await expect(page.getByText('Reduced motion: plain list')).toBeVisible();
   await expect(page.locator('.scroll-plain .scroll-dish').first()).toBeVisible();
+});
+
+test('scroll view keeps the stage pinned while the track moves horizontally', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await freshUser(page);
+  await page.goto('/discover');
+  const firstCard = page.locator('.restaurant-card').first();
+  await expect(firstCard).toBeVisible();
+  await page.waitForLoadState('networkidle');
+  await firstCard.click();
+  await page.waitForURL(/\/restaurants\//);
+  await page.getByRole('button', { name: /scroll view/i }).click();
+  await expect(page.locator('.scroll-stage')).toBeVisible();
+  const stage = page.locator('.scroll-stage');
+  const topBefore = await stage.evaluate((el) => el.getBoundingClientRect().top);
+  // scroll down a bit
+  await page.mouse.wheel(0, 800);
+  await page.waitForTimeout(300);
+  const topAfter = await stage.evaluate((el) => el.getBoundingClientRect().top);
+  expect(Math.abs(topAfter - topBefore)).toBeLessThan(5);
+  const track = page.locator('.scroll-track');
+  const transformAfter = await track.evaluate((el) => getComputedStyle(el).transform);
+  expect(transformAfter).not.toBe('none');
 });
