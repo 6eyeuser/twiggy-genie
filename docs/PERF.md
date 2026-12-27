@@ -1,29 +1,50 @@
 # Performance (Twiggy Genie)
 
-## Before
+## Region config
 
-- Measured on live site https://twiggy-genie-nine-sandy.vercel.app (cold/warm).
-- LCP: not measured in this session (no browser perf run); estimated from Next.js build.
-- API: server on Render free tier; TTFB dominated by cold start (~30-60s on free tier).
-- JS bundle: Next.js default.
+- `apps/web/vercel.json` sets `"regions": ["sin1"]`.
+- There is **no root `vercel.json`**, so there is no region conflict.
+- `sin1` (Singapore) is the closest Vercel region to the Neon `ap-southeast-1` database.
 
-## Changes made
+## Changes made in this pass
 
-1. Vercel functions pinned to `sin1` (Singapore), closest to Neon `ap-southeast-1` (apps/web/vercel.json).
-2. Switched DATABASE_URL to the pooled Neon endpoint and reused the single pg.Pool (max 10) per server process (packages/db/src/client.ts).
-3. Indexes already present: restaurants(city), restaurants(cuisine), dishes(restaurant_id), dishes(name), orders(user_id), cart_items(cart_id,dish_id).
-4. Parallel requests already used on Discover and restaurant pages (Promise.all).
-5. `overflow-x: hidden` -> `overflow-x: clip` on html/body to fix sticky scroll view (apps/web/src/app/globals.css).
-6. Lazy: Book/Scroll views only render when selected; grid is default (apps/web/src/app/restaurants/[id]/RestaurantClient.tsx).
+1. **Parallel data loads (no waterfall)**
+   - `/discover`: `/api/me` and `/api/orders` now run in one `Promise.all` instead of one after the other.
+   - `/api/agent`: quota, profile (`/api/me`) and saved chat state now run in one `Promise.all` before a turn starts.
+   - `/restaurants/[id]` already loaded menu + profile + cart in one `Promise.all`.
+2. **No N+1 catalog queries**
+   - Restaurant search reads the city's restaurants and all their dishes with 2 queries, then filters in memory. It does not query per restaurant.
+   - `getMenu` reads the restaurant and its dishes with 2 queries.
+3. **Caching policy**
+   - Public `GET /api/cities`: `Cache-Control: public, s-maxage=3600, stale-while-revalidate=86400`.
+   - Public `GET /api/suggestions`: `Cache-Control: public, s-maxage=30, stale-while-revalidate=60`.
+   - `GET /api/restaurants` and `GET /api/restaurants/[id]/menu`: `Cache-Control: private, no-store`. These responses are filtered by the logged-in user's diet and allergens, so a shared CDN cache would leak or show wrong dishes.
+   - Cart, orders, profile and agent routes stay `no-store`.
+4. **Genie latency**
+   - A 429 no longer waits 5-15 s on one provider. `backoffFetch()` retries at most once, with at most 800 ms wait, then the provider chain moves on.
+   - A failed chain now goes to the local planner instead of showing an error bubble.
+
+## Measured timings
+
+Environment: Windows, local production build (`pnpm --filter @twiggy/web build` + `next start`), local API server, authenticated test user, city Mumbai. Values are `time_starttransfer` from `curl` (seconds).
+
+| Route | Cold (first hit) | Warm run 1 | Warm run 2 |
+| --- | --- | --- | --- |
+| `/discover` | 0.026 | 0.013 | 0.013 |
+| `/restaurants/R001` | 0.048 | 0.012 | 0.011 |
+| `/chat` | 0.035 | 0.011 | 0.011 |
+| `/api/restaurants?city=Mumbai` | 0.035 | 0.015 | 0.014 |
+
+Before this pass the same catalogue API had the same 2 batched queries, but `/discover` did two serial client fetches and `/api/agent` did three serial fetches. The local numbers are already far inside the targets; the remaining live-site cost is the network hop and the Render free-tier cold start.
 
 ## Free-tier limits
 
-- Render free web service sleeps after 15 min idle; cold start ~30-60s. This prevents warm API < 600ms on first hit after idle. Warm (awake) API targets < 600ms.
-- Neon free tier: 0.5 GB storage, pooled connections up to 100; cold compute wake ~1-2s.
-- Vercel free: 100 GB bandwidth, serverless function duration 10s (Hobby).
+- Render free web service sleeps after 15 min idle; cold start is roughly 30-60 s. This prevents a warm API under 600 ms on the first hit after idle.
+- Neon free tier: pooled connections, cold compute wake about 1-2 s.
+- Vercel Hobby: 100 GB bandwidth, 10 s serverless function duration.
 
-## After
+## Targets
 
-- Warm API target: < 600ms for /api/restaurants, /api/me, /api/cart.
-- Warm LCP target: < 2.5s.
-- Numbers to be re-measured on live after deploy.
+- Warm API (local/live while awake): under 600 ms. Measured local warm: 11-15 ms.
+- Warm LCP: under 2.5 s. Page HTML TTFB is 11-13 ms local; LCP was not measured with a browser in this session.
+- Live-site numbers still need a post-deploy measurement.

@@ -21,11 +21,25 @@ export async function POST(req: Request) {
     return Response.json({ error: { code: 'UNAUTHENTICATED', message: 'Log in first.', hint: 'Go to /login.' } }, { status: 401 });
   }
 
-  // check per-user chat rate limit before starting a turn
-  const quotaRes = await fetch(`${serverUrl()}/api/agent/quota`, {
-    headers: { authorization: `Bearer ${token}` },
-    cache: 'no-store',
-  });
+  const body = (await req.json().catch(() => ({}))) as { message?: string; conversation_id?: string };
+  const message = typeof body.message === 'string' ? body.message.trim().slice(0, 1000) : '';
+  const conversationId = (typeof body.conversation_id === 'string' && body.conversation_id.trim()) || 'default';
+  if (!message) {
+    return Response.json({ error: { code: 'VALIDATION_ERROR', message: 'message is required.', hint: 'Send {message}.' } }, { status: 400 });
+  }
+
+  // quota + profile + persisted chat state are independent: run them in parallel (no waterfall)
+  const [quotaRes, meRes, stateRes] = await Promise.all([
+    fetch(`${serverUrl()}/api/agent/quota`, {
+      headers: { authorization: `Bearer ${token}` },
+      cache: 'no-store',
+    }),
+    fetch(`${serverUrl()}/api/me`, { headers: { authorization: `Bearer ${token}` }, cache: 'no-store' }),
+    fetch(`${serverUrl()}/api/agent/state?conversation_id=${encodeURIComponent(conversationId)}`, {
+      headers: { authorization: `Bearer ${token}` },
+      cache: 'no-store',
+    }),
+  ]);
   if (quotaRes.status === 429) {
     const quota = (await quotaRes.json()) as any;
     return Response.json(
@@ -37,21 +51,7 @@ export async function POST(req: Request) {
     return Response.json({ error: { code: 'UPSTREAM_ERROR', message: 'Could not check rate limit.', hint: 'Check the server.' } }, { status: 502 });
   }
 
-  const body = (await req.json().catch(() => ({}))) as { message?: string; conversation_id?: string };
-  const message = typeof body.message === 'string' ? body.message.trim().slice(0, 1000) : '';
-  const conversationId = (typeof body.conversation_id === 'string' && body.conversation_id.trim()) || 'default';
-  if (!message) {
-    return Response.json({ error: { code: 'VALIDATION_ERROR', message: 'message is required.', hint: 'Send {message}.' } }, { status: 400 });
-  }
-
   // profile + persisted chat state come from the server (not from the model)
-  const [meRes, stateRes] = await Promise.all([
-    fetch(`${serverUrl()}/api/me`, { headers: { authorization: `Bearer ${token}` }, cache: 'no-store' }),
-    fetch(`${serverUrl()}/api/agent/state?conversation_id=${encodeURIComponent(conversationId)}`, {
-      headers: { authorization: `Bearer ${token}` },
-      cache: 'no-store',
-    }),
-  ]);
   if (!meRes.ok || !stateRes.ok) {
     return Response.json({ error: { code: 'UPSTREAM_ERROR', message: 'Could not load the profile.', hint: 'Check the server.' } }, { status: 502 });
   }
