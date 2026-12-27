@@ -11,6 +11,7 @@ import { Skeleton } from '../../components/Skeleton';
 import { VegMark } from '../../components/VegMark';
 import { rupees } from '../../lib/types';
 import { addToCartApi, fetchCart, type CartView } from '../../lib/cart-client';
+import { createGroupOrder } from '../../lib/group-client';
 
 interface Preview {
   restaurant: { id: string; name: string; city: string };
@@ -37,6 +38,8 @@ export function CartClient() {
   const [placing, setPlacing] = useState(false);
   const [ackOpen, setAckOpen] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
+  const [startingGroup, setStartingGroup] = useState(false);
+  const [groupLink, setGroupLink] = useState<string | null>(null);
   const { toasts, push } = useToasts();
 
   const load = useCallback(async () => {
@@ -69,6 +72,19 @@ export function CartClient() {
     } else {
       push(res.error?.message || 'Could not update the cart.', 'danger');
     }
+  };
+
+  const startGroupOrder = async () => {
+    if (!cart?.restaurant_id) return;
+    setStartingGroup(true);
+    const result = await createGroupOrder(cart.restaurant_id);
+    setStartingGroup(false);
+    if (!result.ok) {
+      push(result.error || 'Could not start a group order.', 'danger');
+      return;
+    }
+    setGroupLink(result.link ?? `/group/${result.code}`);
+    push(`Group order ${result.code} started — link copied`);
   };
 
   const clearCart = async () => {
@@ -151,12 +167,24 @@ export function CartClient() {
         sub={lines.length ? `${cart?.restaurant_name ?? 'Restaurant'} · ${cart?.item_count ?? 0} item${(cart?.item_count ?? 0) === 1 ? '' : 's'}` : 'Add dishes from a restaurant to start an order.'}
         action={
           lines.length > 0 ? (
-            <button type="button" className="btn btn-ghost btn-sm" onClick={() => void clearCart()}>
-              Clear cart
-            </button>
+            <div className="row" style={{ gap: 8 }}>
+              {cart?.restaurant_id && (
+                <button type="button" className="btn btn-secondary btn-sm" disabled={startingGroup} onClick={() => void startGroupOrder()}>
+                  {startingGroup ? 'Starting…' : 'Start Group Order'}
+                </button>
+              )}
+              <button type="button" className="btn btn-ghost btn-sm" onClick={() => void clearCart()}>
+                Clear cart
+              </button>
+            </div>
           ) : undefined
         }
       />
+      {groupLink && (
+        <div className="notice group-link-bar" role="status">
+          <span style={{ fontWeight: 800 }}>Group order link copied:</span> <Link href={groupLink}>{groupLink}</Link>
+        </div>
+      )}
 
       {loading ? (
         <div className="two-col">

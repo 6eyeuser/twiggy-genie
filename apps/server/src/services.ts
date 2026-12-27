@@ -1,5 +1,5 @@
 import { EventEmitter } from 'node:events';
-import { randomUUID } from 'node:crypto';
+import { randomInt, randomUUID } from 'node:crypto';
 import { and, asc, desc, eq, inArray, isNull, sql } from 'drizzle-orm';
 import { schema, type Db, type DbHandle } from '@twiggy/db';
 import {
@@ -126,6 +126,18 @@ function paiseToRupees(paise: number): number {
   return paise / 100;
 }
 
+const GROUP_CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+
+function makeGroupCode(length = 6): string {
+  let code = '';
+  for (let i = 0; i < length; i++) code += GROUP_CODE_ALPHABET[randomInt(GROUP_CODE_ALPHABET.length)];
+  return code;
+}
+
+function normaliseGroupCode(code: string): string {
+  return String(code ?? '').trim().toUpperCase();
+}
+
 export class RateLimiter {
   private hits = new Map<string, number[]>();
   constructor(private limit: number, private windowMs = 60_000) {}
@@ -174,6 +186,13 @@ export interface Services {
   addToCart(userId: string, input: any): Promise<CartOut>;
   viewCart(userId: string, input?: any): Promise<CartOut>;
   clearCart(userId: string): Promise<void>;
+
+  // group orders
+  createGroupOrder(userId: string, input: any): Promise<any>;
+  getGroupOrderByCode(code: string, viewerUserId?: string): Promise<any>;
+  addGroupOrderItem(code: string, input: any): Promise<any>;
+  removeGroupOrderItem(code: string, itemId: string): Promise<any>;
+  checkoutGroupOrder(userId: string, code: string): Promise<any>;
 
   // orders
   previewOrder(userId: string, input?: any): Promise<any>;
@@ -688,6 +707,219 @@ export function createServices(handle: DbHandle, config: AppConfig): Services {
         .where(eq(schema.carts.id, cart.id));
       await voidConfirmations(tx, userId);
     });
+  }
+
+  // ---------- group orders ----------
+
+  async function getGroupRowByCode(code: string) {
+    const normalised = normaliseGroupCode(code);
+    if (!normalised) throw new DomainError('VALIDATION_ERROR', 'Group order code is required.', 'Use the 6-character code from the group link.');
+    const rows = await db.select().from(schema.groupOrders).where(eq(schema.groupOrders.code, normalised)).limit(1);
+    const row = rows[0];
+    if (!row) throw new DomainError('NOT_FOUND', 'Group order not found.', 'Check the group code or ask the host for a new link.');
+    return row;
+  }
+
+  async function groupDetail(row: typeof schema.groupOrders.$inferSelect, viewerUserId?: string) {
+    const now = clock.now();
+    const r = (await db.select().from(schema.restaurants).where(eq(schema.restaurants.id, row.restaurantId)).limit(1))[0];
+    const dishRows = r ? await db.select().from(schema.dishes).where(eq(schema.dishes.restaurantId, row.restaurantId)).orderBy(asc(schema.dishes.name)) : [];
+    const itemRows = await db
+      .select()
+      .from(schema.groupOrderItems)
+      .where(eq(schema.groupOrderItems.groupOrderId, row.id))
+      .orderBy(asc(schema.groupOrderItems.createdAt), asc(schema.groupOrderItems.id));
+
+    const items = itemRows.map((it) => ({
+      id: it.id,
+      group_order_id: it.groupOrderId,
+      participant_name: it.participantName,
+      dish_id: it.dishId,
+      dish_name: it.dishName,
+      name: it.dishName,
+      price_paise: it.pricePaise,
+      unit_price_paise: it.pricePaise,
+      quantity: it.quantity,
+      line_total_paise: it.pricePaise * it.quantity,
+      created_at: it.createdAt.toISOString(),
+    }));
+
+    const participantMap = new Map<string, { participant_name: string; items: typeof items; subtotal_paise: number; total_paise: number; item_count: number }>();
+    let subtotal = 0;
+    for (const it of items) {
+      subtotal += it.line_total_paise;
+      let p = participantMap.get(it.participant_name);
+      if (!p) {
+        p = { participant_name: it.participant_name, items: [], subtotal_paise: 0, total_paise: 0, item_count: 0 };
+        participantMap.set(it.participant_name, p);
+      }
+      p.items.push(it);
+      p.subtotal_paise += it.line_total_paise;
+      p.total_paise += it.line_total_paise;
+      p.item_count += it.quantity;
+    }
+    const participants = [...participantMap.values()];
+    const menu = dishRows.map(toDishOut);
+    return {
+      ok: true as const,
+      id: row.id,
+      code: row.code,
+      status: row.status,
+      host_user_id: row.hostUserId,
+      is_host: Boolean(viewerUserId && viewerUserId === row.hostUserId),
+      created_at: row.createdAt.toISOString(),
+      restaurant_id: row.restaurantId,
+      restaurant_name: row.restaurantName,
+      city: row.city,
+      restaurant: r ? { ...toRestaurantOut(r, isRestaurantOpenAt({ openHours: r.openHours, isOpen: r.isOpen }, now)) } : { id: row.restaurantId, name: row.restaurantName, city: row.city },
+      menu,
+      dishes: menu,
+      participants,
+      items,
+      item_count: items.reduce((sum, it) => sum + it.quantity, 0),
+      subtotal_paise: subtotal,
+      grand_total_paise: subtotal,
+      total_paise: subtotal,
+      total: paiseToRupees(subtotal),
+    };
+  }
+
+  async function createGroupOrder(userId: string, input: any) {
+    const restaurantId = typeof input?.restaurant_id === 'string' ? input.restaurant_id.trim() : typeof input?.restaurantId === 'string' ? input.restaurantId.trim() : '';
+    if (!restaurantId) throw new DomainError('VALIDATION_ERROR', 'restaurant_id is required.', 'Send { restaurant_id } from the restaurant or cart page.');
+    const r = (await db.select().from(schema.restaurants).where(eq(schema.restaurants.id, restaurantId)).limit(1))[0];
+    if (!r) throw new DomainError('NOT_FOUND', 'Restaurant not found.', 'Pick a restaurant from Discover.');
+    const now = clock.now();
+    let row: typeof schema.groupOrders.$inferSelect | undefined;
+    for (let attempt = 0; attempt < 8 && !row; attempt++) {
+      const code = makeGroupCode(6);
+      try {
+        row = (
+          await db
+            .insert(schema.groupOrders)
+            .values({
+              code,
+              hostUserId: userId,
+              restaurantId: r.id,
+              restaurantName: r.name,
+              city: r.city,
+              status: 'open',
+              createdAt: now,
+            })
+            .returning()
+        )[0];
+      } catch (e) {
+        if (attempt === 7) throw e;
+      }
+    }
+    if (!row) throw new DomainError('INTERNAL', 'Could not create a group order.', 'Try again.');
+    return groupDetail(row, userId);
+  }
+
+  async function getGroupOrderByCode(code: string, viewerUserId?: string) {
+    const row = await getGroupRowByCode(code);
+    return groupDetail(row, viewerUserId);
+  }
+
+  async function addGroupOrderItem(code: string, input: any) {
+    const row = await getGroupRowByCode(code);
+    if (row.status !== 'open') {
+      throw new DomainError('CART_CONFLICT', `This group order is already ${row.status}.`, 'Start a new group order to add more dishes.');
+    }
+    const participantName = String(input?.participant_name ?? input?.name ?? '').trim().replace(/\s+/g, ' ');
+    if (participantName.length < 1 || participantName.length > 40) {
+      throw new DomainError('VALIDATION_ERROR', 'participant_name must be 1 to 40 characters.', 'Tell us your name so friends can see whose dish is whose.');
+    }
+    const rawQty = input?.quantity ?? 1;
+    const quantity = typeof rawQty === 'number' ? rawQty : Number(rawQty);
+    if (!Number.isInteger(quantity) || quantity < 1 || quantity > 20) {
+      throw new DomainError('VALIDATION_ERROR', 'quantity must be an integer from 1 to 20.', 'Choose a quantity between 1 and 20.');
+    }
+    const dishId = typeof input?.dish_id === 'string' ? input.dish_id.trim() : typeof input?.dishId === 'string' ? input.dishId.trim() : '';
+    if (!dishId) throw new DomainError('VALIDATION_ERROR', 'dish_id is required.', 'Pick a dish from the restaurant menu.');
+    const dish = (await db.select().from(schema.dishes).where(eq(schema.dishes.id, dishId)).limit(1))[0];
+    if (!dish) throw new DomainError('NOT_FOUND', 'Dish not found.', 'Refresh the group order and pick a dish from the menu.');
+    if (dish.restaurantId !== row.restaurantId) {
+      throw new DomainError('CART_CONFLICT', 'Everyone in a group order must order from the same restaurant.', 'Pick a dish from this group order restaurant.');
+    }
+    const inserted = (
+      await db
+        .insert(schema.groupOrderItems)
+        .values({
+          groupOrderId: row.id,
+          participantName,
+          dishId: dish.id,
+          dishName: dish.name,
+          pricePaise: dish.pricePaise,
+          quantity,
+          createdAt: clock.now(),
+        })
+        .returning()
+    )[0]!;
+    const detail = await groupDetail(row);
+    return { ...detail, item: { ...inserted, created_at: inserted.createdAt.toISOString() } };
+  }
+
+  async function removeGroupOrderItem(code: string, itemId: string) {
+    const row = await getGroupRowByCode(code);
+    if (row.status !== 'open') {
+      throw new DomainError('CART_CONFLICT', `This group order is already ${row.status}.`, 'Items cannot be removed after checkout.');
+    }
+    const existing = await db
+      .select()
+      .from(schema.groupOrderItems)
+      .where(and(eq(schema.groupOrderItems.id, itemId), eq(schema.groupOrderItems.groupOrderId, row.id)))
+      .limit(1);
+    if (!existing.length) throw new DomainError('NOT_FOUND', 'Group order item not found.', 'Refresh the group order and try again.');
+    await db.delete(schema.groupOrderItems).where(eq(schema.groupOrderItems.id, itemId));
+    return groupDetail(row);
+  }
+
+  async function checkoutGroupOrder(userId: string, code: string) {
+    const row = await getGroupRowByCode(code);
+    if (row.hostUserId !== userId) {
+      throw new DomainError('FORBIDDEN', 'Only the host can check out this group order.', 'Ask the host to place the group order.');
+    }
+    if (row.status !== 'open') {
+      throw new DomainError('CART_CONFLICT', `This group order is already ${row.status}.`, 'Start a new group order if you want to order again.');
+    }
+    const itemRows = await db.select().from(schema.groupOrderItems).where(eq(schema.groupOrderItems.groupOrderId, row.id));
+    if (itemRows.length === 0) {
+      throw new DomainError('CART_CONFLICT', 'This group order has no items yet.', 'Add at least one dish before checking out.');
+    }
+    const now = clock.now();
+    const r = (await db.select().from(schema.restaurants).where(eq(schema.restaurants.id, row.restaurantId)).limit(1))[0];
+    if (!r) throw new DomainError('NOT_FOUND', 'Restaurant not found.', 'Start a new group order from another restaurant.');
+    if (!isRestaurantOpenAt({ openHours: r.openHours, isOpen: r.isOpen }, now)) {
+      throw new DomainError('RESTAURANT_CLOSED', `${r.name} is closed right now.`, 'Try checking out when the restaurant is open.');
+    }
+    const profile = await getProfile(userId);
+    const merged = mergeConstraints({ diet: profile.diet, allergens: profile.allergens }, {});
+    const dishIds = [...new Set(itemRows.map((it) => it.dishId))];
+    const dishRows = await db.select().from(schema.dishes).where(inArray(schema.dishes.id, dishIds));
+    const dishById = new Map(dishRows.map((d) => [d.id, d]));
+    for (const it of itemRows) {
+      const dish = dishById.get(it.dishId);
+      if (!dish) throw new DomainError('NOT_FOUND', `Dish "${it.dishName}" is no longer available.`, 'Remove it and try again.');
+      const safety = checkDish(dishSafety(dish), { diet: merged.diet, excludeAllergens: merged.excludeAllergens });
+      if (!safety.allowed) throw mergeError(safety);
+    }
+    const aggregated = new Map<string, { dishId: string; quantity: number }>();
+    for (const it of itemRows) {
+      const cur = aggregated.get(it.dishId);
+      if (cur) cur.quantity += it.quantity;
+      else aggregated.set(it.dishId, { dishId: it.dishId, quantity: it.quantity });
+    }
+    await clearCart(userId);
+    for (const line of aggregated.values()) {
+      await addToCart(userId, { dish_id: line.dishId, quantity: line.quantity, mode: 'add' });
+    }
+    const updated = (
+      await db.update(schema.groupOrders).set({ status: 'placed' }).where(eq(schema.groupOrders.id, row.id)).returning()
+    )[0]!;
+    const cart = await viewCart(userId);
+    const detail = await groupDetail(updated, userId);
+    return { ...detail, group: detail, cart };
   }
 
   // ---------- catalog ----------
@@ -1477,6 +1709,11 @@ export function createServices(handle: DbHandle, config: AppConfig): Services {
     addToCart,
     viewCart,
     clearCart,
+    createGroupOrder,
+    getGroupOrderByCode,
+    addGroupOrderItem,
+    removeGroupOrderItem,
+    checkoutGroupOrder,
     previewOrder,
     placeOrder,
     trackOrder,

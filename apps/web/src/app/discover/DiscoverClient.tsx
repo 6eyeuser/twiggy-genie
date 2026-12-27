@@ -84,6 +84,7 @@ export function DiscoverClient({ initial }: { initial: Partial<Filters> }) {
   const [profile, setProfile] = useState<{ city: string; diet: string; allergens: string[] } | null>(null);
   const [usual, setUsual] = useState<{ dish_id: string; name: string; restaurant_id: string; count: number; price_paise: number } | null>(null);
   const [suggestions, setSuggestions] = useState<ChipSuggestion[]>([]);
+  const [contextMeta, setContextMeta] = useState<{ slot: string; timeLabel: string; tempC: number | null; weatherLabel: string | null; weatherText: string | null } | null>(null);
   const [activeChip, setActiveChip] = useState<string | null>(null);
   const { toasts, push } = useToasts();
   const reqId = useRef(0);
@@ -124,8 +125,32 @@ export function DiscoverClient({ initial }: { initial: Partial<Filters> }) {
     fetch(`/api/suggestions?city=${encodeURIComponent(filters.city)}`)
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => {
-        if (d?.suggestions) setSuggestions(d.suggestions);
+        const chips = Array.isArray(d?.chips) ? d.chips : d?.suggestions;
+        if (Array.isArray(chips)) setSuggestions(chips);
         if (d?.weather?.rainy) push(`☔ ${d.weather.temp_c}°C and rainy in ${filters.city}`, 'default');
+        if (d) {
+          const slotRaw = String(d.timeSlot ?? d.time_bucket ?? '');
+          const slotLabel =
+            slotRaw === 'late_night' || slotRaw === 'late'
+              ? 'Late night'
+              : slotRaw
+                ? slotRaw.charAt(0).toUpperCase() + slotRaw.slice(1)
+                : '';
+          const tempC = typeof d.weather?.tempC === 'number' ? d.weather.tempC : typeof d.weather?.temp_c === 'number' ? d.weather.temp_c : null;
+          const wLabel = d.weather?.label ?? (d.weather?.rainy ? 'Rainy' : d.weather?.hot ? 'Hot' : d.weather?.cold ? 'Cool' : null);
+          const wText = d.weather?.condition
+            ? `${String(wLabel ?? d.weather.condition)}${tempC != null ? ` ${Math.round(tempC)}°C` : ''}`
+            : d.weather
+              ? `Rainy ${d.weather.temp_c}°C`
+              : null;
+          setContextMeta({
+            slot: slotLabel,
+            timeLabel: String(d.time_label ?? ''),
+            tempC,
+            weatherLabel: wLabel ? String(wLabel) : null,
+            weatherText: d.weather ? wText : null,
+          });
+        }
       })
       .catch(() => {});
   }, [ready, filters.city]);
@@ -336,6 +361,14 @@ export function DiscoverClient({ initial }: { initial: Partial<Filters> }) {
             </button>
             <Link href="/chat" className="btn btn-sm btn-secondary" style={{ marginLeft: 'auto' }}>Ask Genie</Link>
           </div>
+          {contextMeta && (contextMeta.slot || contextMeta.weatherText) && (
+            <div className="row context-strip" style={{ marginTop: 8, gap: 8 }} aria-label="Time and weather context">
+              <span className="small" style={{ fontWeight: 800, textTransform: 'uppercase' }}>
+                {[contextMeta.slot, contextMeta.timeLabel].filter(Boolean).join(' · ')}
+              </span>
+              {contextMeta.weatherText && <span className="small context-weather">{contextMeta.weatherText}</span>}
+            </div>
+          )}
           {suggestions.length > 0 && (
             <div className="row" style={{ marginTop: 10, gap: 8 }} aria-label="Suggestions for now">
               <span className="small" style={{ fontWeight: 800, textTransform: 'uppercase' }}>Right now:</span>

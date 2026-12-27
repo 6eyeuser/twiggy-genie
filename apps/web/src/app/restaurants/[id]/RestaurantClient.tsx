@@ -16,6 +16,7 @@ import { EmptyState, ErrorState } from '../../../components/EmptyState';
 import { Skeleton } from '../../../components/Skeleton';
 import { rupees } from '../../../lib/types';
 import { addToCartApi, replaceCartAndAdd, type CartView } from '../../../lib/cart-client';
+import { createGroupOrder } from '../../../lib/group-client';
 
 interface RestaurantInfo {
   id: string;
@@ -45,6 +46,8 @@ export function RestaurantClient({ id }: { id: string }) {
   const [addedIds, setAddedIds] = useState<Set<string>>(new Set());
   const [cart, setCart] = useState<CartView | null>(null);
   const [pendingReplace, setPendingReplace] = useState<{ dish: MenuDish } | null>(null);
+  const [startingGroup, setStartingGroup] = useState(false);
+  const [groupLink, setGroupLink] = useState<string | null>(null);
   const { toasts, push } = useToasts();
   const storageKey = `tg_book_${id}`;
   // Always open in the grid; ignore any remembered view (Part 4).
@@ -134,6 +137,18 @@ export function RestaurantClient({ id }: { id: string }) {
     },
     [push, router],
   );
+
+  const startGroupOrder = async () => {
+    setStartingGroup(true);
+    const result = await createGroupOrder(id);
+    setStartingGroup(false);
+    if (!result.ok) {
+      push(result.error || 'Could not start a group order.', 'danger');
+      return;
+    }
+    setGroupLink(result.link ?? `/group/${result.code}`);
+    push(`Group order ${result.code} started — link copied`);
+  };
 
   const confirmReplace = async () => {
     if (!pendingReplace) return;
@@ -239,8 +254,17 @@ export function RestaurantClient({ id }: { id: string }) {
             {view !== 'grid' && (
               <button type="button" className="btn btn-sm btn-primary" onClick={() => setView('grid')}>Back to grid</button>
             )}
+            <button type="button" className="btn btn-sm btn-secondary" disabled={startingGroup} onClick={() => void startGroupOrder()}>
+              {startingGroup ? 'Starting…' : 'Start Group Order'}
+            </button>
           </div>
         </div>
+        {groupLink && (
+          <div className="container group-link-bar" role="status">
+            <span className="small" style={{ fontWeight: 800 }}>Group order link copied:</span>{' '}
+            <Link href={groupLink} className="small">{groupLink}</Link>
+          </div>
+        )}
       </div>
 
       {visibleDishes.length === 0 ? (

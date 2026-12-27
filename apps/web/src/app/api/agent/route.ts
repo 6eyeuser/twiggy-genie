@@ -1,5 +1,6 @@
 import { getSessionToken, mcpUrl, serverUrl } from '../../../lib/session';
 import { runTurn, type GenieProfile } from '../../../lib/genie/run-turn';
+import { getContextSuggestions } from '../../../lib/context-suggestions';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -56,6 +57,27 @@ export async function POST(req: Request) {
     default_budget: p.default_budget ?? null,
     name: me.user?.name,
   };
+  // Google Gemini is primary when configured; Groq only when LLM_PROVIDER=groq explicitly.
+  const configuredProvider = (process.env.LLM_PROVIDER || '').trim().toLowerCase();
+  const provider = configuredProvider || (process.env.GOOGLE_GENERATIVE_AI_API_KEY ? 'google' : 'mock');
+  const configuredModel = (process.env.LLM_MODEL || '').trim();
+  const model =
+    provider === 'google'
+      ? configuredModel.toLowerCase().includes('gemini')
+        ? configuredModel
+        : undefined
+      : provider === 'groq'
+        ? configuredModel && !configuredModel.toLowerCase().includes('gemini')
+          ? configuredModel
+          : 'openai/gpt-oss-120b'
+        : configuredModel || undefined;
+  let contextLine: string | undefined;
+  try {
+    const suggestions = await getContextSuggestions(profile.city);
+    contextLine = suggestions.summary;
+  } catch {
+    /* time/weather context is optional */
+  }
   const history: Array<{ role: 'user' | 'assistant'; content: string }> = Array.isArray(conv.messages)
     ? conv.messages
         .filter((m: any) => (m.role === 'user' || m.role === 'assistant') && typeof m.content === 'string')
@@ -79,8 +101,9 @@ export async function POST(req: Request) {
           history,
           state: conv.state ?? {},
           message,
-          provider: process.env.LLM_PROVIDER || (process.env.GROQ_API_KEY ? 'groq' : 'mock'),
-          model: process.env.LLM_MODEL || (process.env.GROQ_API_KEY ? 'openai/gpt-oss-120b' : undefined),
+          provider,
+          model,
+          contextLine,
           emit: (ev) => send(ev),
         });
         // persist chat + constraint/preview state on the server

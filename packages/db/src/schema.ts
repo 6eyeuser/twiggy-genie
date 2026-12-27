@@ -251,3 +251,41 @@ export const agentState = pgTable(
   },
   (t) => [uniqueIndex('agent_state_user_conv_idx').on(t.userId, t.conversationId)],
 );
+
+export const groupOrders = pgTable(
+  'group_orders',
+  {
+    id: id(),
+    code: text('code').notNull().unique(),
+    hostUserId: text('host_user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    restaurantId: text('restaurant_id')
+      .notNull()
+      .references(() => restaurants.id),
+    restaurantName: text('restaurant_name').notNull(),
+    city: text('city').notNull(),
+    status: text('status').notNull().default('open'),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex('group_orders_code_idx').on(t.code), index('group_orders_host_idx').on(t.hostUserId)],
+);
+
+export const groupOrderItems = pgTable(
+  'group_order_items',
+  {
+    id: id(),
+    groupOrderId: text('group_order_id')
+      .notNull()
+      .references(() => groupOrders.id, { onDelete: 'cascade' }),
+    participantName: text('participant_name').notNull(),
+    dishId: text('dish_id')
+      .notNull()
+      .references(() => dishes.id),
+    dishName: text('dish_name').notNull(),
+    pricePaise: integer('price_paise').notNull(),
+    quantity: integer('quantity').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index('group_order_items_group_idx').on(t.groupOrderId)],
+);

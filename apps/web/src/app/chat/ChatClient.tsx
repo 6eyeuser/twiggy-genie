@@ -134,6 +134,44 @@ const SUGGESTIONS = [
 let seq = 0;
 const uid = () => `m${Date.now()}_${++seq}`;
 
+interface SpeechRecognitionLike {
+  lang: string;
+  interimResults: boolean;
+  continuous: boolean;
+  maxAlternatives?: number;
+  start: () => void;
+  stop: () => void;
+  abort?: () => void;
+  onresult: ((ev: any) => void) | null;
+  onerror: ((ev: any) => void) | null;
+  onend: (() => void) | null;
+  onstart?: (() => void) | null;
+}
+
+interface ContextChip {
+  label: string;
+  query: string;
+  reason: string;
+  diet?: string;
+  max_eta?: string;
+  cuisine?: string;
+  max_price?: string;
+  veg?: string;
+}
+
+function stripForSpeech(raw: string): string {
+  return String(raw ?? '')
+    .replace(/```[\s\S]*?```/g, ' ')
+    .replace(/`([^`]*)`/g, '$1')
+    .replace(/!\[[^\]]*\]\([^)]*\)/g, ' ')
+    .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
+    .replace(/[*_#>~|]/g, ' ')
+    .replace(/-{3,}/g, ' ')
+    .replace(/[₹]/g, ' rupees ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
 export function ChatClient() {
   const router = useRouter();
   const [items, setItems] = useState<ChatItem[]>([]);
@@ -156,6 +194,176 @@ export function ChatClient() {
   const demoNoticeShown = useRef(false);
   const bootedRef = useRef(false);
   const streamRef = useRef(0);
+  // voice ordering (Part 3)
+  const [speechSupported, setSpeechSupported] = useState(false);
+  const [ttsSupported, setTtsSupported] = useState(false);
+  const [listening, setListening] = useState(false);
+  const [interim, setInterim] = useState('');
+  const [voiceLang, setVoiceLang] = useState<'en-IN' | 'hi-IN'>('en-IN');
+  const [voiceReplies, setVoiceReplies] = useState(false);
+  const [speaking, setSpeaking] = useState(false);
+  const recogRef = useRef<SpeechRecognitionLike | null>(null);
+  const voiceLangRef = useRef<'en-IN' | 'hi-IN'>('en-IN');
+  const voiceRepliesRef = useRef(false);
+  // context strip (Part 5)
+  const [ctxInfo, setCtxInfo] = useState<{ slot: string; timeLabel: string; weatherText: string | null } | null>(null);
+  const [ctxChips, setCtxChips] = useState<ContextChip[]>([]);
+
+  useEffect(() => {
+    voiceLangRef.current = voiceLang;
+  }, [voiceLang]);
+
+  useEffect(() => {
+    voiceRepliesRef.current = voiceReplies;
+  }, [voiceReplies]);
+
+  // detect browser speech support once
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const w = window as any;
+    setSpeechSupported(Boolean(w.SpeechRecognition || w.webkitSpeechRecognition));
+    setTtsSupported(typeof w.speechSynthesis !== 'undefined' && typeof w.SpeechSynthesisUtterance !== 'undefined');
+    return () => {
+      try {
+        recogRef.current?.abort?.();
+      } catch { /* ignore */ }
+      try {
+        if (typeof w.speechSynthesis !== 'undefined') w.speechSynthesis.cancel();
+      } catch { /* ignore */ }
+    };
+  }, []);
+
+  // context strip: profile city -> IST time slot + weather chips
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        let city = 'Delhi';
+        const meRes = await fetch('/api/me').catch(() => null);
+        if (meRes?.ok) {
+          const me = await meRes.json().catch(() => null);
+          if (me?.profile?.city) city = String(me.profile.city);
+        }
+        const sRes = await fetch(`/api/suggestions?city=${encodeURIComponent(city)}`).catch(() => null);
+        if (!sRes?.ok) return;
+        const d = await sRes.json();
+        if (cancelled || !d) return;
+        const slotRaw = String(d.timeSlot ?? d.time_bucket ?? '');
+        const slotLabel = slotRaw === 'late_night' || slotRaw === 'late' ? 'Late night' : slotRaw ? slotRaw.charAt(0).toUpperCase() + slotRaw.slice(1) : '';
+        const tempC = typeof d.weather?.tempC === 'number' ? d.weather.tempC : typeof d.weather?.temp_c === 'number' ? d.weather.temp_c : null;
+        const wLabel = d.weather?.label ?? (d.weather?.rainy ? 'Rainy' : d.weather?.hot ? 'Hot' : d.weather?.cold ? 'Cool' : null);
+        const weatherText = d.weather
+          ? `${String(wLabel ?? d.weather.condition ?? '')}${tempC != null ? ` ${Math.round(tempC)}°C` : ''}`.trim()
+          : null;
+        setCtxInfo({ slot: slotLabel, timeLabel: String(d.time_label ?? ''), weatherText: weatherText || null });
+        const chips = Array.isArray(d.chips) ? d.chips : [];
+        setCtxChips(chips.slice(0, 4));
+      } catch { /* optional */ }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const stopSpeaking = () => {
+    try {
+      if (typeof window !== 'undefined' && 'speechSynthesis' in window) window.speechSynthesis.cancel();
+    } catch { /* ignore */ }
+    setSpeaking(false);
+  };
+
+  const speakReply = (raw: string) => {
+    if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
+    const text = stripForSpeech(raw);
+    if (!text) return;
+    try {
+      window.speechSynthesis.cancel();
+      const utter = new SpeechSynthesisUtterance(text);
+      const lang = voiceLangRef.current;
+      utter.lang = lang;
+      const voices = window.speechSynthesis.getVoices?.() ?? [];
+      const prefix = lang.slice(0, 2).toLowerCase();
+      const voice =
+        voices.find((v) => (v.lang ?? '').toLowerCase() === lang.toLowerCase()) ??
+        voices.find((v) => (v.lang ?? '').toLowerCase().startsWith(prefix)) ??
+        voices.find((v) => /^en(-|_)/i.test(v.lang ?? '')) ??
+        null;
+      if (voice) utter.voice = voice;
+      utter.onstart = () => setSpeaking(true);
+      utter.onend = () => setSpeaking(false);
+      utter.onerror = () => setSpeaking(false);
+      setSpeaking(true);
+      window.speechSynthesis.speak(utter);
+    } catch {
+      setSpeaking(false);
+    }
+  };
+
+  const toggleListening = () => {
+    if (typeof window === 'undefined') return;
+    const w = window as any;
+    const SR = w.SpeechRecognition || w.webkitSpeechRecognition;
+    if (!SR) {
+      push('Voice input is not supported in this browser. Use Chrome or Edge.', 'danger');
+      return;
+    }
+    if (listening) {
+      try {
+        recogRef.current?.stop();
+      } catch { /* ignore */ }
+      return;
+    }
+    try {
+      const rec: SpeechRecognitionLike = new SR();
+      rec.lang = voiceLangRef.current;
+      rec.interimResults = true;
+      rec.continuous = false;
+      rec.maxAlternatives = 1;
+      rec.onstart = () => {
+        setListening(true);
+        setInterim('');
+      };
+      rec.onresult = (ev: any) => {
+        let finalText = '';
+        let interimText = '';
+        const start = typeof ev?.resultIndex === 'number' ? ev.resultIndex : 0;
+        const results = ev?.results ?? [];
+        for (let i = start; i < results.length; i++) {
+          const res = results[i];
+          const txt = res?.[0]?.transcript ?? '';
+          if (res?.isFinal) finalText += txt;
+          else interimText += txt;
+        }
+        if (interimText) setInterim(interimText);
+        if (finalText.trim()) {
+          setInterim('');
+          setInput((prev) => (prev ? `${prev} ${finalText.trim()}` : finalText.trim()));
+          // using the mic turns voice replies on automatically
+          voiceRepliesRef.current = true;
+          setVoiceReplies(true);
+          inputRef.current?.focus();
+          try {
+            recogRef.current?.stop();
+          } catch { /* ignore */ }
+        }
+      };
+      rec.onerror = (ev: any) => {
+        setListening(false);
+        setInterim('');
+        const err = ev?.error;
+        if (err === 'not-allowed' || err === 'service-not-allowed') push('Microphone permission was denied.', 'danger');
+        else if (err !== 'aborted' && err !== 'no-speech') push('Voice input failed. Please try again.', 'danger');
+      };
+      rec.onend = () => {
+        setListening(false);
+        setInterim('');
+      };
+      recogRef.current = rec;
+      rec.start();
+    } catch {
+      push('Voice input could not start.', 'danger');
+    }
+  };
 
   const scrollBottom = () => {
     requestAnimationFrame(() => {
@@ -379,7 +587,7 @@ export function ChatClient() {
               demoNoticeShown.current = true;
               setItems((prev) => {
                 const last = prev[prev.length - 1];
-                const notice: NoticeMessage = { kind: 'notice', id: uid(), tone: 'warn', text: 'Demo mode: no LLM key is set, so Genie is using scripted replies. Add GROQ_API_KEY to .env for real answers.' };
+                const notice: NoticeMessage = { kind: 'notice', id: uid(), tone: 'warn', text: 'Demo mode: no LLM key is set, so Genie is using scripted replies. Add GOOGLE_GENERATIVE_AI_API_KEY to .env for real answers.' };
                 return last ? [...prev.slice(0, -1), notice, last] : [...prev, notice];
               });
             } else if (ev.fallback && !demoNoticeShown.current) {
@@ -425,17 +633,20 @@ export function ChatClient() {
             setItems((prev) => [...prev, { kind: 'error', id: uid(), message: ev.message || 'Genie hit an error. Try again.' }]);
             setGeniePose('sorry');
             break;
-          case 'done':
+          case 'done': {
+            const finalText = ev.message || assistantText;
             if (ev.message && !assistantText) {
               assistantText = ev.message;
               setItems((prev) => prev.map((m) => (m.kind === 'text' && m.id === aid ? { ...m, content: assistantText } : m)));
             }
+            if (voiceRepliesRef.current && finalText) speakReply(finalText);
             // The reply is complete: let the user type again without waiting for the save round trip.
             if (streamRef.current === streamId) {
               setSending(false);
               setGeniePose((p) => (p === 'thinking' ? 'idle' : p));
             }
             break;
+          }
           default:
             break;
         }
@@ -561,12 +772,39 @@ export function ChatClient() {
             </div>
           </div>
           <div className="row" style={{ gap: 8 }}>
+            <button
+              type="button"
+              className={`btn btn-sm ${voiceReplies ? 'btn-primary' : 'btn-secondary'}`}
+              aria-label="Toggle voice replies"
+              aria-pressed={voiceReplies}
+              disabled={!ttsSupported}
+              title={ttsSupported ? "Speak Genie's replies aloud" : 'Voice replies are not supported in this browser'}
+              onClick={() => {
+                if (!ttsSupported) {
+                  push('Voice replies are not supported in this browser.', 'danger');
+                  return;
+                }
+                setVoiceReplies((v) => {
+                  const next = !v;
+                  voiceRepliesRef.current = next;
+                  if (!next) stopSpeaking();
+                  return next;
+                });
+              }}
+            >
+              🔊 Voice {voiceReplies ? 'on' : 'off'}
+            </button>
+            {speaking && (
+              <button type="button" className="btn btn-sm btn-secondary" aria-label="Stop speaking" onClick={stopSpeaking}>
+                Stop
+              </button>
+            )}
             <Link href="/cart" className="btn btn-sm btn-secondary">🛒 {cartCount}</Link>
           </div>
         </div>
         {mode?.demo && !mode.fallback && (
           <div className="notice notice-warn" role="status" style={{ margin: '0 var(--s-4)' }}>
-            Demo mode: no LLM key is set. Replies are scripted. Add <code>GROQ_API_KEY</code> to the environment for real answers.
+            Demo mode: no LLM key is set. Replies are scripted. Add <code>GOOGLE_GENERATIVE_AI_API_KEY</code> to the environment for real answers.
           </div>
         )}
 
@@ -761,12 +999,72 @@ export function ChatClient() {
         </div>
 
         <div className="chat-composer">
+          {(ctxInfo || ctxChips.length > 0) && (
+            <div className="chat-context row" aria-label="Time and weather suggestions">
+              {ctxInfo && (
+                <span className="small muted">
+                  {[ctxInfo.slot, ctxInfo.timeLabel].filter(Boolean).join(' · ')}
+                  {ctxInfo.weatherText ? ` · ${ctxInfo.weatherText}` : ''}
+                </span>
+              )}
+              {ctxChips.map((s) => (
+                <button
+                  key={s.label}
+                  type="button"
+                  className="chip chip-sm chip-yellow"
+                  disabled={sending}
+                  title={s.reason}
+                  onClick={() => void send(s.query || s.label)}
+                >
+                  {s.label}
+                </button>
+              ))}
+            </div>
+          )}
           <div className="row" style={{ gap: 6, overflowX: 'auto', paddingBottom: 8 }}>
             {SUGGESTIONS.map((s) => (
               <button key={s} type="button" className="chip chip-sm" disabled={sending} onClick={() => void send(s)}>
                 {s}
               </button>
             ))}
+          </div>
+          <div className="row chat-voice-controls" style={{ gap: 6, paddingBottom: 8 }} aria-label="Voice input controls">
+            <button
+              type="button"
+              className={`btn btn-sm ${listening ? 'btn-primary' : 'btn-secondary'}`}
+              aria-label={listening ? 'Stop voice input' : 'Start voice input'}
+              aria-pressed={listening}
+              disabled={!speechSupported || sending}
+              title={speechSupported ? 'Speak your order instead of typing' : 'Voice input is not supported in this browser'}
+              onClick={toggleListening}
+            >
+              🎙 {listening ? 'Listening…' : 'Voice'}
+            </button>
+            <button
+              type="button"
+              className={`chip chip-sm ${voiceLang === 'en-IN' ? 'chip-on' : ''}`}
+              aria-label="Voice input language English (India)"
+              aria-pressed={voiceLang === 'en-IN'}
+              disabled={!speechSupported}
+              onClick={() => setVoiceLang('en-IN')}
+            >
+              EN-IN
+            </button>
+            <button
+              type="button"
+              className={`chip chip-sm ${voiceLang === 'hi-IN' ? 'chip-on' : ''}`}
+              aria-label="Voice input language Hindi (India)"
+              aria-pressed={voiceLang === 'hi-IN'}
+              disabled={!speechSupported}
+              onClick={() => setVoiceLang('hi-IN')}
+            >
+              HI-IN
+            </button>
+            {listening && (
+              <span className="small voice-listening" role="status" aria-live="polite">
+                Listening… {interim}
+              </span>
+            )}
           </div>
           <form
             className="chat-form"

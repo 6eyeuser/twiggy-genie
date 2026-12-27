@@ -42,11 +42,21 @@ const FILLER_PHRASES = [
  */
 export function normaliseFoodQuery(input: string): string {
   let t = normaliseUserText(input);
+  // "do pyaza" / "do pyaaza" is a dish name, not the Hinglish numeral "do" (=2).
+  const protectedDishes: string[] = [];
+  t = t.replace(/\bdo\s+(pyaza|pyaaza|peyaaza)\b/g, (m) => {
+    protectedDishes.push(m);
+    return `\u0000${protectedDishes.length - 1}\u0000`;
+  });
   for (const phrase of [...FILLER_PHRASES].sort((a, b) => b.length - a.length)) {
     const escaped = phrase.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
     t = t.replace(new RegExp(`(^|\\s)${escaped}(?=\\s|$)`, 'g'), ' ');
   }
-  t = t.replace(/\b(add|adds|order|get|give|find|show|search|please|pls|bro|bhai|ek|mujhe|chahiye|near|nearby|me|kar|do|want|i|a|an|the|dinner|lunch|breakfast|food|meal|snack|spicy|cheap|something|anything|nice|good|best|options|option)\b/g, ' ');
+  t = t.replace(
+    /\b(add|adds|order|get|give|find|show|search|please|pls|bro|bhai|ek|do|teen|char|chaar|paanch|panch|chhe|che|saat|aath|nau|das|mujhe|mujhko|hume|humein|chahiye|chaiye|dijiye|de|dijiye|karo|kar|wala|wali|kuch|thoda|near|nearby|me|mein|want|i|a|an|the|dinner|lunch|breakfast|food|meal|snack|spicy|teekha|tikha|teekhe|cheap|something|anything|nice|good|best|options|option|dikhao|dikha|batao|bata)\b/g,
+    ' ',
+  );
+  t = t.replace(/\u0000(\d+)\u0000/g, (_, i) => protectedDishes[Number(i)] ?? '');
   return t.replace(/\s+/g, ' ').trim();
 }
 
@@ -205,7 +215,11 @@ export async function runMockPlanner(ctx: TurnContext): Promise<void> {
     ctx.reply(`Cancel order #${String(order.id).slice(0, 8)} from ${order.restaurant_name} (₹${order.total})? Reply yes to cancel, or no to keep it.`);
     return;
   }
-  if (/\b(track|where is|where's|status of|order status)\b/.test(t)) {
+  if (
+    /\b(track|where is|where's|status of|order status)\b/.test(t) ||
+    /\border\b.*\b(kahan pahuncha|kaha pahuncha|kahan pahunche|kaha pahunche|kahan hai|kaha hai|kab aayega|kab aayegi|pahuncha|pahunche|status kya)\b/.test(t) ||
+    /\b(mera|my) order\b.*\b(kahan|kaha|kab|status)\b/.test(t)
+  ) {
     if (!ctx.state.last_order_id) {
       ctx.reply('You have no order in this chat yet. Place an order first, or check the Orders page.');
       return;
@@ -237,12 +251,19 @@ export async function runMockPlanner(ctx: TurnContext): Promise<void> {
   }
 
   // 0a) cart view / clear (deterministic, no AI call)
-  if (/\b(clear|empty) (?:the |my )?cart\b/.test(t)) {
+  if (
+    /\b(clear|empty|khali|khaali|saaf)\b.*\bcart\b/.test(t) ||
+    /\bcart\b.*\b(clear|empty|khali|khaali|saaf)\b/.test(t)
+  ) {
     await clearCartLines(ctx);
     ctx.reply('Cart cleared. Tell me what you would like to order.');
     return;
   }
-  if (/\b(show|view|see|check|open|what'?s in|whats in)\b.*\bcart\b|^(?:my )?cart$/.test(t)) {
+  if (
+    /\b(show|view|see|check|open|what'?s in|whats in|dikha|dikhao|batao|bata)\b.*\bcart\b/.test(t) ||
+    /\bcart\b.*\b(dikha|dikhao|batao|bata|kya hai)\b/.test(t) ||
+    /^(?:my |mera )?cart$/.test(t)
+  ) {
     const view = await ctx.callTool('view_cart', {});
     const cart = view.ok ? view.data?.cart : null;
     const items = cart?.items ?? [];

@@ -36,6 +36,8 @@ export interface TurnContext {
   parsed: ParsedConstraints;
   session: McpSession;
   emit: (ev: AgentEvent) => void;
+  /** compact IST time-slot + weather context for the system prompt (Part 5) */
+  contextLine?: string;
   traces: ToolTrace[];
   usage: TurnUsage;
   previewCreatedThisTurn: boolean;
@@ -62,10 +64,30 @@ function hasStateChangingTrace(traces: ToolTrace[]): boolean {
  * and a clear yes/no for a preview that is already on screen. They run before any
  * external provider, so they also keep working when every provider is down.
  */
+function isTrackIntent(t: string): boolean {
+  return (
+    /\b(track|where is|where's|status of|order status)\b/.test(t) ||
+    /\border\b.*\b(kahan pahuncha|kaha pahuncha|kahan pahunche|kaha pahunche|kahan hai|kaha hai|kab aayega|kab aayegi|pahuncha|pahunche|status kya)\b/.test(t) ||
+    /\b(mera|my) order\b.*\b(kahan|kaha|kab|status)\b/.test(t)
+  );
+}
+
+function isCancelIntent(t: string): boolean {
+  return /\b(cancel|stop)\b/.test(t) && /\border\b|^cancel$|^stop$|cancel it|that order/.test(t);
+}
+
+function isCartViewIntent(t: string): boolean {
+  return /\b(show|view|see|check|open|what'?s in|whats in|dikha|dikhao|batao|bata)\b.*\bcart\b|\bcart\b.*\b(dikha|dikhao|batao|bata|kya hai)\b|^(?:my |mera )?cart$/.test(t);
+}
+
+function isCartClearIntent(t: string): boolean {
+  return /\b(clear|empty|khali|khaali|saaf)\b.*\bcart\b|\bcart\b.*\b(clear|empty|khali|khaali|saaf)\b/.test(t);
+}
+
 function isDeterministicFastPath(message: string, state: GenieState): boolean {
   const t = normaliseUserText(message);
-  if (/\b(cancel|stop)\b/.test(t) && /\border\b|^cancel$|^stop$|cancel it|that order/.test(t)) return true;
-  if (/\b(track|where is|where's|status of|order status)\b/.test(t)) return true;
+  if (isCancelIntent(t)) return true;
+  if (isTrackIntent(t)) return true;
   if (
     /\b(show|dikha|dikhao|batao|bata)\b.*\border\b|\border\b.*\b(show|dikha|dikhao|batao)\b|\b(last|latest|mera|meri)\b.*\border\b|\border\b.*\b(last|latest|mera)\b/.test(t) ||
     /\bmera last order\b|\bshow my last order\b|\bshow last order\b/.test(t)
@@ -74,8 +96,9 @@ function isDeterministicFastPath(message: string, state: GenieState): boolean {
   }
   if (state.pending_preview && (isClearYes(message) || isClearNo(message))) return true;
   // cart view / clear, "add <dish>" and quantity changes never need a model
-  if (/\b(show|view|see|check|open|what'?s in|whats in)\b.*\bcart\b|^(?:my )?cart$|\b(clear|empty) (?:the |my )?cart\b/.test(t)) return true;
+  if (isCartViewIntent(t) || isCartClearIntent(t)) return true;
   if (/^add\b/.test(t) && normaliseFoodQuery(message).length > 0) return true;
+  if (/^(ek|do|teen|char|chaar|paanch|panch|\d{1,2})\s+.+/.test(t) && normaliseFoodQuery(message).length > 0 && /\b(chahiye|order|kar do|de|do|add)\b/.test(t)) return true;
   if (
     /\b(make (it|them)|change (it|the )?(quantity )?to|set (it|the )?(quantity )?to|update (the )?quantity|one more|another one|remove one|reduce to|increase to)\b/.test(t) ||
     /^(two|three|four|five|six|seven|eight|nine|ten|\d{1,2})( please)?$/.test(t)
@@ -247,6 +270,7 @@ export function createTurnContext(opts: {
   parsed: ParsedConstraints;
   session: McpSession;
   emit: (ev: AgentEvent) => void;
+  contextLine?: string;
 }): TurnContext {
   const ctx: TurnContext = {
     ...opts,
@@ -368,8 +392,43 @@ export interface RunTurnInput {
   provider: string;
   model?: string;
   emit: (ev: AgentEvent) => void;
+  /** compact IST time-slot + weather context injected into the system prompt (Part 5) */
+  contextLine?: string;
   /** Internal test seam: replace the external LLM call. The web route never sets this. */
   runLlm?: typeof runLlmTurn;
+}
+
+/**
+ * Provider order (Part 1):
+ * - Google Gemini is the primary/default when GOOGLE_GENERATIVE_AI_API_KEY is set:
+ *   LLM_MODEL || gemini-2.5-flash -> gemini-2.5-flash-lite.
+ * - Groq is used ONLY when LLM_PROVIDER=groq is set explicitly.
+ * - LLM_PROVIDER=mock (or no usable key) goes straight to the deterministic planner.
+ */
+export function buildProviderChain(requestedRaw: string, modelOverride?: string): Array<{ provider: string; model?: string }> {
+  const requested = (requestedRaw || 'mock').toLowerCase();
+  if (requested === 'mock') return [{ provider: 'mock' }];
+  if (requested === 'groq') {
+    if (!process.env.GROQ_API_KEY) return [{ provider: 'mock' }];
+    const rawPrimary = modelOverride || process.env.LLM_MODEL || 'openai/gpt-oss-120b';
+    const primary = rawPrimary.toLowerCase().includes('gemini') ? 'openai/gpt-oss-120b' : rawPrimary;
+    const chain: Array<{ provider: string; model?: string }> = [{ provider: 'groq', model: primary }];
+    if (primary !== 'openai/gpt-oss-20b') chain.push({ provider: 'groq', model: 'openai/gpt-oss-20b' });
+    return chain;
+  }
+  if (requested === 'openai' || requested === 'anthropic') {
+    const key = requested === 'openai' ? process.env.OPENAI_API_KEY : process.env.ANTHROPIC_API_KEY;
+    if (!key) return [{ provider: 'mock' }];
+    return [{ provider: requested, model: modelOverride || process.env.LLM_MODEL || undefined }];
+  }
+  // Google Gemini is the default provider (also for unset or unknown LLM_PROVIDER).
+  if (!process.env.GOOGLE_GENERATIVE_AI_API_KEY) return [{ provider: 'mock' }];
+  const rawPrimary = modelOverride || process.env.LLM_MODEL || 'gemini-2.5-flash';
+  const primary = rawPrimary.toLowerCase().includes('gemini') ? rawPrimary : 'gemini-2.5-flash';
+  const chain: Array<{ provider: string; model?: string }> = [{ provider: 'google', model: primary }];
+  const fallback = process.env.LLM_MODEL_FALLBACK || 'gemini-2.5-flash-lite';
+  if (primary !== fallback) chain.push({ provider: 'google', model: fallback });
+  return chain;
 }
 
 export interface RunTurnOutput {
@@ -492,6 +551,7 @@ export async function runTurn(input: RunTurnInput): Promise<RunTurnOutput> {
     parsed,
     session,
     emit,
+    contextLine: input.contextLine,
   });
 
   try {
@@ -505,25 +565,11 @@ export async function runTurn(input: RunTurnInput): Promise<RunTurnOutput> {
       succeeded = text.length > 0;
     }
 
-    // 2) Provider chain: Groq primary, second Groq model, Cloudflare, Gemini (if key).
+    // 2) Provider chain: Google Gemini primary -> gemini-2.5-flash-lite -> deterministic mock fallback.
+    // Groq is only used when LLM_PROVIDER=groq is set explicitly.
     const callLlm = input.runLlm ?? runLlmTurn;
     if (!succeeded) {
-      const chain: Array<{ provider: string; model?: string }> = [];
-      if (requested === 'mock') {
-        chain.push({ provider: 'mock' });
-      } else {
-        if (process.env.GROQ_API_KEY) {
-          chain.push({ provider: 'groq', model: input.model || process.env.LLM_MODEL || 'openai/gpt-oss-120b' });
-          chain.push({ provider: 'groq', model: 'openai/gpt-oss-20b' });
-        }
-        // Cloudflare Workers AI is not in the chain: the configured token returns 401
-        // (Authentication error) and cannot call tools. Add it back only after a key that works.
-        if (process.env.GOOGLE_GENERATIVE_AI_API_KEY) {
-          // gemini-2.5-flash is closed to new keys (404); Google's error names this model.
-          chain.push({ provider: 'google', model: 'gemini-3.5-flash-lite' });
-        }
-        if (chain.length === 0) chain.push({ provider: 'mock' });
-      }
+      const chain = buildProviderChain(requested, input.model);
 
       for (const step of chain) {
         const provider = step.provider;

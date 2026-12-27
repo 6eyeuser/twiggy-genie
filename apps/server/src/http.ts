@@ -264,6 +264,33 @@ export function createServerApp(services: Services) {
       return;
     }
 
+    // ---- public group order routes (friends join by code without logging in) ----
+    {
+      const gm = /^\/api\/group-orders\/([^/]+)$/.exec(path);
+      if (gm && method === 'GET') {
+        const code = decodeURIComponent(gm[1]!);
+        const qt = bearer(req);
+        let viewer: string | undefined;
+        if (qt) {
+          const u = await services.resolveToken(qt).catch(() => null);
+          if (u) viewer = u.id;
+        }
+        sendJson(req, res, services, 200, await services.getGroupOrderByCode(code, viewer));
+        return;
+      }
+      const gi = /^\/api\/group-orders\/([^/]+)\/items$/.exec(path);
+      if (gi && method === 'POST') {
+        const body = (await readJson(req)) as any;
+        sendJson(req, res, services, 201, await services.addGroupOrderItem(decodeURIComponent(gi[1]!), body));
+        return;
+      }
+      const gd = /^\/api\/group-orders\/([^/]+)\/items\/([^/]+)$/.exec(path);
+      if (gd && method === 'DELETE') {
+        sendJson(req, res, services, 200, await services.removeGroupOrderItem(decodeURIComponent(gd[1]!), decodeURIComponent(gd[2]!)));
+        return;
+      }
+    }
+
     // ---- authenticated routes ----
     const { user, token } = await requireUser(req);
 
@@ -372,6 +399,20 @@ export function createServerApp(services: Services) {
           page_size: q.get('page_size') ? Number(q.get('page_size')) : 50,
         };
         sendJson(req, res, services, 200, await services.getMenu(user.id, input));
+        return;
+      }
+    }
+
+    // ---- group orders (host) ----
+    if (method === 'POST' && path === '/api/group-orders') {
+      const body = (await readJson(req)) as any;
+      sendJson(req, res, services, 201, await services.createGroupOrder(user.id, body));
+      return;
+    }
+    {
+      const gc = /^\/api\/group-orders\/([^/]+)\/checkout$/.exec(path);
+      if (gc && method === 'POST') {
+        sendJson(req, res, services, 200, await services.checkoutGroupOrder(user.id, decodeURIComponent(gc[1]!)));
         return;
       }
     }
