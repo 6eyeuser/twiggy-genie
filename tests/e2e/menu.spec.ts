@@ -86,8 +86,11 @@ test('scroll view keeps the stage pinned while the track moves horizontally', as
   await page.getByRole('button', { name: /scroll view/i }).click();
   await expect(page.locator('.scroll-stage')).toBeVisible();
   const stage = page.locator('.scroll-stage');
+  // engage sticky first
+  await page.mouse.wheel(0, 400);
+  await page.waitForTimeout(300);
   const topBefore = await stage.evaluate((el) => el.getBoundingClientRect().top);
-  // scroll down a bit
+  // scroll down a bit more
   await page.mouse.wheel(0, 800);
   await page.waitForTimeout(300);
   const topAfter = await stage.evaluate((el) => el.getBoundingClientRect().top);
