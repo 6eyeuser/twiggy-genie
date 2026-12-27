@@ -30,6 +30,26 @@ const STOP_WORDS = new Set([
 
 const ALLERGEN_TOKEN_RE = /^(egg|eggs|peanuts?|groundnuts?|dairy|milk|gluten|wheat|soy|soya|tofu|paneer|cheese|tree|nut|nuts|shellfish|prawns?|shrimp)$/;
 
+/** Command/filler phrases that must never reach the dish search query. */
+const FILLER_PHRASES = [
+  'add a', 'add an', 'order a', 'order an', 'get me', 'i want', 'give me', 'search for', 'show me',
+  'near me', 'kar do', 'mujhe ek', 'mujhe', 'chahiye', 'please', 'pls', 'bro', 'bhai', 'nearby',
+];
+
+/**
+ * Strip intent and filler words so "Add a masala dosa" becomes "masala dosa"
+ * and "Biryani near me" becomes "biryani".
+ */
+export function normaliseFoodQuery(input: string): string {
+  let t = normaliseUserText(input);
+  for (const phrase of [...FILLER_PHRASES].sort((a, b) => b.length - a.length)) {
+    const escaped = phrase.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    t = t.replace(new RegExp(`(^|\\s)${escaped}(?=\\s|$)`, 'g'), ' ');
+  }
+  t = t.replace(/\b(add|adds|order|get|give|find|show|search|please|pls|bro|bhai|ek|mujhe|chahiye|near|nearby|me|kar|do|want|i|a|an|the)\b/g, ' ');
+  return t.replace(/\s+/g, ' ').trim();
+}
+
 const ALLERGEN_HINT_WORDS = /\b(egg|eggs|peanut|peanuts|groundnut|prawn|prawns|shrimp|shellfish|milk|dairy|paneer|cheese|gluten|wheat|soy|soya|tofu|chicken|mutton)\b/;
 
 interface RequestInfo {
@@ -64,8 +84,8 @@ function analyseRequest(message: string): RequestInfo {
   const allergen = ALLERGEN_HINT_WORDS.exec(t);
   if (allergen) info.allergenHint = allergen[1]!;
 
-  // dish-ish tokens (singularised, stop words removed)
-  const tokens = t
+  // dish-ish tokens: strip command/filler words first, then remove stop words and singularise
+  const tokens = normaliseFoodQuery(message)
     .replace(/[^a-z0-9\s]/g, ' ')
     .split(/\s+/)
     .filter((w) => w.length > 2 && !STOP_WORDS.has(w) && !/^\d+$/.test(w))
@@ -440,13 +460,13 @@ export async function runMockPlanner(ctx: TurnContext): Promise<void> {
   const quantity = ctx.parsed.quantity ?? 1;
 
   if (info.restaurantQuery) {
-    const res = await ctx.callTool('search_restaurants', { query: info.restaurantQuery, page_size: 5, open_now: true });
+    const res = await ctx.callTool('search_restaurants', { query: info.restaurantQuery, page_size: 5, open_now: true, match_restaurant: true });
     if (!res.ok) {
       ctx.reply(`I could not search right now: ${res.error?.message ?? 'unknown error'}`);
       return;
     }
     if (!res.data.restaurants.length) {
-      const alt = await ctx.callTool('search_restaurants', { query: info.restaurantFallback, page_size: 5, open_now: true });
+      const alt = await ctx.callTool('search_restaurants', { query: info.restaurantFallback, page_size: 5, open_now: true, match_restaurant: true });
       const names = alt.ok ? alt.data.restaurants.map((r: any) => r.name) : [];
       ctx.reply(
         `I could not find a restaurant called "${info.restaurantQuery}" in ${ctx.profile.city}.` +
@@ -467,15 +487,56 @@ export async function runMockPlanner(ctx: TurnContext): Promise<void> {
   if (ctx.parsed.spicy) searchArgs.spice_level = 3;
   if (ctx.parsed.max_eta_minutes) searchArgs.max_eta_minutes = ctx.parsed.max_eta_minutes;
 
-  const res = await ctx.callTool('search_restaurants', searchArgs);
+  let res = await ctx.callTool('search_restaurants', searchArgs);
   if (!res.ok) {
     ctx.reply(`I could not search right now: ${res.error?.message ?? 'unknown error'}`);
+    return;
+  }
+
+  // If open_now=true hides every match, retry without it and list the places that carry it.
+  let closedFallback = false;
+  if (res.data.restaurants.length === 0 && searchArgs.open_now === true) {
+    const retryArgs: Record<string, unknown> = { ...searchArgs };
+    delete retryArgs.open_now;
+    const retry = await ctx.callTool('search_restaurants', retryArgs);
+    if (retry.ok && retry.data.restaurants.length) {
+      res = retry;
+      closedFallback = true;
+    }
+  }
+  if (closedFallback && res.data.restaurants.length) {
+    const names = res.data.restaurants
+      .slice(0, 3)
+      .map((r: any) => `${r.name} (${r.city ?? ctx.profile.city})`)
+      .join(', ');
+    const openTimes = res.data.restaurants
+      .map((r: any) => String(r.open_hours ?? '').split('-')[0])
+      .filter(Boolean)
+      .sort();
+    const nextOpen = openTimes[0] ?? '10:00';
+    ctx.reply(`No open restaurant in ${ctx.profile.city} matches "${info.query ?? info.cuisine ?? 'that'}" right now. These places carry it, but they are closed at the moment: ${names}. They open at ${nextOpen} IST.`);
     return;
   }
 
   if (info.query && res.data.suggested_query && res.data.restaurants.length === 0) {
     ctx.reply(`Did you mean ${res.data.suggested_query}?`);
     return;
+  }
+
+  // Still nothing in the profile city: look in other cities and name the places that carry it.
+  if (res.data.restaurants.length === 0 && info.query) {
+    const crossArgs: Record<string, unknown> = { page_size: 5, all_cities: true, query: info.query };
+    if (info.cuisine) crossArgs.cuisine = info.cuisine;
+    const cross = await ctx.callTool('search_restaurants', crossArgs);
+    if (cross.ok && cross.data.restaurants.length) {
+      const names = cross.data.restaurants
+        .slice(0, 3)
+        .map((r: any) => `${r.name} (${r.city})`)
+        .join(', ');
+      const firstDishes = (cross.data.restaurants[0].matching_dishes ?? []).slice(0, 2).map((d: any) => d.name).join(', ');
+      ctx.reply(`No restaurant in ${ctx.profile.city} carries "${info.query}" right now. These places in other cities have ${firstDishes}: ${names}.`);
+      return;
+    }
   }
 
   // browse-style request: show the result cards and wait for the user ("add the second one") (H2/H3)

@@ -186,6 +186,9 @@ export interface Services {
   // genie chat state (not commerce data)
   getAgentState(userId: string, conversationId: string): Promise<{ conversation_id: string; state: any; messages: Array<{ role: string; content: any }> }>;
   saveAgentState(userId: string, conversationId: string, state: any, messages: Array<{ role: string; content: any }>): Promise<void>;
+  listConversations(userId: string): Promise<Array<{ id: string; title: string; updated_at: string; message_count: number }>>;
+  getConversation(userId: string, conversationId: string): Promise<{ id: string; title: string; updated_at: string | null; message_count: number; messages: Array<{ role: string; content: any }> }>;
+  deleteConversation(userId: string, conversationId: string): Promise<void>;
 }
 
 export function createServices(handle: DbHandle, config: AppConfig): Services {
@@ -711,7 +714,9 @@ export function createServices(handle: DbHandle, config: AppConfig): Services {
     const page = input.page ?? 1;
     const pageSize = input.page_size ?? 10;
 
-    const restRows = await db.select().from(schema.restaurants).where(eq(schema.restaurants.city, city)).orderBy(asc(schema.restaurants.id));
+    const restRows = input.all_cities === true
+      ? await db.select().from(schema.restaurants).orderBy(asc(schema.restaurants.id))
+      : await db.select().from(schema.restaurants).where(eq(schema.restaurants.city, city)).orderBy(asc(schema.restaurants.id));
     if (restRows.length === 0) {
       return {
         ok: true as const,
@@ -755,6 +760,11 @@ export function createServices(handle: DbHandle, config: AppConfig): Services {
       if (input.min_rating != null && r.rating < input.min_rating) continue;
 
       const restaurantNameMatch = qTokens.length > 0 ? matchTextTokens(`${r.name} ${r.cuisine}`, qTokens) : { matched: true, score: 0, weak: false };
+      // A multi-word restaurant-name query ("Dosa Junction") or an explicit match_restaurant flag
+      // matches the whole menu. A single generic dish word ("biryani") must match a dish name.
+      const nameAllowsAll = qTokens.length > 0 && restaurantNameMatch.matched && !restaurantNameMatch.weak && (input.match_restaurant === true || qTokens.length >= 2);
+      const etaLocation = input.all_cities === true ? userLocationFor(profile, r.city) : location;
+      const etaCentroid = input.all_cities === true ? centroidOf(r.city) : centroidOf(city);
       const dishes = byRestaurant.get(r.id) ?? [];
       const matching: DishOut[] = [];
       const weakDishes: DishOut[] = [];
@@ -770,7 +780,7 @@ export function createServices(handle: DbHandle, config: AppConfig): Services {
         if (input.max_price != null && d.pricePaise > input.max_price * 100) continue;
         if (input.spice_level != null && d.spiceLevel < input.spice_level) continue;
         if (merged.maxTotalPaise !== null && d.pricePaise > merged.maxTotalPaise) continue;
-        if (qTokens.length > 0 && !restaurantNameMatch.matched) {
+        if (qTokens.length > 0 && !nameAllowsAll) {
           const m = matchTextTokens(`${d.name} ${baseDishName(d.name)}`, qTokens);
           if (!m.matched) continue;
           if (m.weak) {
@@ -784,8 +794,8 @@ export function createServices(handle: DbHandle, config: AppConfig): Services {
         const eta = estimateEta({
           prepMinutes: d.prepMinutes,
           restaurant: { lat: r.lat, lng: r.lng },
-          userLocation: location,
-          cityCentroid: centroidOf(city),
+          userLocation: etaLocation,
+          cityCentroid: etaCentroid,
           speedKmh: config.travelSpeedKmh,
         }).etaMinutes;
         if (input.max_eta_minutes != null && eta > input.max_eta_minutes) continue;
@@ -809,7 +819,7 @@ export function createServices(handle: DbHandle, config: AppConfig): Services {
           const would = dishes.some(
             (d) =>
               checkDish(dishSafety(d), { diet: merged.diet, excludeAllergens: merged.excludeAllergens }).allowed &&
-              (restaurantNameMatch.matched || matchTextTokens(`${d.name} ${baseDishName(d.name)}`, qTokens).matched),
+              (nameAllowsAll || matchTextTokens(`${d.name} ${baseDishName(d.name)}`, qTokens).matched),
           );
           if (would) blockedByOpen.push({ open_hours: r.openHours });
         }
@@ -1334,6 +1344,76 @@ export function createServices(handle: DbHandle, config: AppConfig): Services {
     });
   }
 
+  const QUOTA_CONVERSATION = '__quota__';
+  function messageText(content: any): string {
+    if (typeof content === 'string') return content;
+    if (content && typeof content === 'object' && typeof content.text === 'string') return content.text;
+    return '';
+  }
+  function conversationTitle(msgs: Array<{ role: string; content: any }>): string {
+    const firstUser = msgs.find((m) => m.role === 'user' && messageText(m.content).trim());
+    const raw = (firstUser ? messageText(firstUser.content) : messageText(msgs[0]?.content ?? '')).replace(/\s+/g, ' ').trim();
+    if (!raw) return 'New chat';
+    if (raw.length <= 40) return raw;
+    return `${raw.slice(0, 39).trimEnd()}…`;
+  }
+
+  async function listConversations(userId: string) {
+    const rows = await db
+      .select()
+      .from(schema.chatMessages)
+      .where(eq(schema.chatMessages.userId, userId))
+      .orderBy(asc(schema.chatMessages.createdAt));
+    const groups = new Map<string, Array<{ role: string; content: any; createdAt: Date }>>();
+    for (const row of rows) {
+      if (row.conversationId === QUOTA_CONVERSATION) continue;
+      const list = groups.get(row.conversationId) ?? [];
+      list.push({ role: row.role, content: row.content, createdAt: row.createdAt });
+      groups.set(row.conversationId, list);
+    }
+    return [...groups.entries()]
+      .map(([id, msgs]) => {
+        const last = msgs[msgs.length - 1]!;
+        return {
+          id,
+          title: conversationTitle(msgs),
+          updated_at: last.createdAt.toISOString(),
+          message_count: msgs.length,
+        };
+      })
+      .sort((a, b) => b.updated_at.localeCompare(a.updated_at));
+  }
+
+  async function getConversation(userId: string, conversationId: string) {
+    if (conversationId === QUOTA_CONVERSATION) {
+      throw new DomainError('NOT_FOUND', 'Conversation not found.', 'Check the conversation id.');
+    }
+    const msgs = await db
+      .select()
+      .from(schema.chatMessages)
+      .where(and(eq(schema.chatMessages.userId, userId), eq(schema.chatMessages.conversationId, conversationId)))
+      .orderBy(asc(schema.chatMessages.createdAt));
+    const messages = msgs.map((m) => ({ role: m.role, content: m.content }));
+    const last = msgs[msgs.length - 1];
+    return {
+      id: conversationId,
+      title: conversationTitle(messages),
+      updated_at: last ? last.createdAt.toISOString() : null,
+      message_count: messages.length,
+      messages,
+    };
+  }
+
+  async function deleteConversation(userId: string, conversationId: string) {
+    if (conversationId === QUOTA_CONVERSATION) {
+      throw new DomainError('NOT_FOUND', 'Conversation not found.', 'Check the conversation id.');
+    }
+    await db.transaction(async (tx) => {
+      await tx.delete(schema.chatMessages).where(and(eq(schema.chatMessages.userId, userId), eq(schema.chatMessages.conversationId, conversationId)));
+      await tx.delete(schema.agentState).where(and(eq(schema.agentState.userId, userId), eq(schema.agentState.conversationId, conversationId)));
+    });
+  }
+
   function consumeChatQuota(userId: string): { allowed: boolean; scope?: 'minute' | 'day'; retryAfterMinutes?: number; retryAfterDays?: number } {
     const now = clock.now().getTime();
     const minuteOk = chatMinuteLimiter.take(userId, now);
@@ -1385,5 +1465,8 @@ export function createServices(handle: DbHandle, config: AppConfig): Services {
     tickActiveOrders,
     getAgentState,
     saveAgentState,
+    listConversations,
+    getConversation,
+    deleteConversation,
   };
 }

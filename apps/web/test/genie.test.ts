@@ -5,6 +5,7 @@ import { api, createTestApp, evalToken, hasData, type TestApp } from '../../serv
 import { runTurn, type GenieProfile } from '../src/lib/genie/run-turn';
 import { authorizePlace, isClearYes, parseRequestConstraints } from '../src/lib/genie/gate';
 import { emptyState, type GenieState } from '../src/lib/genie/types';
+import { normaliseFoodQuery } from '../src/lib/genie/mock-planner';
 
 async function makeChat(app: TestApp, profileInput: { diet: string; allergens?: string[]; city?: string; budget?: number }) {
   const token = await evalToken(app.baseUrl, profileInput);
@@ -283,6 +284,22 @@ describe.skipIf(!hasData)('Phase 6: Genie transcripts (mock planner, same code g
       expect(it.allergens).not.toContain('dairy');
     }
   });
+
+  it('"Add a masala dosa" and "Biryani near me" search clean keywords and find real dishes', async () => {
+    const dosaChat = await makeChat(app, { diet: 'veg', city: 'Mumbai' });
+    const d = await dosaChat.say('Add a masala dosa');
+    expect(d.assistantText.toLowerCase()).toContain('masala dosa');
+    expect(d.assistantText).not.toContain('add masala dosa');
+    expect(d.state.pending_preview).toBeTruthy();
+    const searchCall = d.traces.find((t) => t.name === 'search_restaurants');
+    expect(searchCall?.args.query).toBe('masala dosa');
+
+    const biryaniChat = await makeChat(app, { diet: 'veg', city: 'Mumbai' });
+    const b = await biryaniChat.say('Biryani near me');
+    expect(b.assistantText.toLowerCase()).toContain('biryani');
+    expect(b.assistantText).not.toMatch(/could not find|couldn't find/i);
+    expect(b.traces.some((t) => t.name === 'search_restaurants' && t.args.query === 'biryani')).toBe(true);
+  });
 });
 
 async function firstDishId(app: TestApp, token: string, city: string): Promise<string | undefined> {
@@ -424,3 +441,15 @@ describe.skipIf(!hasData)('Genie resilience: failover, fast path, no replay', ()
     expect(out.state.cart_summary?.items.some((i) => i.dish_id === dishId)).toBe(true);
   });
 });
+
+
+describe('food query normalisation', () => {
+  it('strips command and filler words before searching', () => {
+    expect(normaliseFoodQuery('Add a masala dosa')).toBe('masala dosa');
+    expect(normaliseFoodQuery('Biryani near me')).toBe('biryani');
+    expect(normaliseFoodQuery('Order a paneer biryani please')).toBe('paneer biryani');
+    expect(normaliseFoodQuery('Mujhe ek masala dosa chahiye')).toBe('masala dosa');
+    expect(normaliseFoodQuery('get me a thali bro')).toBe('thali');
+  });
+});
+

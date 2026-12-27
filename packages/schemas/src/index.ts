@@ -195,6 +195,8 @@ export const searchRestaurantsInputSchema = z.object({
   city: z.string().trim().max(60).optional().describe('City filter. Defaults to the profile city.'),
   page: z.number().int().min(1).max(1000).default(1),
   page_size: z.number().int().min(1).max(50).default(10),
+  all_cities: z.boolean().optional().describe('Search every city when the profile city has no match.'),
+  match_restaurant: z.boolean().optional().describe('True when the query is a restaurant name, so all safe dishes at that restaurant match.'),
   ...constraintFields,
 });
 export type SearchRestaurantsInput = z.infer<typeof searchRestaurantsInputSchema>;

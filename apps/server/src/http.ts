@@ -422,6 +422,24 @@ export function createServerApp(services: Services) {
       }
     }
 
+    // ---- genie conversations (history grouped by conversation_id) ----
+    if (path === '/api/conversations' && method === 'GET') {
+      sendJson(req, res, services, 200, { conversations: await services.listConversations(user.id) });
+      return;
+    }
+    {
+      const m = /^\/api\/conversations\/([^/]+)$/.exec(path);
+      if (m && method === 'GET') {
+        sendJson(req, res, services, 200, await services.getConversation(user.id, decodeURIComponent(m[1]!)));
+        return;
+      }
+      if (m && method === 'DELETE') {
+        await services.deleteConversation(user.id, decodeURIComponent(m[1]!));
+        sendJson(req, res, services, 200, { ok: true });
+        return;
+      }
+    }
+
     // ---- genie chat state (not commerce; commerce still goes through MCP) ----
     if (path === '/api/agent/state' && method === 'GET') {
       const cid = url.searchParams.get('conversation_id') || 'default';

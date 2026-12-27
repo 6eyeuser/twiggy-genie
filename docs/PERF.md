@@ -21,7 +21,7 @@
    - `GET /api/restaurants` and `GET /api/restaurants/[id]/menu`: `Cache-Control: private, no-store`. These responses are filtered by the logged-in user's diet and allergens, so a shared CDN cache would leak or show wrong dishes.
    - Cart, orders, profile and agent routes stay `no-store`.
 4. **Genie latency**
-   - A 429 no longer waits 5-15 s on one provider. `backoffFetch()` retries at most once, with at most 800 ms wait, then the provider chain moves on.
+   - A 429 no longer waits 5-15 s on one provider. `backoffFetch()` does 0 retries by default and the SDK retry count defaults to 0, so the provider chain fails over immediately.
    - A failed chain now goes to the local planner instead of showing an error bubble.
 
 ## Measured timings

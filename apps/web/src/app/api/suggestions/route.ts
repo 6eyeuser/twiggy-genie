@@ -52,18 +52,18 @@ export async function GET(req: Request) {
   };
   const suggestions: Chip[] = [];
   if (timeBucket === 'breakfast') {
-    suggestions.push({ label: 'South Indian breakfast', query: '', cuisine: 'South Indian', reason: 'It is breakfast time in ' + city });
-    suggestions.push({ label: 'Something light and warm', query: 'idli', reason: 'A gentle start to the day' });
+    suggestions.push({ label: 'Breakfast under ₹250', query: '', max_price: '250', reason: 'It is breakfast time in ' + city });
+    suggestions.push({ label: 'Veg breakfast in 30 minutes', query: '', veg: '1', max_eta: '30', reason: 'A gentle start to the day' });
   } else if (timeBucket === 'lunch') {
     // Structured filters: the phrase "jain lunch in 30 minutes" is not a dish name.
     suggestions.push({ label: 'Jain lunch in 30 minutes', query: '', diet: 'jain', max_eta: '30', reason: 'Jain-safe food that arrives in 30 minutes in ' + city });
     suggestions.push({ label: 'Quick thali', query: 'thali', reason: 'Fast and filling for lunch' });
   } else if (timeBucket === 'dinner') {
     suggestions.push({ label: 'Something spicy under ₹300', query: '', max_price: '300', reason: 'Dinner time in ' + city });
-    suggestions.push({ label: 'Biryani for dinner', query: 'biryani', reason: 'Evening favourite' });
+    suggestions.push({ label: 'Dinner under ₹250', query: '', max_price: '250', reason: 'Evening value in ' + city });
   } else {
-    suggestions.push({ label: 'Late-night snack', query: 'samosa', reason: 'Late night in ' + city + ' — open restaurants only' });
-    suggestions.push({ label: 'Something sweet', query: '', cuisine: 'Desserts', reason: 'A late-night treat' });
+    suggestions.push({ label: 'Late-night bites under ₹250', query: '', max_price: '250', reason: 'Late night in ' + city + ' — open restaurants only' });
+    suggestions.push({ label: 'Something veg under ₹250', query: '', veg: '1', max_price: '250', reason: 'A late-night treat' });
   }
   if (rainy) suggestions.unshift({ label: 'Hot and comforting', query: 'curry', reason: 'It is raining in ' + city });
   if (hot) suggestions.push({ label: 'Something cool', query: 'salad', reason: 'It is hot (' + Math.round(tempC!) + '°C) in ' + city });
