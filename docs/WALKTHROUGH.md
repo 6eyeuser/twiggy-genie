@@ -247,8 +247,8 @@ pnpm test                         -> 11 files, 146 tests passed
 pnpm --filter @twiggy/web build   -> compiled; routes /, /login, /signup, /discover, /restaurants/[id],
                                      /restaurants/[id]/dishes/[dishId], /cart, /orders, /orders/[id], /chat,
                                      /profile, /tokens, /styleguide, /credits + /api/* proxies
-pnpm e2e tests/e2e/menu.spec.ts   -> 2 passed (book/scroll/dish at 1440; reduced-motion plain list)
-pnpm e2e tests/e2e/order.spec.ts  -> 1 passed in 28.3 s (phone width: 3-step signup -> discover -> chat ->
+pnpm e2e                          -> 3 passed (40.1 s): menu book/scroll/dish at 1440, reduced-motion plain
+                                     list, and phone width order flow (3-step signup -> discover -> chat ->
                                      preview -> "Yes, place it" -> order placed -> live order -> Delivered)
 ```
 
@@ -312,4 +312,4 @@ the mock planner passes the same intent, and the same path passed for #03 on rea
 
 - Live signup/login/order on the Vercel URL: needs the Render server. Until then `/api/*` proxies return 5xx.
 - Full 40-intent real-model evals and the real-LLM scenario scripts (quota).
-- `pnpm e2e` full run in one command after the last fix (the two specs passed when run per file).
+

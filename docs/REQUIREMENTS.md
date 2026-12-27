@@ -63,7 +63,7 @@ Screenshots: `docs/screenshots/` at 1440x900 and 375x812 / 390x844.
 ## Part 7 - quality, tests, screenshots
 
 - `pnpm typecheck` pass, `pnpm lint` clean, `pnpm test` 146 passed (11 files), `pnpm --filter @twiggy/web build`
-  pass, `pnpm e2e` 3 tests passed (order flow at phone width, menu book/scroll/dish, reduced motion).
+  pass, `pnpm e2e` 3 passed (40.1 s) in one run: order flow at phone width, menu book/scroll/dish, reduced motion.
 - Two review rounds were done on the live UI screenshots: first round fixed the auth scene SVG transforms, the
   chat layout CSS, the unstyled default text input, missing menu ETA, and Discover's URL replace race; second
   round fixed chat result suggestion noise (`suggested_query` only when 0 results), the chat confirm message

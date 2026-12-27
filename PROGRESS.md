@@ -28,8 +28,7 @@ pnpm e2e tests/e2e/menu.spec.ts   -> 2 passed
 pnpm e2e tests/e2e/order.spec.ts  -> 1 passed (signup -> chat -> preview -> confirm -> live order -> Delivered)
 ```
 
-`pnpm e2e` was run per file after the last fixes; the full run before the chat-confirm fix was 2 passed / 1
-failed, and the failed test passed after the fix.
+`pnpm e2e` (full run after all fixes): 3 passed (40.1 s).
 
 ## Live deployment
 
