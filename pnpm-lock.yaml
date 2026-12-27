@@ -185,6 +185,9 @@ importers:
 
   .:
     dependencies:
+      '@node-rs/argon2':
+        specifier: ^2.2.2
+        version: 2.2.2
       playwright:
         specifier: ^1.66.1
         version: 1.66.1
@@ -253,6 +256,9 @@ importers:
       '@modelcontextprotocol/client':
         specifier: ^2.6.0
         version: 2.6.0
+      esbuild:
+        specifier: ^0.28.2
+        version: 0.28.2
 
   apps/web:
     dependencies:

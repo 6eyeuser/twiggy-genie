@@ -94,6 +94,35 @@ interface NoticeMessage {
 }
 type ChatItem = TextMessage | CardMessage | PreviewMessage | OrderMessage | ErrorMessage | NoticeMessage;
 
+interface ConversationSummary {
+  id: string;
+  title: string;
+  updated_at: string;
+  message_count: number;
+}
+
+function historyGroup(iso: string): 'Today' | 'Yesterday' | 'Earlier' {
+  const d = new Date(iso);
+  const now = new Date();
+  const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+  const t = d.getTime();
+  if (t >= startOfToday) return 'Today';
+  if (t >= startOfToday - 86400_000) return 'Yesterday';
+  return 'Earlier';
+}
+
+function relativeTime(iso: string): string {
+  const diff = Math.max(0, Date.now() - new Date(iso).getTime());
+  const mins = Math.floor(diff / 60_000);
+  if (mins < 1) return 'just now';
+  if (mins < 60) return `${mins}m ago`;
+  const hrs = Math.floor(mins / 60);
+  if (hrs < 24) return `${hrs}h ago`;
+  const days = Math.floor(hrs / 24);
+  if (days < 7) return `${days}d ago`;
+  return new Date(iso).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
+}
+
 const SUGGESTIONS = [
   'Something spicy under ₹300',
   'Jain dinner in 30 minutes',
@@ -116,10 +145,16 @@ export function ChatClient() {
   const [added, setAdded] = useState<Set<string>>(new Set());
   const [pendingReplace, setPendingReplace] = useState<CardDish | null>(null);
   const [geniePose, setGeniePose] = useState<GeniePose>('idle');
+  const [conversations, setConversations] = useState<ConversationSummary[]>([]);
+  const [activeId, setActiveId] = useState<string | null>(null);
+  const [historyOpen, setHistoryOpen] = useState(false);
+  const [historyCollapsed, setHistoryCollapsed] = useState(false);
+  const [loadingConversation, setLoadingConversation] = useState(false);
   const { toasts, push } = useToasts();
   const listRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const demoNoticeShown = useRef(false);
+  const bootedRef = useRef(false);
 
   const scrollBottom = () => {
     requestAnimationFrame(() => {
@@ -127,24 +162,105 @@ export function ChatClient() {
     });
   };
 
-  // load history + cart on mount
+  const syncUrl = (id: string) => {
+    try {
+      const url = new URL(window.location.href);
+      url.searchParams.set('c', id);
+      window.history.replaceState({}, '', url.toString());
+    } catch { /* ignore */ }
+  };
+
+  const toChatItems = (msgs: Array<{ role: string; content: unknown }>): ChatItem[] => {
+    return msgs
+      .filter((m) => (m.role === 'user' || m.role === 'assistant') && typeof m.content === 'string' && String(m.content).trim() !== '')
+      .slice(-60)
+      .map((m) => ({
+        kind: 'text' as const,
+        id: uid(),
+        role: m.role === 'user' ? ('user' as const) : ('assistant' as const),
+        content: String(m.content),
+      }));
+  };
+
+  const refreshConversations = async (): Promise<ConversationSummary[]> => {
+    try {
+      const res = await fetch('/api/conversations');
+      if (!res.ok) return [];
+      const data = await res.json();
+      const list: ConversationSummary[] = Array.isArray(data.conversations) ? data.conversations : [];
+      setConversations(list);
+      return list;
+    } catch {
+      return [];
+    }
+  };
+
+  const openConversation = async (id: string, closeDrawer = true) => {
+    setActiveId(id);
+    syncUrl(id);
+    setTraces([]);
+    setLoadingConversation(true);
+    if (closeDrawer) setHistoryOpen(false);
+    try {
+      const res = await fetch(`/api/conversations/${encodeURIComponent(id)}`);
+      if (res.ok) {
+        const data = await res.json();
+        setItems(toChatItems(Array.isArray(data.messages) ? data.messages : []));
+      } else {
+        setItems([]);
+      }
+    } catch {
+      setItems([]);
+    } finally {
+      setLoadingConversation(false);
+    }
+  };
+
+  const newChat = () => {
+    const id = crypto.randomUUID();
+    setActiveId(id);
+    syncUrl(id);
+    setItems([]);
+    setTraces([]);
+    setHistoryOpen(false);
+    setInput('');
+    inputRef.current?.focus();
+  };
+
+  const deleteConversation = async (id: string) => {
+    try {
+      await fetch(`/api/conversations/${encodeURIComponent(id)}`, { method: 'DELETE' });
+    } catch { /* ignore */ }
+    setConversations((prev) => prev.filter((c) => c.id !== id));
+    if (id === activeId) newChat();
+  };
+
+  const toggleHistory = () => {
+    if (typeof window !== 'undefined' && window.matchMedia('(max-width: 960px)').matches) {
+      setHistoryOpen((v) => !v);
+    } else {
+      setHistoryCollapsed((v) => !v);
+    }
+  };
+
+  // load the URL conversation (or the most recent one) and the cart on mount
   useEffect(() => {
+    if (bootedRef.current) return;
+    bootedRef.current = true;
     (async () => {
+      const urlId = new URLSearchParams(window.location.search).get('c');
+      const list = await refreshConversations();
+      const id = urlId || (list.length ? list[0]!.id : crypto.randomUUID());
+      setActiveId(id);
+      syncUrl(id);
       try {
-        const [stRes, cartRes] = await Promise.all([fetch('/api/agent/state?conversation_id=default'), fetch('/api/cart')]);
-        if (stRes.ok) {
-          const st = await stRes.json();
-          const msgs: Array<{ role: string; content: string }> = Array.isArray(st.messages) ? st.messages : [];
-          if (msgs.length) {
-            setItems(
-              msgs.slice(-30).map((m) => ({
-                kind: 'text' as const,
-                id: uid(),
-                role: m.role === 'user' ? ('user' as const) : ('assistant' as const),
-                content: m.content,
-              })),
-            );
-          }
+        const [convRes, cartRes] = await Promise.all([
+          fetch(`/api/conversations/${encodeURIComponent(id)}`),
+          fetch('/api/cart'),
+        ]);
+        if (convRes.ok) {
+          const conv = await convRes.json();
+          setItems(toChatItems(Array.isArray(conv.messages) ? conv.messages : []));
         }
         if (cartRes.ok) {
           const c = await cartRes.json().catch(() => null);
@@ -193,19 +309,25 @@ export function ChatClient() {
   const send = async (text?: string) => {
     const message = (text ?? input).trim();
     if (!message || sending) return;
+    const cid = activeId || crypto.randomUUID();
+    if (!activeId) {
+      setActiveId(cid);
+      syncUrl(cid);
+    }
     setInput('');
     setSending(true);
     setGeniePose('thinking');
     setTraces([]);
     setItems((prev) => [...prev, { kind: 'text', id: uid(), role: 'user', content: message }, { kind: 'text', id: uid(), role: 'assistant', content: '' }]);
     scrollBottom();
+    let aid = '';
     try {
       const controller = new AbortController();
       const timeout = setTimeout(() => controller.abort(), 20000);
       const res = await fetch('/api/agent', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ message, conversation_id: 'default' }),
+        body: JSON.stringify({ message, conversation_id: cid }),
         signal: controller.signal,
       });
       clearTimeout(timeout);
@@ -233,7 +355,7 @@ export function ChatClient() {
       let buf = '';
       let assistantText = '';
       // create a stable assistant message id for streaming updates
-      const aid = uid();
+      aid = uid();
       setItems((prev) => {
         const next = [...prev];
         const last = next[next.length - 1];
@@ -328,23 +450,89 @@ export function ChatClient() {
       scrollBottom();
     } catch (e) {
       const msg = e instanceof Error && e.name === 'AbortError' ? 'Genie took too long to answer (over 20 seconds). Please try again, or use dish search and the buttons.' : 'Cannot reach the server. Check your connection and try again.';
-      setItems((prev) => [...prev, { kind: 'error', id: uid(), message: msg }]);
+      setItems((prev) => [
+        ...prev.filter((m) => !(m.kind === 'text' && m.role === 'assistant' && m.content.trim() === '')),
+        { kind: 'error', id: uid(), message: msg },
+      ]);
       setGeniePose('sorry');
     } finally {
+      // Always clear the thinking state and remove any empty assistant placeholder so no typing bubble stays stuck.
+      setItems((prev) => prev.filter((m) => !(m.kind === 'text' && m.role === 'assistant' && m.content.trim() === '')));
       setSending(false);
       setGeniePose((p) => (p === 'thinking' ? 'idle' : p));
       inputRef.current?.focus();
+      void refreshConversations();
     }
   };
 
   const cartCount = cart?.item_count ?? 0;
   const tracesView = useMemo(() => traces, [traces]);
+  const grouped = useMemo(() => {
+    const groups: Record<'Today' | 'Yesterday' | 'Earlier', ConversationSummary[]> = { Today: [], Yesterday: [], Earlier: [] };
+    for (const c of conversations) groups[historyGroup(c.updated_at)].push(c);
+    return groups;
+  }, [conversations]);
 
   return (
-    <div className="chat-page">
+    <div className={`chat-page ${historyCollapsed ? 'history-collapsed' : ''}`}>
+      <aside className={`chat-history ${historyOpen ? 'open' : ''}`} aria-label="Chat history">
+        <div className="chat-history-head">
+          <h2>Chat History</h2>
+          <button
+            type="button"
+            className="btn btn-sm btn-ghost chat-history-close"
+            onClick={() => {
+              if (typeof window !== 'undefined' && window.matchMedia('(max-width: 960px)').matches) setHistoryOpen(false);
+              else setHistoryCollapsed(true);
+            }}
+            aria-label="Collapse chat history"
+          >
+            ✕
+          </button>
+        </div>
+        <button type="button" className="btn btn-primary btn-block chat-new-btn" onClick={newChat}>+ New Chat</button>
+        <div className="chat-history-list">
+          {conversations.length === 0 && (
+            <p className="small muted" style={{ margin: 0 }}>No saved chats yet. Send a message to start one.</p>
+          )}
+          {(['Today', 'Yesterday', 'Earlier'] as const).map((g) =>
+            grouped[g].length ? (
+              <div key={g} className="chat-group">
+                <div className="chat-group-label">{g}</div>
+                {grouped[g].map((c) => (
+                  <div key={c.id} className={`conversation-item ${c.id === activeId ? 'active' : ''}`}>
+                    <button
+                      type="button"
+                      className="conversation-open"
+                      onClick={() => void openConversation(c.id)}
+                      aria-current={c.id === activeId ? 'true' : undefined}
+                      title={c.title}
+                    >
+                      <span className="conversation-title">{c.title}</span>
+                      <span className="conversation-time">{relativeTime(c.updated_at)} · {c.message_count} msg{c.message_count === 1 ? '' : 's'}</span>
+                    </button>
+                    <button
+                      type="button"
+                      className="conversation-delete"
+                      onClick={() => void deleteConversation(c.id)}
+                      aria-label={`Delete conversation ${c.title}`}
+                      title="Delete chat"
+                    >
+                      ✕
+                    </button>
+                  </div>
+                ))}
+              </div>
+            ) : null,
+          )}
+        </div>
+        <div className="chat-history-foot small muted">Grouped by day. Click a chat to reopen it.</div>
+      </aside>
+      <div className={`chat-backdrop ${historyOpen ? 'show' : ''}`} onClick={() => setHistoryOpen(false)} aria-hidden="true" />
       <div className="chat-main">
         <div className="chat-head">
           <div className="row" style={{ gap: 12 }}>
+            <button type="button" className="btn btn-sm btn-secondary chat-history-toggle" onClick={toggleHistory} aria-label="Toggle chat history">☰ History</button>
             <Genie pose={geniePose} size={56} />
             <div>
               <h1 style={{ fontSize: 'var(--ts-4)', margin: 0 }}>Genie</h1>
@@ -377,7 +565,7 @@ export function ChatClient() {
               <p className="muted">Say what you feel like eating. I check diet and allergies, show real dishes, and only place an order after you confirm.</p>
               <div className="row" style={{ justifyContent: 'center' }}>
                 {SUGGESTIONS.slice(0, 3).map((s) => (
-                  <button key={s} type="button" className="chip" onClick={() => void send(s)}>{s}</button>
+                  <button key={s} type="button" className="chip" disabled={sending || loadingConversation} onClick={() => void send(s)}>{s}</button>
                 ))}
               </div>
             </div>

@@ -1,0 +1,7 @@
+{
+  "name": "server",
+  "buildCommand": "pnpm --filter @twiggy/server build:bundle",
+  "installCommand": "pnpm install --frozen-lockfile",
+  "outputDirectory": ".",
+  "rewrites": [{ "source": "/(.*)", "destination": "/api/index" }]
+}

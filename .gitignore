@@ -39,3 +39,6 @@ docs/screenshots/before/
 # (before/ is ignored; 'after/' is committed so reviewers can diff)
 .vercel
 .env*
+
+# generated Vercel server bundle
+api/index.js
