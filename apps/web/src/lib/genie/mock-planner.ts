@@ -518,11 +518,6 @@ export async function runMockPlanner(ctx: TurnContext): Promise<void> {
     return;
   }
 
-  if (info.query && res.data.suggested_query && res.data.restaurants.length === 0) {
-    ctx.reply(`Did you mean ${res.data.suggested_query}?`);
-    return;
-  }
-
   // Still nothing in the profile city: look in other cities and name the places that carry it.
   if (res.data.restaurants.length === 0 && info.query) {
     const crossArgs: Record<string, unknown> = { page_size: 5, all_cities: true, query: info.query };
@@ -537,6 +532,11 @@ export async function runMockPlanner(ctx: TurnContext): Promise<void> {
       ctx.reply(`No restaurant in ${ctx.profile.city} carries "${info.query}" right now. These places in other cities have ${firstDishes}: ${names}.`);
       return;
     }
+  }
+
+  if (info.query && res.data.suggested_query && res.data.restaurants.length === 0) {
+    ctx.reply(`Did you mean ${res.data.suggested_query}?`);
+    return;
   }
 
   // browse-style request: show the result cards and wait for the user ("add the second one") (H2/H3)

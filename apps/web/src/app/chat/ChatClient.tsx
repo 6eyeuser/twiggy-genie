@@ -260,7 +260,8 @@ export function ChatClient() {
         ]);
         if (convRes.ok) {
           const conv = await convRes.json();
-          setItems(toChatItems(Array.isArray(conv.messages) ? conv.messages : []));
+          // Do not overwrite a message the user already sent while history was loading.
+          setItems((prev) => (prev.length > 0 ? prev : toChatItems(Array.isArray(conv.messages) ? conv.messages : [])));
         }
         if (cartRes.ok) {
           const c = await cartRes.json().catch(() => null);
@@ -371,18 +372,18 @@ export function ChatClient() {
             setMode({ provider: ev.provider, model: ev.model, demo: Boolean(ev.demo), fallback: Boolean(ev.fallback) });
             if (ev.demo && !ev.fallback && !demoNoticeShown.current) {
               demoNoticeShown.current = true;
-              setItems((prev) => [
-                ...prev.slice(0, -1),
-                { kind: 'notice', id: uid(), tone: 'warn', text: 'Demo mode: no LLM key is set, so Genie is using scripted replies. Add GROQ_API_KEY to .env for real answers.' },
-                prev[prev.length - 1]!,
-              ]);
+              setItems((prev) => {
+                const last = prev[prev.length - 1];
+                const notice: NoticeMessage = { kind: 'notice', id: uid(), tone: 'warn', text: 'Demo mode: no LLM key is set, so Genie is using scripted replies. Add GROQ_API_KEY to .env for real answers.' };
+                return last ? [...prev.slice(0, -1), notice, last] : [...prev, notice];
+              });
             } else if (ev.fallback && !demoNoticeShown.current) {
               demoNoticeShown.current = true;
-              setItems((prev) => [
-                ...prev.slice(0, -1),
-                { kind: 'notice', id: uid(), tone: 'default', text: 'The assistant is busy, so I used the built-in food search for this reply.' },
-                prev[prev.length - 1]!,
-              ]);
+              setItems((prev) => {
+                const last = prev[prev.length - 1];
+                const notice: NoticeMessage = { kind: 'notice', id: uid(), tone: 'default', text: 'The assistant is busy, so I used the built-in food search for this reply.' };
+                return last ? [...prev.slice(0, -1), notice, last] : [...prev, notice];
+              });
             }
             break;
           case 'text':
