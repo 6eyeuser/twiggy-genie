@@ -8,6 +8,32 @@ async function freshUser(page: import('@playwright/test').Page) {
   expect(res.status()).toBe(200);
 }
 
+test('direct dish URL /restaurants/R001/dishes/D0004 loads the dish, not DISH NOT FOUND', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await freshUser(page);
+
+  await page.goto('/restaurants/R001/dishes/D0004');
+  await expect(page.getByText(/dish not found/i)).toHaveCount(0);
+  const buyCard = page.locator('.buy-panel > .buy-card').first();
+  await expect(buyCard.getByRole('heading', { name: 'Rava Upma' })).toBeVisible();
+  await expect(buyCard).toContainText('Allergens declared');
+  await expect(buyCard).toContainText('gluten');
+  const addBtn = buyCard.getByRole('button', { name: 'Add to cart' });
+  await expect(addBtn).toBeVisible();
+  await addBtn.click();
+  await expect(buyCard.getByRole('button', { name: /Added to cart/i })).toBeVisible();
+
+  // Click a dish card from the restaurant grid: it must open the full dish detail page.
+  await page.goto('/restaurants/R001');
+  await expect(page.locator('.dish-card').first()).toBeVisible();
+  await page.locator('.dish-card').first().getByRole('link', { name: /^View$/ }).click();
+  await page.waitForURL(/\/restaurants\/R001\/dishes\//);
+  await expect(page.getByText(/dish not found/i)).toHaveCount(0);
+  const card2 = page.locator('.buy-panel > .buy-card').first();
+  await expect(card2.locator('h2.buy-title')).toBeVisible();
+  await expect(card2.getByRole('button', { name: /Add to cart|Added to cart/i })).toBeVisible();
+});
+
 test('menu book, scroll view and dish story work at desktop width', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await freshUser(page);

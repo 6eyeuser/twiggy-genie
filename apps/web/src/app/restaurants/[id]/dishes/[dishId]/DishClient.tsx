@@ -133,8 +133,13 @@ export function DishClient({ restaurantId, dishSlugParam }: { restaurantId: stri
   }, [restaurantId, router]);
 
   const dish = useMemo(() => {
+    // URLs use the dish id (/dishes/D0004); older links use the dish slug or ?dish=id.
     if (dishId) return dishes.find((d) => d.id === dishId) ?? null;
-    return dishes.find((d) => dishSlug(d.name) === dishSlugParam) ?? null;
+    return (
+      dishes.find((d) => d.id === dishSlugParam) ??
+      dishes.find((d) => dishSlug(d.name) === dishSlugParam) ??
+      null
+    );
   }, [dishes, dishId, dishSlugParam]);
 
   // variants: same base name in this restaurant
@@ -375,7 +380,7 @@ export function DishClient({ restaurantId, dishSlugParam }: { restaurantId: stri
                           aria-pressed={active}
                           disabled={!vSafety.allowed}
                           title={vSafety.allowed ? `${label} — ₹${v.price}` : vSafety.reasons[0]?.message ?? 'Not safe for you'}
-                          onClick={() => router.replace(`/restaurants/${restaurantId}/dishes/${dishSlug(v.name)}?dish=${v.id}`, { scroll: false })}
+                          onClick={() => router.replace(`/restaurants/${restaurantId}/dishes/${v.id}?dish=${v.id}`, { scroll: false })}
                         >
                           {label} · ₹{v.price}{!vSafety.allowed ? ' 🔒' : ''}
                         </button>
