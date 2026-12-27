@@ -18,12 +18,24 @@ const PAGE_SIZE = 6;
 interface Filters {
   q: string;
   city: string;
+  diet: string;
   cuisine: string;
   veg: string;
   max_price: string;
   min_rating: string;
   max_eta: string;
   open_now: string;
+}
+
+interface ChipSuggestion {
+  label: string;
+  query: string;
+  reason: string;
+  diet?: string;
+  max_eta?: string;
+  cuisine?: string;
+  max_price?: string;
+  veg?: string;
 }
 
 const HERO_FALLBACK = ['Masala Dosa', 'Paneer Biryani', 'Rasmalai'];
@@ -34,6 +46,7 @@ function qs(f: Filters, page: number): string {
   p.set('page_size', String(PAGE_SIZE));
   if (f.q) p.set('query', f.q);
   if (f.city) p.set('city', f.city);
+  if (f.diet) p.set('diet', f.diet);
   if (f.cuisine) p.set('cuisine', f.cuisine);
   if (f.veg === '1') p.set('veg', 'true');
   if (f.max_price) p.set('max_price', f.max_price);
@@ -48,6 +61,7 @@ export function DiscoverClient({ initial }: { initial: Partial<Filters> }) {
   const [filters, setFilters] = useState<Filters>({
     q: initial.q ?? '',
     city: initial.city ?? 'Delhi',
+    diet: initial.diet ?? '',
     cuisine: initial.cuisine ?? '',
     veg: initial.veg ?? '',
     max_price: initial.max_price ?? '',
@@ -69,24 +83,24 @@ export function DiscoverClient({ initial }: { initial: Partial<Filters> }) {
   const [heroIdx, setHeroIdx] = useState(0);
   const [profile, setProfile] = useState<{ city: string; diet: string; allergens: string[] } | null>(null);
   const [usual, setUsual] = useState<{ dish_id: string; name: string; restaurant_id: string; count: number; price_paise: number } | null>(null);
-  const [suggestions, setSuggestions] = useState<Array<{ label: string; query: string; reason: string }>>([]);
+  const [suggestions, setSuggestions] = useState<ChipSuggestion[]>([]);
+  const [activeChip, setActiveChip] = useState<string | null>(null);
   const { toasts, push } = useToasts();
   const reqId = useRef(0);
 
-  // load profile + usual + suggestions once
+  // load profile + usual once; the two requests run in parallel (no waterfall)
   useEffect(() => {
     (async () => {
+      const [meRes, ordRes] = await Promise.all([fetch('/api/me').catch(() => null), fetch('/api/orders').catch(() => null)]);
       try {
-        const meRes = await fetch('/api/me');
-        if (meRes.ok) {
+        if (meRes?.ok) {
           const me = await meRes.json();
           setProfile({ city: me.profile.city, diet: me.profile.diet, allergens: me.profile.allergens ?? [] });
           if (!initial.city) setFilters((f) => (f.city === 'Delhi' ? { ...f, city: me.profile.city } : f));
         }
       } catch { /* ignore */ }
       try {
-        const ordRes = await fetch('/api/orders');
-        if (ordRes.ok) {
+        if (ordRes?.ok) {
           const data = await ordRes.json();
           const counts = new Map<string, { dish_id: string; name: string; restaurant_id: string; count: number; price_paise: number }>();
           for (const o of data.orders ?? []) {
@@ -180,7 +194,32 @@ export function DiscoverClient({ initial }: { initial: Partial<Filters> }) {
     return () => clearTimeout(t);
   }, [searchText]);
 
-  const set = (key: keyof Filters, value: string) => setFilters((f) => ({ ...f, [key]: value }));
+  const set = (key: keyof Filters, value: string) => {
+    setActiveChip(null);
+    setFilters((f) => ({ ...f, [key]: value }));
+  };
+
+  // Apply a "Right now" chip as real filters (not as a free-text phrase).
+  // Clicking the active chip again turns it off.
+  const applyChip = (s: ChipSuggestion) => {
+    if (activeChip === s.label) {
+      setActiveChip(null);
+      setSearchText('');
+      setFilters((f) => ({ ...f, q: '', diet: '', cuisine: '', max_price: '', max_eta: '', veg: '' }));
+      return;
+    }
+    setActiveChip(s.label);
+    setSearchText(s.query ?? '');
+    setFilters((f) => ({
+      ...f,
+      q: s.query ?? '',
+      diet: s.diet ?? '',
+      cuisine: s.cuisine ?? '',
+      max_price: s.max_price ?? '',
+      max_eta: s.max_eta ?? '',
+      veg: s.veg ?? '',
+    }));
+  };
   const heroDish = hero[heroIdx] ?? HERO_FALLBACK[0]!;
   const hasMore = items.length < total;
 
@@ -208,7 +247,7 @@ export function DiscoverClient({ initial }: { initial: Partial<Filters> }) {
     }
   };
 
-  const activeCount = [filters.cuisine, filters.veg, filters.max_price, filters.min_rating, filters.max_eta, filters.open_now, filters.q].filter(Boolean).length;
+  const activeCount = [filters.diet, filters.cuisine, filters.veg, filters.max_price, filters.min_rating, filters.max_eta, filters.open_now, filters.q].filter(Boolean).length;
 
   return (
     <>
@@ -253,7 +292,7 @@ export function DiscoverClient({ initial }: { initial: Partial<Filters> }) {
           <div className="filter-row" role="search">
             <div className="search-wrap">
               <label htmlFor="f-q" className="sr-only">Search dishes or restaurants</label>
-              <input id="f-q" className="input" type="search" placeholder="Search dish, cuisine or restaurant" value={searchText} onChange={(e) => setSearchText(e.target.value)} />
+              <input id="f-q" className="input" type="search" placeholder="Search dish, cuisine or restaurant" value={searchText} onChange={(e) => { setActiveChip(null); setSearchText(e.target.value); }} />
             </div>
             <label htmlFor="f-city" className="sr-only">City</label>
             <select id="f-city" value={filters.city} onChange={(e) => set('city', e.target.value)}>
@@ -301,7 +340,14 @@ export function DiscoverClient({ initial }: { initial: Partial<Filters> }) {
             <div className="row" style={{ marginTop: 10, gap: 8 }} aria-label="Suggestions for now">
               <span className="small" style={{ fontWeight: 800, textTransform: 'uppercase' }}>Right now:</span>
               {suggestions.map((s) => (
-                <button key={s.label} type="button" className="chip chip-sm chip-yellow" onClick={() => setSearchText(s.query)} title={s.reason}>
+                <button
+                  key={s.label}
+                  type="button"
+                  className={`chip chip-sm chip-yellow ${activeChip === s.label ? 'chip-on' : ''}`}
+                  aria-pressed={activeChip === s.label}
+                  onClick={() => applyChip(s)}
+                  title={s.reason}
+                >
                   {s.label}
                 </button>
               ))}
@@ -345,8 +391,9 @@ export function DiscoverClient({ initial }: { initial: Partial<Filters> }) {
               type="button"
               className="btn btn-ghost btn-sm"
               onClick={() => {
+                setActiveChip(null);
                 setSearchText('');
-                setFilters({ q: '', city: filters.city, cuisine: '', veg: '', max_price: '', min_rating: '', max_eta: '', open_now: '' });
+                setFilters({ q: '', city: filters.city, diet: '', cuisine: '', veg: '', max_price: '', min_rating: '', max_eta: '', open_now: '' });
               }}
             >
               Clear filters ({activeCount})

@@ -11,6 +11,7 @@ export default async function DiscoverPage({ searchParams }: { searchParams: Pro
       initial={{
         q: one('query') ?? one('q') ?? '',
         city: one('city'),
+        diet: one('diet') ?? '',
         cuisine: one('cuisine') ?? '',
         veg: one('veg') === 'true' ? '1' : '',
         max_price: one('max_price') ?? '',

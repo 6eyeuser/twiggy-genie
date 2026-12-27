@@ -40,29 +40,43 @@ export async function GET(req: Request) {
   const hot = tempC != null && tempC >= 32;
   const cold = tempC != null && tempC <= 14;
 
-  const suggestions: Array<{ label: string; query: string; reason: string }> = [];
+  type Chip = {
+    label: string;
+    query: string;
+    reason: string;
+    diet?: string;
+    max_eta?: string;
+    cuisine?: string;
+    max_price?: string;
+    veg?: string;
+  };
+  const suggestions: Chip[] = [];
   if (timeBucket === 'breakfast') {
-    suggestions.push({ label: 'South Indian breakfast', query: 'breakfast', reason: 'It is breakfast time in ' + city });
-    suggestions.push({ label: 'Something light and warm', query: 'light warm breakfast', reason: 'A gentle start to the day' });
+    suggestions.push({ label: 'South Indian breakfast', query: '', cuisine: 'South Indian', reason: 'It is breakfast time in ' + city });
+    suggestions.push({ label: 'Something light and warm', query: 'idli', reason: 'A gentle start to the day' });
   } else if (timeBucket === 'lunch') {
-    suggestions.push({ label: 'Jain lunch in 30 minutes', query: 'jain lunch in 30 minutes', reason: 'Lunchtime in ' + city });
+    // Structured filters: the phrase "jain lunch in 30 minutes" is not a dish name.
+    suggestions.push({ label: 'Jain lunch in 30 minutes', query: '', diet: 'jain', max_eta: '30', reason: 'Jain-safe food that arrives in 30 minutes in ' + city });
     suggestions.push({ label: 'Quick thali', query: 'thali', reason: 'Fast and filling for lunch' });
   } else if (timeBucket === 'dinner') {
-    suggestions.push({ label: 'Something spicy under ₹300', query: 'something spicy under 300', reason: 'Dinner time in ' + city });
+    suggestions.push({ label: 'Something spicy under ₹300', query: '', max_price: '300', reason: 'Dinner time in ' + city });
     suggestions.push({ label: 'Biryani for dinner', query: 'biryani', reason: 'Evening favourite' });
   } else {
-    suggestions.push({ label: 'Late-night snack', query: 'snack', reason: 'Late night in ' + city + ' — open restaurants only' });
-    suggestions.push({ label: 'Something sweet', query: 'dessert', reason: 'A late-night treat' });
+    suggestions.push({ label: 'Late-night snack', query: 'samosa', reason: 'Late night in ' + city + ' — open restaurants only' });
+    suggestions.push({ label: 'Something sweet', query: '', cuisine: 'Desserts', reason: 'A late-night treat' });
   }
   if (rainy) suggestions.unshift({ label: 'Hot and comforting', query: 'curry', reason: 'It is raining in ' + city });
   if (hot) suggestions.push({ label: 'Something cool', query: 'salad', reason: 'It is hot (' + Math.round(tempC!) + '°C) in ' + city });
   if (cold) suggestions.push({ label: 'Something hot', query: 'curry', reason: 'It is cold (' + Math.round(tempC!) + '°C) in ' + city });
 
-  return NextResponse.json({
-    city,
-    time_label: `${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')} IST`,
-    time_bucket: timeBucket,
-    weather: tempC != null ? { temp_c: Math.round(tempC), code: weatherCode, is_day: isDay, rainy, hot, cold } : null,
-    suggestions: suggestions.slice(0, 4),
-  });
+  return NextResponse.json(
+    {
+      city,
+      time_label: `${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')} IST`,
+      time_bucket: timeBucket,
+      weather: tempC != null ? { temp_c: Math.round(tempC), code: weatherCode, is_day: isDay, rainy, hot, cold } : null,
+      suggestions: suggestions.slice(0, 4),
+    },
+    { headers: { 'Cache-Control': 'public, s-maxage=30, stale-while-revalidate=60' } },
+  );
 }
