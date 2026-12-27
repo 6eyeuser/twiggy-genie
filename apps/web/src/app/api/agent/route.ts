@@ -28,35 +28,24 @@ export async function POST(req: Request) {
     return Response.json({ error: { code: 'VALIDATION_ERROR', message: 'message is required.', hint: 'Send {message}.' } }, { status: 400 });
   }
 
-  // quota + profile + persisted chat state are independent: run them in parallel (no waterfall)
-  const [quotaRes, meRes, stateRes] = await Promise.all([
-    fetch(`${serverUrl()}/api/agent/quota`, {
-      headers: { authorization: `Bearer ${token}` },
-      cache: 'no-store',
-    }),
-    fetch(`${serverUrl()}/api/me`, { headers: { authorization: `Bearer ${token}` }, cache: 'no-store' }),
-    fetch(`${serverUrl()}/api/agent/state?conversation_id=${encodeURIComponent(conversationId)}`, {
-      headers: { authorization: `Bearer ${token}` },
-      cache: 'no-store',
-    }),
-  ]);
-  if (quotaRes.status === 429) {
-    const quota = (await quotaRes.json()) as any;
+  // One server round trip loads quota, profile and persisted chat state (avoids 3 cold lambdas).
+  const bootRes = await fetch(`${serverUrl()}/api/agent/bootstrap?conversation_id=${encodeURIComponent(conversationId)}`, {
+    headers: { authorization: `Bearer ${token}` },
+    cache: 'no-store',
+  });
+  if (bootRes.status === 429) {
+    const quota = (await bootRes.json()) as any;
     return Response.json(
       { error: { code: 'RATE_LIMITED', message: 'Chat rate limit reached. Slow down and try again later.', hint: quota.error?.hint ?? 'Wait a moment before trying again.' } },
       { status: 429, headers: { 'retry-after': String(quota.retry_after_minutes ?? 1) } },
     );
   }
-  if (!quotaRes.ok) {
-    return Response.json({ error: { code: 'UPSTREAM_ERROR', message: 'Could not check rate limit.', hint: 'Check the server.' } }, { status: 502 });
-  }
-
-  // profile + persisted chat state come from the server (not from the model)
-  if (!meRes.ok || !stateRes.ok) {
+  if (!bootRes.ok) {
     return Response.json({ error: { code: 'UPSTREAM_ERROR', message: 'Could not load the profile.', hint: 'Check the server.' } }, { status: 502 });
   }
-  const me = (await meRes.json()) as any;
-  const conv = (await stateRes.json()) as any;
+  const boot = (await bootRes.json()) as any;
+  const me = { user: boot.user, profile: boot.profile };
+  const conv = boot.state;
   const p = me.profile;
   const profile: GenieProfile = {
     diet: p.diet,

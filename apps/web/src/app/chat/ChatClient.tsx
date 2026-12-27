@@ -425,6 +425,9 @@ export function ChatClient() {
               assistantText = ev.message;
               setItems((prev) => prev.map((m) => (m.kind === 'text' && m.id === aid ? { ...m, content: assistantText } : m)));
             }
+            // The reply is complete: let the user type again without waiting for the save round trip.
+            setSending(false);
+            setGeniePose((p) => (p === 'thinking' ? 'idle' : p));
             break;
           default:
             break;

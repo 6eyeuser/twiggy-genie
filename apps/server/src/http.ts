@@ -278,6 +278,26 @@ export function createServerApp(services: Services) {
       sendJson(req, res, services, 200, { user: { id: user.id, email: user.email, name: user.name }, profile });
       return;
     }
+    if (method === 'GET' && path === '/api/agent/bootstrap') {
+      const cid = url.searchParams.get('conversation_id') || 'default';
+      const quota = services.consumeChatQuota(user.id);
+      if (!quota.allowed) {
+        sendJson(req, res, services, 429, {
+          error: { code: 'RATE_LIMITED', message: 'Chat rate limit reached for this user.', hint: 'Slow down. You can try again shortly.' },
+          retry_after_minutes: quota.retryAfterMinutes ?? undefined,
+          retry_after_days: quota.retryAfterDays ?? undefined,
+          scope: quota.scope ?? undefined,
+        });
+        return;
+      }
+      const [profile, conv] = await Promise.all([services.getProfile(user.id), services.getAgentState(user.id, cid)]);
+      sendJson(req, res, services, 200, {
+        user: { id: user.id, email: user.email, name: user.name },
+        profile,
+        state: conv,
+      });
+      return;
+    }
     if (method === 'PUT' && path === '/api/me/profile') {
       const body = parseWith(profileInputSchema, await readJson(req));
       const profile = await services.updateProfile(user.id, body);
