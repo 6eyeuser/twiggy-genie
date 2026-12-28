@@ -476,6 +476,38 @@ describe.skipIf(!hasData)('Genie resilience: failover, fast path, no replay', ()
     expect(calls).toBe(1);
     expect(out.state.cart_summary?.items.some((i) => i.dish_id === dishId)).toBe(true);
   });
+  it('locks the cart after a preview so a redundant add_to_cart is blocked', async () => {
+    const chat = await makeChat(app, { diet: 'veg', city: 'Mumbai' });
+    setLlmEnv();
+    const dishId = await firstDishId(app, chat.token, 'Mumbai');
+    expect(dishId).toBeTruthy();
+
+    const fakeLlm = (async (ctx: any) => {
+      const add1 = await ctx.callTool('add_to_cart', { dish_id: dishId, quantity: 1 });
+      expect(add1.ok).toBe(true);
+      const pv = await ctx.callTool('preview_order', {});
+      expect(pv.ok).toBe(true);
+      const add2 = await ctx.callTool('add_to_cart', { dish_id: dishId, quantity: 1 });
+      expect(add2.ok).toBe(false);
+      expect(add2.error?.code).toBe('PREVIEW_LOCKED');
+      return { text: 'preview ready' };
+    }) as any;
+
+    const out = await runTurn({
+      token: chat.token,
+      mcpUrl: `${app.baseUrl}/mcp`,
+      profile: chat.profile,
+      history: [],
+      state: {},
+      message: 'order something',
+      provider: 'groq',
+      runLlm: fakeLlm,
+      emit: () => {},
+    });
+
+    expect(out.traces.some((t: any) => t.name === 'add_to_cart' && t.blocked)).toBe(true);
+  });
+
 });
 
 
