@@ -51,7 +51,6 @@ export function RestaurantClient({ id }: { id: string }) {
   const { toasts, push } = useToasts();
   const storageKey = `tg_book_${id}`;
   // Always open in the grid; ignore any remembered view (Part 4).
-  const [viewReady] = useState(true);
 
   useEffect(() => {
     let alive = true;

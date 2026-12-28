@@ -9,7 +9,7 @@ import {
 } from '@twiggy/schemas';
 import { DomainError, isDomainError } from '@twiggy/core';
 import { createMcpHttpHandler } from './mcp';
-import type { AuthUser, Services } from './services';
+import type { AuthUser, GroupViewer, Services } from './services';
 
 function chatMinuteLimiterHitsRemaining(limiter: any, key: string): number {
   const hits = limiter.hits?.get(key) ?? [];
@@ -115,6 +115,36 @@ export function createServerApp(services: Services) {
     const user = await services.resolveToken(token);
     if (!user) throw new DomainError('UNAUTHENTICATED', 'Invalid or expired token.', 'Log in again or create a new API token.');
     return { user, token };
+  }
+
+  function cookieValue(req: http.IncomingMessage, name: string): string | undefined {
+    const raw = req.headers.cookie;
+    if (typeof raw !== 'string' || !raw) return undefined;
+    for (const part of raw.split(';')) {
+      const idx = part.indexOf('=');
+      if (idx < 0) continue;
+      if (part.slice(0, idx).trim() === name) return decodeURIComponent(part.slice(idx + 1).trim());
+    }
+    return undefined;
+  }
+
+  function guestTokenFor(req: http.IncomingMessage, code: string): string | undefined {
+    const header = req.headers['x-group-guest-token'];
+    const h = Array.isArray(header) ? header[0] : header;
+    if (typeof h === 'string' && h.trim()) return h.trim();
+    return cookieValue(req, `tg_guest_${String(code ?? '').trim().toUpperCase()}`);
+  }
+
+  function clientIp(req: http.IncomingMessage): string {
+    const fwd = req.headers['x-forwarded-for'];
+    return (typeof fwd === 'string' ? fwd.split(',')[0]?.trim() : '') || req.socket.remoteAddress || 'unknown';
+  }
+
+  async function optionalUserId(req: http.IncomingMessage): Promise<string | undefined> {
+    const q = bearer(req);
+    if (!q) return undefined;
+    const u = await services.resolveToken(q).catch(() => null);
+    return u?.id;
   }
 
   async function handleMcp(req: http.IncomingMessage, res: http.ServerResponse) {
@@ -269,24 +299,44 @@ export function createServerApp(services: Services) {
       const gm = /^\/api\/group-orders\/([^/]+)$/.exec(path);
       if (gm && method === 'GET') {
         const code = decodeURIComponent(gm[1]!);
-        const qt = bearer(req);
-        let viewer: string | undefined;
-        if (qt) {
-          const u = await services.resolveToken(qt).catch(() => null);
-          if (u) viewer = u.id;
-        }
+        const viewer: GroupViewer = {
+          userId: await optionalUserId(req),
+          guestToken: guestTokenFor(req, code),
+        };
         sendJson(req, res, services, 200, await services.getGroupOrderByCode(code, viewer));
+        return;
+      }
+      const gj = /^\/api\/group-orders\/([^/]+)\/join$/.exec(path);
+      if (gj && method === 'POST') {
+        const code = decodeURIComponent(gj[1]!);
+        const body = (await readJson(req)) as any;
+        const userId = await optionalUserId(req);
+        if (userId) {
+          sendJson(req, res, services, 200, await services.getGroupOrderByCode(code, { userId }));
+          return;
+        }
+        const token = guestTokenFor(req, code);
+        sendJson(req, res, services, 201, await services.joinGroupOrder(code, body, token));
         return;
       }
       const gi = /^\/api\/group-orders\/([^/]+)\/items$/.exec(path);
       if (gi && method === 'POST') {
+        const code = decodeURIComponent(gi[1]!);
         const body = (await readJson(req)) as any;
-        sendJson(req, res, services, 201, await services.addGroupOrderItem(decodeURIComponent(gi[1]!), body));
+        const userId = await optionalUserId(req);
+        const guestToken = guestTokenFor(req, code);
+        const rateKey = `${code}:${userId ?? (guestToken ? `guest:${guestToken}` : `ip:${clientIp(req)}`)}`;
+        if (!services.groupItemLimiter.take(rateKey, Date.now())) {
+          throw new DomainError('RATE_LIMITED', 'Too many group items added. Slow down.', 'Wait a minute and try again.');
+        }
+        sendJson(req, res, services, 201, await services.addGroupOrderItem(code, body, { userId, guestToken }));
         return;
       }
       const gd = /^\/api\/group-orders\/([^/]+)\/items\/([^/]+)$/.exec(path);
       if (gd && method === 'DELETE') {
-        sendJson(req, res, services, 200, await services.removeGroupOrderItem(decodeURIComponent(gd[1]!), decodeURIComponent(gd[2]!)));
+        const code = decodeURIComponent(gd[1]!);
+        const viewer: GroupViewer = { userId: await optionalUserId(req), guestToken: guestTokenFor(req, code) };
+        sendJson(req, res, services, 200, await services.removeGroupOrderItem(code, decodeURIComponent(gd[2]!), viewer));
         return;
       }
     }
@@ -410,9 +460,29 @@ export function createServerApp(services: Services) {
       return;
     }
     {
-      const gc = /^\/api\/group-orders\/([^/]+)\/checkout$/.exec(path);
+      const gl = /^\/api\/group-orders\/([^/]+)\/lock$/.exec(path);
+      if (gl && method === 'POST') {
+        sendJson(req, res, services, 200, await services.lockGroupOrder(user.id, decodeURIComponent(gl[1]!)));
+        return;
+      }
+      const gp = /^\/api\/group-orders\/([^/]+)\/preview$/.exec(path);
+      if (gp && method === 'POST') {
+        const body = (await readJson(req)) as any;
+        sendJson(req, res, services, 200, await services.previewGroupOrder(user.id, decodeURIComponent(gp[1]!), { replace_cart: body?.replace_cart === true }));
+        return;
+      }
+      const gc = /^\/api\/group-orders\/([^/]+)\/confirm$/.exec(path);
       if (gc && method === 'POST') {
-        sendJson(req, res, services, 200, await services.checkoutGroupOrder(user.id, decodeURIComponent(gc[1]!)));
+        const body = (await readJson(req)) as any;
+        sendJson(req, res, services, 200, await services.confirmGroupOrder(user.id, decodeURIComponent(gc[1]!), {
+          confirmation_id: typeof body?.confirmation_id === 'string' ? body.confirmation_id : undefined,
+          acknowledge_high_value: body?.acknowledge_high_value === true,
+        }));
+        return;
+      }
+      const gu = /^\/api\/group-orders\/([^/]+)\/unlock$/.exec(path);
+      if (gu && method === 'POST') {
+        sendJson(req, res, services, 200, await services.unlockGroupOrder(user.id, decodeURIComponent(gu[1]!)));
         return;
       }
     }

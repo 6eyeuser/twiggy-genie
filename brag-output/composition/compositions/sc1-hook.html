@@ -1,0 +1,167 @@
+<template>
+  <style>
+    @font-face { font-family: 'Anton'; src: url('assets/fonts/anton-latin.woff2') format('woff2'); font-weight: 400; font-style: normal; font-display: block; }
+    @font-face { font-family: 'Archivo'; src: url('assets/fonts/archivo-latin.woff2') format('woff2'); font-weight: 100 900; font-style: normal; font-display: block; }
+
+    #root, #root * { box-sizing: border-box; }
+    #root {
+      position: absolute; inset: 0; overflow: hidden;
+      background: #FFBF32; color: #080808;
+      font-family: 'Archivo', sans-serif;
+    }
+    #s1-bg { position: absolute; inset: 0; background: #FFBF32; }
+    #s1-glow {
+      position: absolute; left: 50%; top: 54%; width: 1700px; height: 1100px;
+      margin-left: -850px; margin-top: -550px; border-radius: 50%;
+      background: radial-gradient(closest-side, rgba(255,255,255,0.55), rgba(255,191,50,0) 70%);
+      opacity: 0.4;
+    }
+    #s1-grid {
+      position: absolute; inset: 0; opacity: 0.5;
+      background-image: radial-gradient(rgba(8,8,8,0.16) 2.4px, transparent 2.6px);
+      background-size: 26px 26px;
+    }
+    #s1-streaks { position: absolute; inset: 0; pointer-events: none; }
+    .s1-streak {
+      position: absolute; left: 0; height: 18px; width: 420px; border-radius: 999px;
+      border: 3px solid #080808;
+      opacity: 0;
+    }
+    #s1-streak1 { top: 238px; background: #F32920; }
+    #s1-streak2 { top: 596px; width: 620px; background: #7B3FE4; }
+    #s1-streak3 { top: 812px; width: 300px; background: #FFFFFF; }
+    #s1-streak4 { top: 128px; width: 260px; background: #FF7AB6; }
+
+    #s1-kicker-clip { position: absolute; left: 96px; top: 72px; }
+    #s1-kicker {
+      display: inline-flex; align-items: center; gap: 14px;
+      padding: 10px 26px 8px; border-radius: 999px;
+      border: 3px solid #080808; background: #FFFFFF;
+      box-shadow: 4px 4px 0 #080808;
+      font-family: 'Anton', sans-serif; font-size: 30px; letter-spacing: 0.06em; color: #080808;
+      transform: rotate(-1.5deg);
+    }
+    #s1-kicker .dot { width: 16px; height: 16px; border-radius: 50%; background: #F32920; border: 2px solid #080808; }
+
+    #s1-head {
+      position: absolute; left: 0; right: 0; top: 200px;
+      display: flex; flex-direction: column; align-items: center; text-align: center;
+    }
+    #s1-line1 {
+      font-family: 'Anton', sans-serif; font-size: 152px; line-height: 1;
+      letter-spacing: 0.02em; color: #080808; white-space: nowrap;
+    }
+    #s1-line1 span { display: inline-block; }
+    #s1-craving-wrap {
+      position: relative; display: inline-block; margin-top: 4px;
+      font-family: 'Anton', sans-serif; font-size: 344px; line-height: 0.98;
+      letter-spacing: 0.01em; white-space: nowrap;
+    }
+    #s1-craving {
+      position: relative; display: inline-block; color: #F32920; z-index: 2;
+      -webkit-text-stroke: 8px #080808;
+      paint-order: stroke fill;
+      text-shadow: 10px 10px 0 #080808;
+    }
+    .s1-ghost { position: absolute; left: 0; top: 0; display: inline-block; opacity: 0; z-index: 1; -webkit-text-stroke: 8px #080808; paint-order: stroke fill; }
+    #s1-ghost1 { color: #7B3FE4; }
+    #s1-ghost2 { color: #FFFFFF; }
+
+    #s1-sub-clip { position: absolute; left: 0; right: 0; top: 846px; text-align: center; }
+    #s1-sub {
+      display: inline-block; font-size: 44px; font-weight: 800; letter-spacing: 0.005em;
+      color: #080808; padding: 14px 34px; border-radius: 16px;
+      background: #FFF6E5; border: 3px solid #080808; box-shadow: 6px 6px 0 #080808;
+    }
+
+    #s1-sweep {
+      position: absolute; top: -40%; left: 0; width: 520px; height: 180%;
+      background: linear-gradient(100deg, rgba(255,246,229,0) 0%, rgba(255,246,229,0.75) 44%, #FFFFFF 50%, rgba(255,246,229,0.75) 56%, rgba(255,246,229,0) 100%);
+      opacity: 0; pointer-events: none;
+    }
+  </style>
+
+  <div id="root" data-composition-id="sc1" data-width="1920" data-height="1080">
+    <div id="s1-bg"></div>
+    <div id="s1-glow" data-layout-allow-overflow></div>
+    <div id="s1-grid"></div>
+    <div id="s1-streaks">
+      <i class="s1-streak" id="s1-streak1"></i>
+      <i class="s1-streak" id="s1-streak2"></i>
+      <i class="s1-streak" id="s1-streak3"></i>
+      <i class="s1-streak" id="s1-streak4"></i>
+    </div>
+
+    <div class="clip" id="s1-kicker-clip" data-start="0.08" data-duration="3.5" data-track-index="2">
+      <div id="s1-kicker"><span class="dot"></span>TWIGGY GENIE</div>
+    </div>
+
+    <div id="s1-head">
+      <div id="s1-line1">
+        <span id="s1-w1">TELL</span>
+        <span id="s1-w2">ME</span>
+        <span id="s1-w3">THE</span>
+      </div>
+      <div id="s1-craving-wrap">
+        <span class="s1-ghost" id="s1-ghost1" aria-hidden="true">CRAVING.</span>
+        <span class="s1-ghost" id="s1-ghost2" aria-hidden="true">CRAVING.</span>
+        <span id="s1-craving">CRAVING.</span>
+      </div>
+    </div>
+
+    <div class="clip" id="s1-sub-clip" data-start="1.14" data-duration="2.5" data-track-index="2">
+      <div id="s1-sub">Twiggy Genie turns plain words into a real order.</div>
+    </div>
+
+    <div id="s1-sweep" data-layout-allow-overflow></div>
+  </div>
+
+  <script>
+    const RMS = [0.82,0.69,0.67,0.16,0.02,0.59,0.73,0.64,0.41,0.41,0.61,0.29,0.44,0.4,0.51,0.24,0.67,0.59,0.18,0.71,0.64,0.64,0.65,0.59,0.44,0.12,0.03,0.74,0.68,0.58,0.25,0.53,0.66,0.12,0.24,0.6,0.63,0.19,0.74,0.59,0.34,0.74,0.72,0.6,0.51,0.46,0.46,0.08,0.02,0.72,0.7,0.52,0.17,0.55,0.57,0.11,0.38,0.5,0.43,0.08,0.71,0.42,0.41,0.64,0.59,0.79,0.68,0.39,0.26,0.05,0.25,0.83,0.71,0.55,0.08,0.62,0.6,0.36,0.66,0.69,0.57,0.41,0.79,0.55,0.56,0.74,0.43,0.71,0.78,0.71,0.39,0.05,0.53,0.76,0.68,0.5,0.14,0.73,0.59,0.29,0.36,0.6,0.38,0.6,0.7,0.44,0.6,0.68,0.6,0.76,0.73,0.55,0.18,0.04,0.64,0.8,0.66,0.28,0.43,0.69,0.51,0.17,0.41,0.74,0.48,0.73,0.79,0.47,0.72,0.76,0.55,0.8,0.67,0.59,0.12,0.04,0.7,0.79,0.65,0.27,0.57,0.75,0.32,0.32,0.51,0.66,0.14,0.76,0.62,0.37,0.72,0.68,0.75,0.76,0.68,0.27,0.06,0.02,0.79,0.7,0.63,0.18,0.54,0.71,0.14,0.29,0.66,0.73,0.32,0.77,0.72,0.37,0.76,0.73,0.9,0.78,0.68,0.37,0.02,0.18,0.84,0.63,0.48,0.02,0.64,0.81,0.24,0.25,0.57,0.55,0.32,0.76,0.42,0.44,0.7,0.66,0.75,0.72,0.66,0.18,0.01,0.64,0.77,0.72,0.4,0.02,0.69,0.82,0.28,0.1,0.63,0.5,0.55,0.77,0.59,0.48,0.58,0.56,0.78,0.54,0.49,0.19,0.02,0.65,0.8,0.69,0.5,0.26,0.57,0.71,0.27,0.15,0.53,0.26,0.67,0.6,0.25,0.56,0.63,0.63,0.83,0.61,0.21,0.01,0.01,0.63,0.69,0.68,0.33,0.38,0.7,0.54,0.28,0.41,0.65,0.41,0.75,0.75,0.3,0.7,0.71,0.6,0.92,0.8,0.65,0.15,0.13,0.78,0.78,0.73,0.27,0.57,0.91,0.41,0.29,0.46,0.52,0.12,0.83,0.55,0.2,0.75,0.73,0.77,0.67,0.62,0.45,0.19,0.09,0.83,0.69,0.66,0.43,0.65,0.91,0.26,0.32,0.61,0.65,0.26,0.81,0.55,0.4,0.74,0.73,0.93,0.87,0.71,0.47,0.13,0.39,0.86,0.77,0.64,0.2,0.72,0.96,0.4,0.25,0.57,0.55,0.56,0.71,0.43,0.4,0.64,0.65,0.9,0.68,0.37,0.25,0.17,0.53,0.76,0.66,0.51,0.27,0.67,0.43,0.07,0.19,0.22,0.25,0.53,0.31,0.54,0.46,0.43,0.3,1];
+    const OFFSET = 0;
+    const tl = gsap.timeline({ paused: true });
+
+    // audio-reactive glow: RMS sampled every 0.1s from the music bed
+    for (let i = 0; i < 40; i++) {
+      const v = RMS[Math.round((OFFSET + i * 0.1) * 10)] ?? 0.5;
+      tl.to('#s1-glow', { opacity: 0.15 + v * 0.5, duration: 0.1, ease: 'none' }, i * 0.1);
+    }
+
+    // comic bars sweep across on the open
+    tl.fromTo('#s1-streak1', { x: -500, opacity: 0 }, { x: 2100, opacity: 1, duration: 0.32, ease: 'power2.in' }, 0.02);
+    tl.fromTo('#s1-streak2', { x: -700, opacity: 0 }, { x: 2100, opacity: 1, duration: 0.38, ease: 'power2.in' }, 0.08);
+    tl.fromTo('#s1-streak3', { x: -400, opacity: 0 }, { x: 2100, opacity: 0.95, duration: 0.3, ease: 'power2.in' }, 0.14);
+    tl.fromTo('#s1-streak4', { x: -350, opacity: 0 }, { x: 2100, opacity: 0.9, duration: 0.34, ease: 'power2.in' }, 0.2);
+    tl.to('.s1-streak', { opacity: 0, duration: 0.12, ease: 'none' }, 0.62);
+
+    // kicker sticker
+    tl.fromTo('#s1-kicker', { opacity: 0, y: -24, scale: 0.9 }, { opacity: 1, y: 0, scale: 1, duration: 0.34, ease: 'back.out(1.6)' }, 0.1);
+
+    // headline words snap in, then the accent word slams
+    tl.fromTo('#s1-w1', { opacity: 0, y: 40 }, { opacity: 1, y: 0, duration: 0.24, ease: 'expo.out' }, 0.12);
+    tl.fromTo('#s1-w2', { opacity: 0, y: 40 }, { opacity: 1, y: 0, duration: 0.24, ease: 'expo.out' }, 0.22);
+    tl.fromTo('#s1-w3', { opacity: 0, y: 40 }, { opacity: 1, y: 0, duration: 0.24, ease: 'expo.out' }, 0.32);
+
+    tl.fromTo('#s1-craving-wrap', { opacity: 0, scale: 1.42 }, { opacity: 1, scale: 1, duration: 0.34, ease: 'expo.out' }, 0.48);
+
+    // offset print micro-flicker on the accent word
+    tl.set('#s1-ghost1', { opacity: 0.9, x: -16, y: 4 }, 0.5);
+    tl.set('#s1-ghost2', { opacity: 0.8, x: 14, y: -4 }, 0.5);
+    tl.set('#s1-ghost1', { opacity: 0, x: 0, y: 0 }, 0.6);
+    tl.set('#s1-ghost2', { opacity: 0, x: 0, y: 0 }, 0.6);
+    tl.set('#s1-ghost1', { opacity: 0.6, x: 10, y: -2 }, 0.78);
+    tl.set('#s1-ghost2', { opacity: 0, x: 0, y: 0 }, 0.86);
+    tl.set('#s1-ghost1', { opacity: 0, x: 0, y: 0 }, 0.94);
+    tl.fromTo('#s1-craving', { x: -8 }, { x: 0, duration: 0.22, ease: 'power3.out' }, 0.5);
+
+    // sub line
+    tl.fromTo('#s1-sub', { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.42, ease: 'expo.out' }, 1.24);
+
+    // exit light sweep
+    tl.fromTo('#s1-sweep', { x: -650, opacity: 0 }, { x: 2000, opacity: 1, duration: 0.46, ease: 'power2.inOut' }, 3.5);
+    tl.to('#s1-head', { x: -70, opacity: 0, duration: 0.3, ease: 'power2.in' }, 3.62);
+    tl.to('#s1-sub', { opacity: 0, duration: 0.2, ease: 'power2.in' }, 3.66);
+
+    window.__timelines["sc1"] = tl;
+  </script>
+</template>

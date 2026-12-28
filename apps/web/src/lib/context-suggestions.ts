@@ -1,4 +1,4 @@
-import { CITY_CENTROIDS, type City } from '@twiggy/schemas';
+import { CITY_CENTROIDS } from '@twiggy/schemas';
 
 /**
  * Context-aware suggestions (Part 5): IST time-of-day + current weather (Open-Meteo, no key).
@@ -217,6 +217,29 @@ export function buildContextSummary(args: {
 export interface SuggestionOptions {
   now?: Date;
   fetchImpl?: typeof fetch;
+  /** Never wait for the network: use only a warm in-memory weather entry. */
+  cacheOnly?: boolean;
+  /** Strict upper bound for the weather fetch when not cache-only. */
+  timeoutMs?: number;
+}
+
+const WEATHER_CACHE_TTL_MS = 10 * 60_000;
+const weatherCache = new Map<string, { value: WeatherInfo; expiresAt: number }>();
+
+export function clearWeatherCache(): void {
+  weatherCache.clear();
+}
+
+export function getCachedWeather(cityRaw: string): WeatherInfo | null {
+  const key = String(cityRaw ?? '').trim().toLowerCase();
+  if (!key) return null;
+  const hit = weatherCache.get(key);
+  if (!hit) return null;
+  if (hit.expiresAt <= Date.now()) {
+    weatherCache.delete(key);
+    return null;
+  }
+  return hit.value;
 }
 
 export async function fetchWeather(
@@ -224,6 +247,10 @@ export async function fetchWeather(
   opts: { fetchImpl?: typeof fetch; timeoutMs?: number } = {},
 ): Promise<WeatherInfo | null> {
   const fetchFn = opts.fetchImpl ?? fetch;
+  const cacheable = opts.fetchImpl === undefined;
+  const key = String(city ?? '').trim().toLowerCase();
+  const cached = cacheable ? getCachedWeather(key) : null;
+  if (cached) return cached;
   const coords = cityCoords(city);
   try {
     const res = await fetchFn(
@@ -243,7 +270,7 @@ export async function fetchWeather(
     const hot = tempC != null && tempC >= 32;
     const cold = tempC != null && tempC <= 14;
     const condition = weatherCategory(tempC, code);
-    return {
+    const info: WeatherInfo = {
       tempC: tempC != null ? Math.round(tempC * 10) / 10 : null,
       code,
       isDay,
@@ -253,6 +280,8 @@ export async function fetchWeather(
       condition,
       label: conditionLabel(condition),
     };
+    if (cacheable && key) weatherCache.set(key, { value: info, expiresAt: Date.now() + WEATHER_CACHE_TTL_MS });
+    return info;
   } catch {
     return null;
   }
@@ -265,7 +294,9 @@ export async function getContextSuggestions(cityRaw: string, opts: SuggestionOpt
   const slot = timeSlotAt(now);
   const timeLabel = `${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')} IST`;
   const timeBucket = legacyTimeBucket(hour);
-  const weather = await fetchWeather(city, { fetchImpl: opts.fetchImpl });
+  const weather = opts.cacheOnly
+    ? getCachedWeather(city)
+    : await fetchWeather(city, { fetchImpl: opts.fetchImpl, timeoutMs: opts.timeoutMs });
   const base = slotChips(slot, city);
   // old `suggestions` kept identical to the legacy route behaviour (slot bucket + weather triggers)
   const legacyBase = slotChips(

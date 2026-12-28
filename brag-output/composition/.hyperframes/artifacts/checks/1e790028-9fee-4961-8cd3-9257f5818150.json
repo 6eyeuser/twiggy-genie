@@ -1,0 +1,3535 @@
+{
+  "ok": false,
+  "strict": false,
+  "browserSkipped": false,
+  "lint": {
+    "ok": false,
+    "errorCount": 7,
+    "warningCount": 107,
+    "infoCount": 2,
+    "findings": [
+      {
+        "code": "missing_gsap_script",
+        "severity": "error",
+        "message": "Composition uses GSAP but no GSAP script is loaded. The animation will not run.",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {},
+        "sourceFile": "D:\\twiggy-genie\\brag-output\\composition\\index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "Add <script src=\"https://cdn.jsdelivr.net/npm/gsap@3/dist/gsap.min.js\"></script> before your animation script."
+      },
+      {
+        "code": "duplicate_audio_track",
+        "severity": "warning",
+        "message": "Audible clips overlap on Studio track 16: assets/sfx/impact/impactSoft_medium_001.ogg at 0.5-ends and assets/sfx/impact/impactSoft_medium_002.ogg at 11.05-ends. Both play at once whatever their track (the render mixes every audible clip; data-track-index only picks the Studio lane), and Studio draws them over each other in that lane.",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {},
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "If both should sound (a whoosh into a hit), give one its own data-track-index; the mix does not change. If one is a leftover duplicate, remove it or move it so the windows do not overlap."
+      },
+      {
+        "code": "duplicate_audio_track",
+        "severity": "warning",
+        "message": "Audible clips overlap on Studio track 16: assets/sfx/impact/impactSoft_medium_001.ogg at 0.5-ends and assets/sfx/impact/impactSoft_medium_004.ogg at 18.05-ends. Both play at once whatever their track (the render mixes every audible clip; data-track-index only picks the Studio lane), and Studio draws them over each other in that lane.",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {},
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "If both should sound (a whoosh into a hit), give one its own data-track-index; the mix does not change. If one is a leftover duplicate, remove it or move it so the windows do not overlap."
+      },
+      {
+        "code": "duplicate_audio_track",
+        "severity": "warning",
+        "message": "Audible clips overlap on Studio track 16: assets/sfx/impact/impactSoft_medium_001.ogg at 0.5-ends and assets/sfx/impact/impactSoft_medium_001.ogg at 25.09-ends. Both play at once whatever their track (the render mixes every audible clip; data-track-index only picks the Studio lane), and Studio draws them over each other in that lane.",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {},
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "If both should sound (a whoosh into a hit), give one its own data-track-index; the mix does not change. If one is a leftover duplicate, remove it or move it so the windows do not overlap."
+      },
+      {
+        "code": "duplicate_audio_track",
+        "severity": "warning",
+        "message": "Audible clips overlap on Studio track 16: assets/sfx/impact/impactSoft_medium_001.ogg at 0.5-ends and assets/sfx/impact/impactSoft_medium_002.ogg at 26.2-ends. Both play at once whatever their track (the render mixes every audible clip; data-track-index only picks the Studio lane), and Studio draws them over each other in that lane.",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {},
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "If both should sound (a whoosh into a hit), give one its own data-track-index; the mix does not change. If one is a leftover duplicate, remove it or move it so the windows do not overlap."
+      },
+      {
+        "code": "duplicate_audio_track",
+        "severity": "warning",
+        "message": "Audible clips overlap on Studio track 16: assets/sfx/impact/impactSoft_medium_001.ogg at 0.5-ends and assets/sfx/impact/impactSoft_medium_003.ogg at 27.27-ends. Both play at once whatever their track (the render mixes every audible clip; data-track-index only picks the Studio lane), and Studio draws them over each other in that lane.",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {},
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "If both should sound (a whoosh into a hit), give one its own data-track-index; the mix does not change. If one is a leftover duplicate, remove it or move it so the windows do not overlap."
+      },
+      {
+        "code": "duplicate_audio_track",
+        "severity": "warning",
+        "message": "Audible clips overlap on Studio track 16: assets/sfx/impact/impactSoft_medium_001.ogg at 0.5-ends and assets/sfx/impact/impactSoft_medium_004.ogg at 28.38-ends. Both play at once whatever their track (the render mixes every audible clip; data-track-index only picks the Studio lane), and Studio draws them over each other in that lane.",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {},
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "If both should sound (a whoosh into a hit), give one its own data-track-index; the mix does not change. If one is a leftover duplicate, remove it or move it so the windows do not overlap."
+      },
+      {
+        "code": "duplicate_audio_track",
+        "severity": "warning",
+        "message": "Audible clips overlap on Studio track 14: assets/audio/whoosh.wav at 3.6-ends and assets/audio/whoosh.wav at 10.6-ends. Both play at once whatever their track (the render mixes every audible clip; data-track-index only picks the Studio lane), and Studio draws them over each other in that lane.",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {},
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "If both should sound (a whoosh into a hit), give one its own data-track-index; the mix does not change. If one is a leftover duplicate, remove it or move it so the windows do not overlap."
+      },
+      {
+        "code": "duplicate_audio_track",
+        "severity": "warning",
+        "message": "Audible clips overlap on Studio track 14: assets/audio/whoosh.wav at 3.6-ends and assets/audio/whoosh.wav at 17.6-ends. Both play at once whatever their track (the render mixes every audible clip; data-track-index only picks the Studio lane), and Studio draws them over each other in that lane.",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {},
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "If both should sound (a whoosh into a hit), give one its own data-track-index; the mix does not change. If one is a leftover duplicate, remove it or move it so the windows do not overlap."
+      },
+      {
+        "code": "duplicate_audio_track",
+        "severity": "warning",
+        "message": "Audible clips overlap on Studio track 14: assets/audio/whoosh.wav at 3.6-ends and assets/audio/whoosh.wav at 24.6-ends. Both play at once whatever their track (the render mixes every audible clip; data-track-index only picks the Studio lane), and Studio draws them over each other in that lane.",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {},
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "If both should sound (a whoosh into a hit), give one its own data-track-index; the mix does not change. If one is a leftover duplicate, remove it or move it so the windows do not overlap."
+      },
+      {
+        "code": "duplicate_audio_track",
+        "severity": "warning",
+        "message": "Audible clips overlap on Studio track 14: assets/audio/whoosh.wav at 3.6-ends and assets/audio/whoosh.wav at 26.08-ends. Both play at once whatever their track (the render mixes every audible clip; data-track-index only picks the Studio lane), and Studio draws them over each other in that lane.",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {},
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "If both should sound (a whoosh into a hit), give one its own data-track-index; the mix does not change. If one is a leftover duplicate, remove it or move it so the windows do not overlap."
+      },
+      {
+        "code": "duplicate_audio_track",
+        "severity": "warning",
+        "message": "Audible clips overlap on Studio track 14: assets/audio/whoosh.wav at 3.6-ends and assets/audio/whoosh.wav at 28.26-ends. Both play at once whatever their track (the render mixes every audible clip; data-track-index only picks the Studio lane), and Studio draws them over each other in that lane.",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {},
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "If both should sound (a whoosh into a hit), give one its own data-track-index; the mix does not change. If one is a leftover duplicate, remove it or move it so the windows do not overlap."
+      },
+      {
+        "code": "duplicate_audio_track",
+        "severity": "warning",
+        "message": "Audible clips overlap on Studio track 14: assets/audio/whoosh.wav at 3.6-ends and assets/audio/whoosh.wav at 30.3-ends. Both play at once whatever their track (the render mixes every audible clip; data-track-index only picks the Studio lane), and Studio draws them over each other in that lane.",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {},
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "If both should sound (a whoosh into a hit), give one its own data-track-index; the mix does not change. If one is a leftover duplicate, remove it or move it so the windows do not overlap."
+      },
+      {
+        "code": "duplicate_audio_track",
+        "severity": "warning",
+        "message": "Audible clips overlap on Studio track 12: assets/sfx/typing.wav at 5.22-ends and assets/sfx/typing-short.wav at 12.25-ends. Both play at once whatever their track (the render mixes every audible clip; data-track-index only picks the Studio lane), and Studio draws them over each other in that lane.",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {},
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "If both should sound (a whoosh into a hit), give one its own data-track-index; the mix does not change. If one is a leftover duplicate, remove it or move it so the windows do not overlap."
+      },
+      {
+        "code": "duplicate_audio_track",
+        "severity": "warning",
+        "message": "Audible clips overlap on Studio track 11: assets/sfx/interface/click_002.ogg at 6.95-ends and assets/sfx/interface/click_003.ogg at 12.22-ends. Both play at once whatever their track (the render mixes every audible clip; data-track-index only picks the Studio lane), and Studio draws them over each other in that lane.",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {},
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "If both should sound (a whoosh into a hit), give one its own data-track-index; the mix does not change. If one is a leftover duplicate, remove it or move it so the windows do not overlap."
+      },
+      {
+        "code": "duplicate_audio_track",
+        "severity": "warning",
+        "message": "Audible clips overlap on Studio track 11: assets/sfx/interface/click_002.ogg at 6.95-ends and assets/sfx/interface/click_002.ogg at 14.7-ends. Both play at once whatever their track (the render mixes every audible clip; data-track-index only picks the Studio lane), and Studio draws them over each other in that lane.",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {},
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "If both should sound (a whoosh into a hit), give one its own data-track-index; the mix does not change. If one is a leftover duplicate, remove it or move it so the windows do not overlap."
+      },
+      {
+        "code": "duplicate_audio_track",
+        "severity": "warning",
+        "message": "Audible clips overlap on Studio track 11: assets/sfx/interface/click_002.ogg at 6.95-ends and assets/sfx/interface/click_003.ogg at 18.8-ends. Both play at once whatever their track (the render mixes every audible clip; data-track-index only picks the Studio lane), and Studio draws them over each other in that lane.",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {},
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "If both should sound (a whoosh into a hit), give one its own data-track-index; the mix does not change. If one is a leftover duplicate, remove it or move it so the windows do not overlap."
+      },
+      {
+        "code": "duplicate_audio_track",
+        "severity": "warning",
+        "message": "Audible clips overlap on Studio track 11: assets/sfx/interface/click_002.ogg at 6.95-ends and assets/sfx/interface/click_003.ogg at 19.7-ends. Both play at once whatever their track (the render mixes every audible clip; data-track-index only picks the Studio lane), and Studio draws them over each other in that lane.",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {},
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "If both should sound (a whoosh into a hit), give one its own data-track-index; the mix does not change. If one is a leftover duplicate, remove it or move it so the windows do not overlap."
+      },
+      {
+        "code": "duplicate_audio_track",
+        "severity": "warning",
+        "message": "Audible clips overlap on Studio track 11: assets/sfx/interface/click_002.ogg at 6.95-ends and assets/sfx/interface/click_003.ogg at 20.2-ends. Both play at once whatever their track (the render mixes every audible clip; data-track-index only picks the Studio lane), and Studio draws them over each other in that lane.",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {},
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "If both should sound (a whoosh into a hit), give one its own data-track-index; the mix does not change. If one is a leftover duplicate, remove it or move it so the windows do not overlap."
+      },
+      {
+        "code": "duplicate_audio_track",
+        "severity": "warning",
+        "message": "Audible clips overlap on Studio track 11: assets/sfx/interface/click_002.ogg at 6.95-ends and assets/sfx/interface/click_003.ogg at 21.15-ends. Both play at once whatever their track (the render mixes every audible clip; data-track-index only picks the Studio lane), and Studio draws them over each other in that lane.",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {},
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "If both should sound (a whoosh into a hit), give one its own data-track-index; the mix does not change. If one is a leftover duplicate, remove it or move it so the windows do not overlap."
+      },
+      {
+        "code": "duplicate_audio_track",
+        "severity": "warning",
+        "message": "Audible clips overlap on Studio track 11: assets/sfx/interface/click_002.ogg at 6.95-ends and assets/sfx/interface/click_003.ogg at 22.25-ends. Both play at once whatever their track (the render mixes every audible clip; data-track-index only picks the Studio lane), and Studio draws them over each other in that lane.",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {},
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "If both should sound (a whoosh into a hit), give one its own data-track-index; the mix does not change. If one is a leftover duplicate, remove it or move it so the windows do not overlap."
+      },
+      {
+        "code": "duplicate_audio_track",
+        "severity": "warning",
+        "message": "Audible clips overlap on Studio track 11: assets/sfx/interface/click_002.ogg at 6.95-ends and assets/sfx/interface/click_003.ogg at 32.2-ends. Both play at once whatever their track (the render mixes every audible clip; data-track-index only picks the Studio lane), and Studio draws them over each other in that lane.",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {},
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "If both should sound (a whoosh into a hit), give one its own data-track-index; the mix does not change. If one is a leftover duplicate, remove it or move it so the windows do not overlap."
+      },
+      {
+        "code": "duplicate_audio_track",
+        "severity": "warning",
+        "message": "Audible clips overlap on Studio track 13: assets/sfx/interface/drop_001.ogg at 7.79-ends and assets/sfx/interface/drop_001.ogg at 8.22-ends. Both play at once whatever their track (the render mixes every audible clip; data-track-index only picks the Studio lane), and Studio draws them over each other in that lane.",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {},
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "If both should sound (a whoosh into a hit), give one its own data-track-index; the mix does not change. If one is a leftover duplicate, remove it or move it so the windows do not overlap."
+      },
+      {
+        "code": "duplicate_audio_track",
+        "severity": "warning",
+        "message": "Audible clips overlap on Studio track 13: assets/sfx/interface/drop_001.ogg at 7.79-ends and assets/sfx/interface/drop_001.ogg at 8.73-ends. Both play at once whatever their track (the render mixes every audible clip; data-track-index only picks the Studio lane), and Studio draws them over each other in that lane.",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {},
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "If both should sound (a whoosh into a hit), give one its own data-track-index; the mix does not change. If one is a leftover duplicate, remove it or move it so the windows do not overlap."
+      },
+      {
+        "code": "duplicate_audio_track",
+        "severity": "warning",
+        "message": "Audible clips overlap on Studio track 13: assets/sfx/interface/drop_001.ogg at 7.79-ends and assets/sfx/impact/impactBell_heavy_003.ogg at 14.78-ends. Both play at once whatever their track (the render mixes every audible clip; data-track-index only picks the Studio lane), and Studio draws them over each other in that lane.",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {},
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "If both should sound (a whoosh into a hit), give one its own data-track-index; the mix does not change. If one is a leftover duplicate, remove it or move it so the windows do not overlap."
+      },
+      {
+        "code": "duplicate_audio_track",
+        "severity": "warning",
+        "message": "Audible clips overlap on Studio track 13: assets/sfx/interface/drop_001.ogg at 7.79-ends and assets/sfx/impact/impactBell_heavy_000.ogg at 22.35-ends. Both play at once whatever their track (the render mixes every audible clip; data-track-index only picks the Studio lane), and Studio draws them over each other in that lane.",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {},
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "If both should sound (a whoosh into a hit), give one its own data-track-index; the mix does not change. If one is a leftover duplicate, remove it or move it so the windows do not overlap."
+      },
+      {
+        "code": "duplicate_audio_track",
+        "severity": "warning",
+        "message": "Audible clips overlap on Studio track 13: assets/sfx/interface/drop_001.ogg at 7.79-ends and assets/sfx/impact/impactBell_heavy_000.ogg at 31.09-ends. Both play at once whatever their track (the render mixes every audible clip; data-track-index only picks the Studio lane), and Studio draws them over each other in that lane.",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {},
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "If both should sound (a whoosh into a hit), give one its own data-track-index; the mix does not change. If one is a leftover duplicate, remove it or move it so the windows do not overlap."
+      },
+      {
+        "code": "duplicate_audio_track",
+        "severity": "warning",
+        "message": "Audible clips overlap on Studio track 13: assets/sfx/interface/drop_001.ogg at 7.79-ends and assets/sfx/interface/click_003.ogg at 32.73-ends. Both play at once whatever their track (the render mixes every audible clip; data-track-index only picks the Studio lane), and Studio draws them over each other in that lane.",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {},
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "If both should sound (a whoosh into a hit), give one its own data-track-index; the mix does not change. If one is a leftover duplicate, remove it or move it so the windows do not overlap."
+      },
+      {
+        "code": "duplicate_audio_track",
+        "severity": "warning",
+        "message": "Audible clips overlap on Studio track 13: assets/sfx/interface/drop_001.ogg at 8.22-ends and assets/sfx/interface/drop_001.ogg at 8.73-ends. Both play at once whatever their track (the render mixes every audible clip; data-track-index only picks the Studio lane), and Studio draws them over each other in that lane.",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {},
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "If both should sound (a whoosh into a hit), give one its own data-track-index; the mix does not change. If one is a leftover duplicate, remove it or move it so the windows do not overlap."
+      },
+      {
+        "code": "duplicate_audio_track",
+        "severity": "warning",
+        "message": "Audible clips overlap on Studio track 13: assets/sfx/interface/drop_001.ogg at 8.22-ends and assets/sfx/impact/impactBell_heavy_003.ogg at 14.78-ends. Both play at once whatever their track (the render mixes every audible clip; data-track-index only picks the Studio lane), and Studio draws them over each other in that lane.",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {},
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "If both should sound (a whoosh into a hit), give one its own data-track-index; the mix does not change. If one is a leftover duplicate, remove it or move it so the windows do not overlap."
+      },
+      {
+        "code": "duplicate_audio_track",
+        "severity": "warning",
+        "message": "Audible clips overlap on Studio track 13: assets/sfx/interface/drop_001.ogg at 8.22-ends and assets/sfx/impact/impactBell_heavy_000.ogg at 22.35-ends. Both play at once whatever their track (the render mixes every audible clip; data-track-index only picks the Studio lane), and Studio draws them over each other in that lane.",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {},
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "If both should sound (a whoosh into a hit), give one its own data-track-index; the mix does not change. If one is a leftover duplicate, remove it or move it so the windows do not overlap."
+      },
+      {
+        "code": "duplicate_audio_track",
+        "severity": "warning",
+        "message": "Audible clips overlap on Studio track 13: assets/sfx/interface/drop_001.ogg at 8.22-ends and assets/sfx/impact/impactBell_heavy_000.ogg at 31.09-ends. Both play at once whatever their track (the render mixes every audible clip; data-track-index only picks the Studio lane), and Studio draws them over each other in that lane.",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {},
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "If both should sound (a whoosh into a hit), give one its own data-track-index; the mix does not change. If one is a leftover duplicate, remove it or move it so the windows do not overlap."
+      },
+      {
+        "code": "duplicate_audio_track",
+        "severity": "warning",
+        "message": "Audible clips overlap on Studio track 13: assets/sfx/interface/drop_001.ogg at 8.22-ends and assets/sfx/interface/click_003.ogg at 32.73-ends. Both play at once whatever their track (the render mixes every audible clip; data-track-index only picks the Studio lane), and Studio draws them over each other in that lane.",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {},
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "If both should sound (a whoosh into a hit), give one its own data-track-index; the mix does not change. If one is a leftover duplicate, remove it or move it so the windows do not overlap."
+      },
+      {
+        "code": "duplicate_audio_track",
+        "severity": "warning",
+        "message": "Audible clips overlap on Studio track 13: assets/sfx/interface/drop_001.ogg at 8.73-ends and assets/sfx/impact/impactBell_heavy_003.ogg at 14.78-ends. Both play at once whatever their track (the render mixes every audible clip; data-track-index only picks the Studio lane), and Studio draws them over each other in that lane.",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {},
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "If both should sound (a whoosh into a hit), give one its own data-track-index; the mix does not change. If one is a leftover duplicate, remove it or move it so the windows do not overlap."
+      },
+      {
+        "code": "duplicate_audio_track",
+        "severity": "warning",
+        "message": "Audible clips overlap on Studio track 13: assets/sfx/interface/drop_001.ogg at 8.73-ends and assets/sfx/impact/impactBell_heavy_000.ogg at 22.35-ends. Both play at once whatever their track (the render mixes every audible clip; data-track-index only picks the Studio lane), and Studio draws them over each other in that lane.",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {},
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "If both should sound (a whoosh into a hit), give one its own data-track-index; the mix does not change. If one is a leftover duplicate, remove it or move it so the windows do not overlap."
+      },
+      {
+        "code": "duplicate_audio_track",
+        "severity": "warning",
+        "message": "Audible clips overlap on Studio track 13: assets/sfx/interface/drop_001.ogg at 8.73-ends and assets/sfx/impact/impactBell_heavy_000.ogg at 31.09-ends. Both play at once whatever their track (the render mixes every audible clip; data-track-index only picks the Studio lane), and Studio draws them over each other in that lane.",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {},
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "If both should sound (a whoosh into a hit), give one its own data-track-index; the mix does not change. If one is a leftover duplicate, remove it or move it so the windows do not overlap."
+      },
+      {
+        "code": "duplicate_audio_track",
+        "severity": "warning",
+        "message": "Audible clips overlap on Studio track 13: assets/sfx/interface/drop_001.ogg at 8.73-ends and assets/sfx/interface/click_003.ogg at 32.73-ends. Both play at once whatever their track (the render mixes every audible clip; data-track-index only picks the Studio lane), and Studio draws them over each other in that lane.",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {},
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "If both should sound (a whoosh into a hit), give one its own data-track-index; the mix does not change. If one is a leftover duplicate, remove it or move it so the windows do not overlap."
+      },
+      {
+        "code": "duplicate_audio_track",
+        "severity": "warning",
+        "message": "Audible clips overlap on Studio track 17: assets/sfx/impact/impactGlass_light_001.ogg at 9.55-ends and assets/sfx/interface/error_005.ogg at 13.4-ends. Both play at once whatever their track (the render mixes every audible clip; data-track-index only picks the Studio lane), and Studio draws them over each other in that lane.",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {},
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "If both should sound (a whoosh into a hit), give one its own data-track-index; the mix does not change. If one is a leftover duplicate, remove it or move it so the windows do not overlap."
+      },
+      {
+        "code": "duplicate_audio_track",
+        "severity": "warning",
+        "message": "Audible clips overlap on Studio track 17: assets/sfx/impact/impactGlass_light_001.ogg at 9.55-ends and assets/audio/subhit.wav at 31.09-ends. Both play at once whatever their track (the render mixes every audible clip; data-track-index only picks the Studio lane), and Studio draws them over each other in that lane.",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {},
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "If both should sound (a whoosh into a hit), give one its own data-track-index; the mix does not change. If one is a leftover duplicate, remove it or move it so the windows do not overlap."
+      },
+      {
+        "code": "duplicate_audio_track",
+        "severity": "warning",
+        "message": "Audible clips overlap on Studio track 14: assets/audio/whoosh.wav at 10.6-ends and assets/audio/whoosh.wav at 17.6-ends. Both play at once whatever their track (the render mixes every audible clip; data-track-index only picks the Studio lane), and Studio draws them over each other in that lane.",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {},
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "If both should sound (a whoosh into a hit), give one its own data-track-index; the mix does not change. If one is a leftover duplicate, remove it or move it so the windows do not overlap."
+      },
+      {
+        "code": "duplicate_audio_track",
+        "severity": "warning",
+        "message": "Audible clips overlap on Studio track 14: assets/audio/whoosh.wav at 10.6-ends and assets/audio/whoosh.wav at 24.6-ends. Both play at once whatever their track (the render mixes every audible clip; data-track-index only picks the Studio lane), and Studio draws them over each other in that lane.",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {},
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "If both should sound (a whoosh into a hit), give one its own data-track-index; the mix does not change. If one is a leftover duplicate, remove it or move it so the windows do not overlap."
+      },
+      {
+        "code": "duplicate_audio_track",
+        "severity": "warning",
+        "message": "Audible clips overlap on Studio track 14: assets/audio/whoosh.wav at 10.6-ends and assets/audio/whoosh.wav at 26.08-ends. Both play at once whatever their track (the render mixes every audible clip; data-track-index only picks the Studio lane), and Studio draws them over each other in that lane.",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {},
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "If both should sound (a whoosh into a hit), give one its own data-track-index; the mix does not change. If one is a leftover duplicate, remove it or move it so the windows do not overlap."
+      },
+      {
+        "code": "duplicate_audio_track",
+        "severity": "warning",
+        "message": "Audible clips overlap on Studio track 14: assets/audio/whoosh.wav at 10.6-ends and assets/audio/whoosh.wav at 28.26-ends. Both play at once whatever their track (the render mixes every audible clip; data-track-index only picks the Studio lane), and Studio draws them over each other in that lane.",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {},
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "If both should sound (a whoosh into a hit), give one its own data-track-index; the mix does not change. If one is a leftover duplicate, remove it or move it so the windows do not overlap."
+      },
+      {
+        "code": "duplicate_audio_track",
+        "severity": "warning",
+        "message": "Audible clips overlap on Studio track 14: assets/audio/whoosh.wav at 10.6-ends and assets/audio/whoosh.wav at 30.3-ends. Both play at once whatever their track (the render mixes every audible clip; data-track-index only picks the Studio lane), and Studio draws them over each other in that lane.",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {},
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "If both should sound (a whoosh into a hit), give one its own data-track-index; the mix does not change. If one is a leftover duplicate, remove it or move it so the windows do not overlap."
+      },
+      {
+        "code": "duplicate_audio_track",
+        "severity": "warning",
+        "message": "Audible clips overlap on Studio track 16: assets/sfx/impact/impactSoft_medium_002.ogg at 11.05-ends and assets/sfx/impact/impactSoft_medium_004.ogg at 18.05-ends. Both play at once whatever their track (the render mixes every audible clip; data-track-index only picks the Studio lane), and Studio draws them over each other in that lane.",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {},
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "If both should sound (a whoosh into a hit), give one its own data-track-index; the mix does not change. If one is a leftover duplicate, remove it or move it so the windows do not overlap."
+      },
+      {
+        "code": "duplicate_audio_track",
+        "severity": "warning",
+        "message": "Audible clips overlap on Studio track 16: assets/sfx/impact/impactSoft_medium_002.ogg at 11.05-ends and assets/sfx/impact/impactSoft_medium_001.ogg at 25.09-ends. Both play at once whatever their track (the render mixes every audible clip; data-track-index only picks the Studio lane), and Studio draws them over each other in that lane.",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {},
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "If both should sound (a whoosh into a hit), give one its own data-track-index; the mix does not change. If one is a leftover duplicate, remove it or move it so the windows do not overlap."
+      },
+      {
+        "code": "duplicate_audio_track",
+        "severity": "warning",
+        "message": "Audible clips overlap on Studio track 16: assets/sfx/impact/impactSoft_medium_002.ogg at 11.05-ends and assets/sfx/impact/impactSoft_medium_002.ogg at 26.2-ends. Both play at once whatever their track (the render mixes every audible clip; data-track-index only picks the Studio lane), and Studio draws them over each other in that lane.",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {},
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "If both should sound (a whoosh into a hit), give one its own data-track-index; the mix does not change. If one is a leftover duplicate, remove it or move it so the windows do not overlap."
+      },
+      {
+        "code": "duplicate_audio_track",
+        "severity": "warning",
+        "message": "Audible clips overlap on Studio track 16: assets/sfx/impact/impactSoft_medium_002.ogg at 11.05-ends and assets/sfx/impact/impactSoft_medium_003.ogg at 27.27-ends. Both play at once whatever their track (the render mixes every audible clip; data-track-index only picks the Studio lane), and Studio draws them over each other in that lane.",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {},
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "If both should sound (a whoosh into a hit), give one its own data-track-index; the mix does not change. If one is a leftover duplicate, remove it or move it so the windows do not overlap."
+      },
+      {
+        "code": "duplicate_audio_track",
+        "severity": "warning",
+        "message": "Audible clips overlap on Studio track 16: assets/sfx/impact/impactSoft_medium_002.ogg at 11.05-ends and assets/sfx/impact/impactSoft_medium_004.ogg at 28.38-ends. Both play at once whatever their track (the render mixes every audible clip; data-track-index only picks the Studio lane), and Studio draws them over each other in that lane.",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {},
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "If both should sound (a whoosh into a hit), give one its own data-track-index; the mix does not change. If one is a leftover duplicate, remove it or move it so the windows do not overlap."
+      },
+      {
+        "code": "duplicate_audio_track",
+        "severity": "warning",
+        "message": "Audible clips overlap on Studio track 11: assets/sfx/interface/click_003.ogg at 12.22-ends and assets/sfx/interface/click_002.ogg at 14.7-ends. Both play at once whatever their track (the render mixes every audible clip; data-track-index only picks the Studio lane), and Studio draws them over each other in that lane.",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {},
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "If both should sound (a whoosh into a hit), give one its own data-track-index; the mix does not change. If one is a leftover duplicate, remove it or move it so the windows do not overlap."
+      },
+      {
+        "code": "duplicate_audio_track",
+        "severity": "warning",
+        "message": "Audible clips overlap on Studio track 11: assets/sfx/interface/click_003.ogg at 12.22-ends and assets/sfx/interface/click_003.ogg at 18.8-ends. Both play at once whatever their track (the render mixes every audible clip; data-track-index only picks the Studio lane), and Studio draws them over each other in that lane.",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {},
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "If both should sound (a whoosh into a hit), give one its own data-track-index; the mix does not change. If one is a leftover duplicate, remove it or move it so the windows do not overlap."
+      },
+      {
+        "code": "duplicate_audio_track",
+        "severity": "warning",
+        "message": "Audible clips overlap on Studio track 11: assets/sfx/interface/click_003.ogg at 12.22-ends and assets/sfx/interface/click_003.ogg at 19.7-ends. Both play at once whatever their track (the render mixes every audible clip; data-track-index only picks the Studio lane), and Studio draws them over each other in that lane.",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {},
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "If both should sound (a whoosh into a hit), give one its own data-track-index; the mix does not change. If one is a leftover duplicate, remove it or move it so the windows do not overlap."
+      },
+      {
+        "code": "duplicate_audio_track",
+        "severity": "warning",
+        "message": "Audible clips overlap on Studio track 11: assets/sfx/interface/click_003.ogg at 12.22-ends and assets/sfx/interface/click_003.ogg at 20.2-ends. Both play at once whatever their track (the render mixes every audible clip; data-track-index only picks the Studio lane), and Studio draws them over each other in that lane.",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {},
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "If both should sound (a whoosh into a hit), give one its own data-track-index; the mix does not change. If one is a leftover duplicate, remove it or move it so the windows do not overlap."
+      },
+      {
+        "code": "duplicate_audio_track",
+        "severity": "warning",
+        "message": "Audible clips overlap on Studio track 11: assets/sfx/interface/click_003.ogg at 12.22-ends and assets/sfx/interface/click_003.ogg at 21.15-ends. Both play at once whatever their track (the render mixes every audible clip; data-track-index only picks the Studio lane), and Studio draws them over each other in that lane.",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {},
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "If both should sound (a whoosh into a hit), give one its own data-track-index; the mix does not change. If one is a leftover duplicate, remove it or move it so the windows do not overlap."
+      },
+      {
+        "code": "duplicate_audio_track",
+        "severity": "warning",
+        "message": "Audible clips overlap on Studio track 11: assets/sfx/interface/click_003.ogg at 12.22-ends and assets/sfx/interface/click_003.ogg at 22.25-ends. Both play at once whatever their track (the render mixes every audible clip; data-track-index only picks the Studio lane), and Studio draws them over each other in that lane.",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {},
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "If both should sound (a whoosh into a hit), give one its own data-track-index; the mix does not change. If one is a leftover duplicate, remove it or move it so the windows do not overlap."
+      },
+      {
+        "code": "duplicate_audio_track",
+        "severity": "warning",
+        "message": "Audible clips overlap on Studio track 11: assets/sfx/interface/click_003.ogg at 12.22-ends and assets/sfx/interface/click_003.ogg at 32.2-ends. Both play at once whatever their track (the render mixes every audible clip; data-track-index only picks the Studio lane), and Studio draws them over each other in that lane.",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {},
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "If both should sound (a whoosh into a hit), give one its own data-track-index; the mix does not change. If one is a leftover duplicate, remove it or move it so the windows do not overlap."
+      },
+      {
+        "code": "duplicate_audio_track",
+        "severity": "warning",
+        "message": "Audible clips overlap on Studio track 17: assets/sfx/interface/error_005.ogg at 13.4-ends and assets/audio/subhit.wav at 31.09-ends. Both play at once whatever their track (the render mixes every audible clip; data-track-index only picks the Studio lane), and Studio draws them over each other in that lane.",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {},
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "If both should sound (a whoosh into a hit), give one its own data-track-index; the mix does not change. If one is a leftover duplicate, remove it or move it so the windows do not overlap."
+      },
+      {
+        "code": "duplicate_audio_track",
+        "severity": "warning",
+        "message": "Audible clips overlap on Studio track 11: assets/sfx/interface/click_002.ogg at 14.7-ends and assets/sfx/interface/click_003.ogg at 18.8-ends. Both play at once whatever their track (the render mixes every audible clip; data-track-index only picks the Studio lane), and Studio draws them over each other in that lane.",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {},
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "If both should sound (a whoosh into a hit), give one its own data-track-index; the mix does not change. If one is a leftover duplicate, remove it or move it so the windows do not overlap."
+      },
+      {
+        "code": "duplicate_audio_track",
+        "severity": "warning",
+        "message": "Audible clips overlap on Studio track 11: assets/sfx/interface/click_002.ogg at 14.7-ends and assets/sfx/interface/click_003.ogg at 19.7-ends. Both play at once whatever their track (the render mixes every audible clip; data-track-index only picks the Studio lane), and Studio draws them over each other in that lane.",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {},
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "If both should sound (a whoosh into a hit), give one its own data-track-index; the mix does not change. If one is a leftover duplicate, remove it or move it so the windows do not overlap."
+      },
+      {
+        "code": "duplicate_audio_track",
+        "severity": "warning",
+        "message": "Audible clips overlap on Studio track 11: assets/sfx/interface/click_002.ogg at 14.7-ends and assets/sfx/interface/click_003.ogg at 20.2-ends. Both play at once whatever their track (the render mixes every audible clip; data-track-index only picks the Studio lane), and Studio draws them over each other in that lane.",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {},
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "If both should sound (a whoosh into a hit), give one its own data-track-index; the mix does not change. If one is a leftover duplicate, remove it or move it so the windows do not overlap."
+      },
+      {
+        "code": "duplicate_audio_track",
+        "severity": "warning",
+        "message": "Audible clips overlap on Studio track 11: assets/sfx/interface/click_002.ogg at 14.7-ends and assets/sfx/interface/click_003.ogg at 21.15-ends. Both play at once whatever their track (the render mixes every audible clip; data-track-index only picks the Studio lane), and Studio draws them over each other in that lane.",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {},
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "If both should sound (a whoosh into a hit), give one its own data-track-index; the mix does not change. If one is a leftover duplicate, remove it or move it so the windows do not overlap."
+      },
+      {
+        "code": "duplicate_audio_track",
+        "severity": "warning",
+        "message": "Audible clips overlap on Studio track 11: assets/sfx/interface/click_002.ogg at 14.7-ends and assets/sfx/interface/click_003.ogg at 22.25-ends. Both play at once whatever their track (the render mixes every audible clip; data-track-index only picks the Studio lane), and Studio draws them over each other in that lane.",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {},
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "If both should sound (a whoosh into a hit), give one its own data-track-index; the mix does not change. If one is a leftover duplicate, remove it or move it so the windows do not overlap."
+      },
+      {
+        "code": "duplicate_audio_track",
+        "severity": "warning",
+        "message": "Audible clips overlap on Studio track 11: assets/sfx/interface/click_002.ogg at 14.7-ends and assets/sfx/interface/click_003.ogg at 32.2-ends. Both play at once whatever their track (the render mixes every audible clip; data-track-index only picks the Studio lane), and Studio draws them over each other in that lane.",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {},
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "If both should sound (a whoosh into a hit), give one its own data-track-index; the mix does not change. If one is a leftover duplicate, remove it or move it so the windows do not overlap."
+      },
+      {
+        "code": "duplicate_audio_track",
+        "severity": "warning",
+        "message": "Audible clips overlap on Studio track 13: assets/sfx/impact/impactBell_heavy_003.ogg at 14.78-ends and assets/sfx/impact/impactBell_heavy_000.ogg at 22.35-ends. Both play at once whatever their track (the render mixes every audible clip; data-track-index only picks the Studio lane), and Studio draws them over each other in that lane.",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {},
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "If both should sound (a whoosh into a hit), give one its own data-track-index; the mix does not change. If one is a leftover duplicate, remove it or move it so the windows do not overlap."
+      },
+      {
+        "code": "duplicate_audio_track",
+        "severity": "warning",
+        "message": "Audible clips overlap on Studio track 13: assets/sfx/impact/impactBell_heavy_003.ogg at 14.78-ends and assets/sfx/impact/impactBell_heavy_000.ogg at 31.09-ends. Both play at once whatever their track (the render mixes every audible clip; data-track-index only picks the Studio lane), and Studio draws them over each other in that lane.",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {},
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "If both should sound (a whoosh into a hit), give one its own data-track-index; the mix does not change. If one is a leftover duplicate, remove it or move it so the windows do not overlap."
+      },
+      {
+        "code": "duplicate_audio_track",
+        "severity": "warning",
+        "message": "Audible clips overlap on Studio track 13: assets/sfx/impact/impactBell_heavy_003.ogg at 14.78-ends and assets/sfx/interface/click_003.ogg at 32.73-ends. Both play at once whatever their track (the render mixes every audible clip; data-track-index only picks the Studio lane), and Studio draws them over each other in that lane.",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {},
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "If both should sound (a whoosh into a hit), give one its own data-track-index; the mix does not change. If one is a leftover duplicate, remove it or move it so the windows do not overlap."
+      },
+      {
+        "code": "duplicate_audio_track",
+        "severity": "warning",
+        "message": "Audible clips overlap on Studio track 14: assets/audio/whoosh.wav at 17.6-ends and assets/audio/whoosh.wav at 24.6-ends. Both play at once whatever their track (the render mixes every audible clip; data-track-index only picks the Studio lane), and Studio draws them over each other in that lane.",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {},
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "If both should sound (a whoosh into a hit), give one its own data-track-index; the mix does not change. If one is a leftover duplicate, remove it or move it so the windows do not overlap."
+      },
+      {
+        "code": "duplicate_audio_track",
+        "severity": "warning",
+        "message": "Audible clips overlap on Studio track 14: assets/audio/whoosh.wav at 17.6-ends and assets/audio/whoosh.wav at 26.08-ends. Both play at once whatever their track (the render mixes every audible clip; data-track-index only picks the Studio lane), and Studio draws them over each other in that lane.",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {},
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "If both should sound (a whoosh into a hit), give one its own data-track-index; the mix does not change. If one is a leftover duplicate, remove it or move it so the windows do not overlap."
+      },
+      {
+        "code": "duplicate_audio_track",
+        "severity": "warning",
+        "message": "Audible clips overlap on Studio track 14: assets/audio/whoosh.wav at 17.6-ends and assets/audio/whoosh.wav at 28.26-ends. Both play at once whatever their track (the render mixes every audible clip; data-track-index only picks the Studio lane), and Studio draws them over each other in that lane.",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {},
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "If both should sound (a whoosh into a hit), give one its own data-track-index; the mix does not change. If one is a leftover duplicate, remove it or move it so the windows do not overlap."
+      },
+      {
+        "code": "duplicate_audio_track",
+        "severity": "warning",
+        "message": "Audible clips overlap on Studio track 14: assets/audio/whoosh.wav at 17.6-ends and assets/audio/whoosh.wav at 30.3-ends. Both play at once whatever their track (the render mixes every audible clip; data-track-index only picks the Studio lane), and Studio draws them over each other in that lane.",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {},
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "If both should sound (a whoosh into a hit), give one its own data-track-index; the mix does not change. If one is a leftover duplicate, remove it or move it so the windows do not overlap."
+      },
+      {
+        "code": "duplicate_audio_track",
+        "severity": "warning",
+        "message": "Audible clips overlap on Studio track 16: assets/sfx/impact/impactSoft_medium_004.ogg at 18.05-ends and assets/sfx/impact/impactSoft_medium_001.ogg at 25.09-ends. Both play at once whatever their track (the render mixes every audible clip; data-track-index only picks the Studio lane), and Studio draws them over each other in that lane.",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {},
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "If both should sound (a whoosh into a hit), give one its own data-track-index; the mix does not change. If one is a leftover duplicate, remove it or move it so the windows do not overlap."
+      },
+      {
+        "code": "duplicate_audio_track",
+        "severity": "warning",
+        "message": "Audible clips overlap on Studio track 16: assets/sfx/impact/impactSoft_medium_004.ogg at 18.05-ends and assets/sfx/impact/impactSoft_medium_002.ogg at 26.2-ends. Both play at once whatever their track (the render mixes every audible clip; data-track-index only picks the Studio lane), and Studio draws them over each other in that lane.",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {},
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "If both should sound (a whoosh into a hit), give one its own data-track-index; the mix does not change. If one is a leftover duplicate, remove it or move it so the windows do not overlap."
+      },
+      {
+        "code": "duplicate_audio_track",
+        "severity": "warning",
+        "message": "Audible clips overlap on Studio track 16: assets/sfx/impact/impactSoft_medium_004.ogg at 18.05-ends and assets/sfx/impact/impactSoft_medium_003.ogg at 27.27-ends. Both play at once whatever their track (the render mixes every audible clip; data-track-index only picks the Studio lane), and Studio draws them over each other in that lane.",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {},
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "If both should sound (a whoosh into a hit), give one its own data-track-index; the mix does not change. If one is a leftover duplicate, remove it or move it so the windows do not overlap."
+      },
+      {
+        "code": "duplicate_audio_track",
+        "severity": "warning",
+        "message": "Audible clips overlap on Studio track 16: assets/sfx/impact/impactSoft_medium_004.ogg at 18.05-ends and assets/sfx/impact/impactSoft_medium_004.ogg at 28.38-ends. Both play at once whatever their track (the render mixes every audible clip; data-track-index only picks the Studio lane), and Studio draws them over each other in that lane.",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {},
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "If both should sound (a whoosh into a hit), give one its own data-track-index; the mix does not change. If one is a leftover duplicate, remove it or move it so the windows do not overlap."
+      },
+      {
+        "code": "duplicate_audio_track",
+        "severity": "warning",
+        "message": "Audible clips overlap on Studio track 11: assets/sfx/interface/click_003.ogg at 18.8-ends and assets/sfx/interface/click_003.ogg at 19.7-ends. Both play at once whatever their track (the render mixes every audible clip; data-track-index only picks the Studio lane), and Studio draws them over each other in that lane.",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {},
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "If both should sound (a whoosh into a hit), give one its own data-track-index; the mix does not change. If one is a leftover duplicate, remove it or move it so the windows do not overlap."
+      },
+      {
+        "code": "duplicate_audio_track",
+        "severity": "warning",
+        "message": "Audible clips overlap on Studio track 11: assets/sfx/interface/click_003.ogg at 18.8-ends and assets/sfx/interface/click_003.ogg at 20.2-ends. Both play at once whatever their track (the render mixes every audible clip; data-track-index only picks the Studio lane), and Studio draws them over each other in that lane.",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {},
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "If both should sound (a whoosh into a hit), give one its own data-track-index; the mix does not change. If one is a leftover duplicate, remove it or move it so the windows do not overlap."
+      },
+      {
+        "code": "duplicate_audio_track",
+        "severity": "warning",
+        "message": "Audible clips overlap on Studio track 11: assets/sfx/interface/click_003.ogg at 18.8-ends and assets/sfx/interface/click_003.ogg at 21.15-ends. Both play at once whatever their track (the render mixes every audible clip; data-track-index only picks the Studio lane), and Studio draws them over each other in that lane.",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {},
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "If both should sound (a whoosh into a hit), give one its own data-track-index; the mix does not change. If one is a leftover duplicate, remove it or move it so the windows do not overlap."
+      },
+      {
+        "code": "duplicate_audio_track",
+        "severity": "warning",
+        "message": "Audible clips overlap on Studio track 11: assets/sfx/interface/click_003.ogg at 18.8-ends and assets/sfx/interface/click_003.ogg at 22.25-ends. Both play at once whatever their track (the render mixes every audible clip; data-track-index only picks the Studio lane), and Studio draws them over each other in that lane.",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {},
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "If both should sound (a whoosh into a hit), give one its own data-track-index; the mix does not change. If one is a leftover duplicate, remove it or move it so the windows do not overlap."
+      },
+      {
+        "code": "duplicate_audio_track",
+        "severity": "warning",
+        "message": "Audible clips overlap on Studio track 11: assets/sfx/interface/click_003.ogg at 18.8-ends and assets/sfx/interface/click_003.ogg at 32.2-ends. Both play at once whatever their track (the render mixes every audible clip; data-track-index only picks the Studio lane), and Studio draws them over each other in that lane.",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {},
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "If both should sound (a whoosh into a hit), give one its own data-track-index; the mix does not change. If one is a leftover duplicate, remove it or move it so the windows do not overlap."
+      },
+      {
+        "code": "duplicate_audio_track",
+        "severity": "warning",
+        "message": "Audible clips overlap on Studio track 11: assets/sfx/interface/click_003.ogg at 19.7-ends and assets/sfx/interface/click_003.ogg at 20.2-ends. Both play at once whatever their track (the render mixes every audible clip; data-track-index only picks the Studio lane), and Studio draws them over each other in that lane.",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {},
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "If both should sound (a whoosh into a hit), give one its own data-track-index; the mix does not change. If one is a leftover duplicate, remove it or move it so the windows do not overlap."
+      },
+      {
+        "code": "duplicate_audio_track",
+        "severity": "warning",
+        "message": "Audible clips overlap on Studio track 11: assets/sfx/interface/click_003.ogg at 19.7-ends and assets/sfx/interface/click_003.ogg at 21.15-ends. Both play at once whatever their track (the render mixes every audible clip; data-track-index only picks the Studio lane), and Studio draws them over each other in that lane.",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {},
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "If both should sound (a whoosh into a hit), give one its own data-track-index; the mix does not change. If one is a leftover duplicate, remove it or move it so the windows do not overlap."
+      },
+      {
+        "code": "duplicate_audio_track",
+        "severity": "warning",
+        "message": "Audible clips overlap on Studio track 11: assets/sfx/interface/click_003.ogg at 19.7-ends and assets/sfx/interface/click_003.ogg at 22.25-ends. Both play at once whatever their track (the render mixes every audible clip; data-track-index only picks the Studio lane), and Studio draws them over each other in that lane.",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {},
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "If both should sound (a whoosh into a hit), give one its own data-track-index; the mix does not change. If one is a leftover duplicate, remove it or move it so the windows do not overlap."
+      },
+      {
+        "code": "duplicate_audio_track",
+        "severity": "warning",
+        "message": "Audible clips overlap on Studio track 11: assets/sfx/interface/click_003.ogg at 19.7-ends and assets/sfx/interface/click_003.ogg at 32.2-ends. Both play at once whatever their track (the render mixes every audible clip; data-track-index only picks the Studio lane), and Studio draws them over each other in that lane.",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {},
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "If both should sound (a whoosh into a hit), give one its own data-track-index; the mix does not change. If one is a leftover duplicate, remove it or move it so the windows do not overlap."
+      },
+      {
+        "code": "duplicate_audio_track",
+        "severity": "warning",
+        "message": "Audible clips overlap on Studio track 11: assets/sfx/interface/click_003.ogg at 20.2-ends and assets/sfx/interface/click_003.ogg at 21.15-ends. Both play at once whatever their track (the render mixes every audible clip; data-track-index only picks the Studio lane), and Studio draws them over each other in that lane.",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {},
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "If both should sound (a whoosh into a hit), give one its own data-track-index; the mix does not change. If one is a leftover duplicate, remove it or move it so the windows do not overlap."
+      },
+      {
+        "code": "duplicate_audio_track",
+        "severity": "warning",
+        "message": "Audible clips overlap on Studio track 11: assets/sfx/interface/click_003.ogg at 20.2-ends and assets/sfx/interface/click_003.ogg at 22.25-ends. Both play at once whatever their track (the render mixes every audible clip; data-track-index only picks the Studio lane), and Studio draws them over each other in that lane.",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {},
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "If both should sound (a whoosh into a hit), give one its own data-track-index; the mix does not change. If one is a leftover duplicate, remove it or move it so the windows do not overlap."
+      },
+      {
+        "code": "duplicate_audio_track",
+        "severity": "warning",
+        "message": "Audible clips overlap on Studio track 11: assets/sfx/interface/click_003.ogg at 20.2-ends and assets/sfx/interface/click_003.ogg at 32.2-ends. Both play at once whatever their track (the render mixes every audible clip; data-track-index only picks the Studio lane), and Studio draws them over each other in that lane.",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {},
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "If both should sound (a whoosh into a hit), give one its own data-track-index; the mix does not change. If one is a leftover duplicate, remove it or move it so the windows do not overlap."
+      },
+      {
+        "code": "duplicate_audio_track",
+        "severity": "warning",
+        "message": "Audible clips overlap on Studio track 11: assets/sfx/interface/click_003.ogg at 21.15-ends and assets/sfx/interface/click_003.ogg at 22.25-ends. Both play at once whatever their track (the render mixes every audible clip; data-track-index only picks the Studio lane), and Studio draws them over each other in that lane.",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {},
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "If both should sound (a whoosh into a hit), give one its own data-track-index; the mix does not change. If one is a leftover duplicate, remove it or move it so the windows do not overlap."
+      },
+      {
+        "code": "duplicate_audio_track",
+        "severity": "warning",
+        "message": "Audible clips overlap on Studio track 11: assets/sfx/interface/click_003.ogg at 21.15-ends and assets/sfx/interface/click_003.ogg at 32.2-ends. Both play at once whatever their track (the render mixes every audible clip; data-track-index only picks the Studio lane), and Studio draws them over each other in that lane.",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {},
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "If both should sound (a whoosh into a hit), give one its own data-track-index; the mix does not change. If one is a leftover duplicate, remove it or move it so the windows do not overlap."
+      },
+      {
+        "code": "duplicate_audio_track",
+        "severity": "warning",
+        "message": "Audible clips overlap on Studio track 11: assets/sfx/interface/click_003.ogg at 22.25-ends and assets/sfx/interface/click_003.ogg at 32.2-ends. Both play at once whatever their track (the render mixes every audible clip; data-track-index only picks the Studio lane), and Studio draws them over each other in that lane.",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {},
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "If both should sound (a whoosh into a hit), give one its own data-track-index; the mix does not change. If one is a leftover duplicate, remove it or move it so the windows do not overlap."
+      },
+      {
+        "code": "duplicate_audio_track",
+        "severity": "warning",
+        "message": "Audible clips overlap on Studio track 13: assets/sfx/impact/impactBell_heavy_000.ogg at 22.35-ends and assets/sfx/impact/impactBell_heavy_000.ogg at 31.09-ends. Both play at once whatever their track (the render mixes every audible clip; data-track-index only picks the Studio lane), and Studio draws them over each other in that lane.",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {},
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "If both should sound (a whoosh into a hit), give one its own data-track-index; the mix does not change. If one is a leftover duplicate, remove it or move it so the windows do not overlap."
+      },
+      {
+        "code": "duplicate_audio_track",
+        "severity": "warning",
+        "message": "Audible clips overlap on Studio track 13: assets/sfx/impact/impactBell_heavy_000.ogg at 22.35-ends and assets/sfx/interface/click_003.ogg at 32.73-ends. Both play at once whatever their track (the render mixes every audible clip; data-track-index only picks the Studio lane), and Studio draws them over each other in that lane.",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {},
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "If both should sound (a whoosh into a hit), give one its own data-track-index; the mix does not change. If one is a leftover duplicate, remove it or move it so the windows do not overlap."
+      },
+      {
+        "code": "duplicate_audio_track",
+        "severity": "warning",
+        "message": "Audible clips overlap on Studio track 14: assets/audio/whoosh.wav at 24.6-ends and assets/audio/whoosh.wav at 26.08-ends. Both play at once whatever their track (the render mixes every audible clip; data-track-index only picks the Studio lane), and Studio draws them over each other in that lane.",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {},
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "If both should sound (a whoosh into a hit), give one its own data-track-index; the mix does not change. If one is a leftover duplicate, remove it or move it so the windows do not overlap."
+      },
+      {
+        "code": "duplicate_audio_track",
+        "severity": "warning",
+        "message": "Audible clips overlap on Studio track 14: assets/audio/whoosh.wav at 24.6-ends and assets/audio/whoosh.wav at 28.26-ends. Both play at once whatever their track (the render mixes every audible clip; data-track-index only picks the Studio lane), and Studio draws them over each other in that lane.",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {},
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "If both should sound (a whoosh into a hit), give one its own data-track-index; the mix does not change. If one is a leftover duplicate, remove it or move it so the windows do not overlap."
+      },
+      {
+        "code": "duplicate_audio_track",
+        "severity": "warning",
+        "message": "Audible clips overlap on Studio track 14: assets/audio/whoosh.wav at 24.6-ends and assets/audio/whoosh.wav at 30.3-ends. Both play at once whatever their track (the render mixes every audible clip; data-track-index only picks the Studio lane), and Studio draws them over each other in that lane.",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {},
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "If both should sound (a whoosh into a hit), give one its own data-track-index; the mix does not change. If one is a leftover duplicate, remove it or move it so the windows do not overlap."
+      },
+      {
+        "code": "duplicate_audio_track",
+        "severity": "warning",
+        "message": "Audible clips overlap on Studio track 16: assets/sfx/impact/impactSoft_medium_001.ogg at 25.09-ends and assets/sfx/impact/impactSoft_medium_002.ogg at 26.2-ends. Both play at once whatever their track (the render mixes every audible clip; data-track-index only picks the Studio lane), and Studio draws them over each other in that lane.",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {},
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "If both should sound (a whoosh into a hit), give one its own data-track-index; the mix does not change. If one is a leftover duplicate, remove it or move it so the windows do not overlap."
+      },
+      {
+        "code": "duplicate_audio_track",
+        "severity": "warning",
+        "message": "Audible clips overlap on Studio track 16: assets/sfx/impact/impactSoft_medium_001.ogg at 25.09-ends and assets/sfx/impact/impactSoft_medium_003.ogg at 27.27-ends. Both play at once whatever their track (the render mixes every audible clip; data-track-index only picks the Studio lane), and Studio draws them over each other in that lane.",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {},
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "If both should sound (a whoosh into a hit), give one its own data-track-index; the mix does not change. If one is a leftover duplicate, remove it or move it so the windows do not overlap."
+      },
+      {
+        "code": "duplicate_audio_track",
+        "severity": "warning",
+        "message": "Audible clips overlap on Studio track 16: assets/sfx/impact/impactSoft_medium_001.ogg at 25.09-ends and assets/sfx/impact/impactSoft_medium_004.ogg at 28.38-ends. Both play at once whatever their track (the render mixes every audible clip; data-track-index only picks the Studio lane), and Studio draws them over each other in that lane.",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {},
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "If both should sound (a whoosh into a hit), give one its own data-track-index; the mix does not change. If one is a leftover duplicate, remove it or move it so the windows do not overlap."
+      },
+      {
+        "code": "duplicate_audio_track",
+        "severity": "warning",
+        "message": "Audible clips overlap on Studio track 16: assets/sfx/impact/impactSoft_medium_002.ogg at 26.2-ends and assets/sfx/impact/impactSoft_medium_003.ogg at 27.27-ends. Both play at once whatever their track (the render mixes every audible clip; data-track-index only picks the Studio lane), and Studio draws them over each other in that lane.",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {},
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "If both should sound (a whoosh into a hit), give one its own data-track-index; the mix does not change. If one is a leftover duplicate, remove it or move it so the windows do not overlap."
+      },
+      {
+        "code": "duplicate_audio_track",
+        "severity": "warning",
+        "message": "Audible clips overlap on Studio track 16: assets/sfx/impact/impactSoft_medium_002.ogg at 26.2-ends and assets/sfx/impact/impactSoft_medium_004.ogg at 28.38-ends. Both play at once whatever their track (the render mixes every audible clip; data-track-index only picks the Studio lane), and Studio draws them over each other in that lane.",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {},
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "If both should sound (a whoosh into a hit), give one its own data-track-index; the mix does not change. If one is a leftover duplicate, remove it or move it so the windows do not overlap."
+      },
+      {
+        "code": "duplicate_audio_track",
+        "severity": "warning",
+        "message": "Audible clips overlap on Studio track 16: assets/sfx/impact/impactSoft_medium_003.ogg at 27.27-ends and assets/sfx/impact/impactSoft_medium_004.ogg at 28.38-ends. Both play at once whatever their track (the render mixes every audible clip; data-track-index only picks the Studio lane), and Studio draws them over each other in that lane.",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {},
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "If both should sound (a whoosh into a hit), give one its own data-track-index; the mix does not change. If one is a leftover duplicate, remove it or move it so the windows do not overlap."
+      },
+      {
+        "code": "duplicate_audio_track",
+        "severity": "warning",
+        "message": "Audible clips overlap on Studio track 14: assets/audio/whoosh.wav at 26.08-ends and assets/audio/whoosh.wav at 28.26-ends. Both play at once whatever their track (the render mixes every audible clip; data-track-index only picks the Studio lane), and Studio draws them over each other in that lane.",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {},
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "If both should sound (a whoosh into a hit), give one its own data-track-index; the mix does not change. If one is a leftover duplicate, remove it or move it so the windows do not overlap."
+      },
+      {
+        "code": "duplicate_audio_track",
+        "severity": "warning",
+        "message": "Audible clips overlap on Studio track 14: assets/audio/whoosh.wav at 26.08-ends and assets/audio/whoosh.wav at 30.3-ends. Both play at once whatever their track (the render mixes every audible clip; data-track-index only picks the Studio lane), and Studio draws them over each other in that lane.",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {},
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "If both should sound (a whoosh into a hit), give one its own data-track-index; the mix does not change. If one is a leftover duplicate, remove it or move it so the windows do not overlap."
+      },
+      {
+        "code": "duplicate_audio_track",
+        "severity": "warning",
+        "message": "Audible clips overlap on Studio track 14: assets/audio/whoosh.wav at 28.26-ends and assets/audio/whoosh.wav at 30.3-ends. Both play at once whatever their track (the render mixes every audible clip; data-track-index only picks the Studio lane), and Studio draws them over each other in that lane.",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {},
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "If both should sound (a whoosh into a hit), give one its own data-track-index; the mix does not change. If one is a leftover duplicate, remove it or move it so the windows do not overlap."
+      },
+      {
+        "code": "duplicate_audio_track",
+        "severity": "warning",
+        "message": "Audible clips overlap on Studio track 13: assets/sfx/impact/impactBell_heavy_000.ogg at 31.09-ends and assets/sfx/interface/click_003.ogg at 32.73-ends. Both play at once whatever their track (the render mixes every audible clip; data-track-index only picks the Studio lane), and Studio draws them over each other in that lane.",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {},
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "If both should sound (a whoosh into a hit), give one its own data-track-index; the mix does not change. If one is a leftover duplicate, remove it or move it so the windows do not overlap."
+      },
+      {
+        "code": "font_family_without_font_face",
+        "severity": "error",
+        "message": "Font family used without @font-face declaration: impact. These are not in the auto-resolved font list, so the renderer cannot supply them automatically. Text will fall back to a generic font, producing incorrect typography in the video.",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {},
+        "sourceFile": "D:\\twiggy-genie\\brag-output\\composition\\compositions\\sc1-hook.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "Add @font-face { font-family: '...'; src: url('capture/assets/fonts/...woff2'); } for each font family, pointing to the captured .woff2 files, or switch to a Google Fonts family. An OS font such as PingFang SC or Hiragino Sans renders locally from the installed copy, but a cloud render has no copy and refuses it."
+      },
+      {
+        "code": "timeline_track_too_dense",
+        "severity": "info",
+        "message": "This HTML file has 4 timed elements. Smaller sub-compositions keep timelines easier to read, iterate on, and diff.",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {},
+        "sourceFile": "D:\\twiggy-genie\\brag-output\\composition\\compositions\\sc2-ask.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "Move coherent scene groups into smaller .html files and mount them from the parent with data-composition-src so the timeline stays easier to inspect, revise, and validate."
+      },
+      {
+        "code": "font_family_without_font_face",
+        "severity": "error",
+        "message": "Font family used without @font-face declaration: impact. These are not in the auto-resolved font list, so the renderer cannot supply them automatically. Text will fall back to a generic font, producing incorrect typography in the video.",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {},
+        "sourceFile": "D:\\twiggy-genie\\brag-output\\composition\\compositions\\sc2-ask.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "Add @font-face { font-family: '...'; src: url('capture/assets/fonts/...woff2'); } for each font family, pointing to the captured .woff2 files, or switch to a Google Fonts family. An OS font such as PingFang SC or Hiragino Sans renders locally from the installed copy, but a cloud render has no copy and refuses it."
+      },
+      {
+        "code": "overlapping_gsap_tweens",
+        "severity": "warning",
+        "message": "GSAP tweens overlap on \"#s3-cursor\" for x, y between 0.86s and 0.90s.",
+        "selector": "#s3-cursor",
+        "dataAttributes": {},
+        "sourceFile": "D:\\twiggy-genie\\brag-output\\composition\\compositions\\sc3-gate.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "Shorten the earlier tween, move the later tween, or add `overwrite: \"auto\"`."
+      },
+      {
+        "code": "overlapping_gsap_tweens",
+        "severity": "warning",
+        "message": "GSAP tweens overlap on \"#s3-ring1\" for opacity, scale between 1.28s and 1.37s.",
+        "selector": "#s3-ring1",
+        "dataAttributes": {},
+        "sourceFile": "D:\\twiggy-genie\\brag-output\\composition\\compositions\\sc3-gate.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "Shorten the earlier tween, move the later tween, or add `overwrite: \"auto\"`."
+      },
+      {
+        "code": "overlapping_gsap_tweens",
+        "severity": "warning",
+        "message": "GSAP tweens overlap on \"#s3-ring2\" for opacity, scale between 3.72s and 3.78s.",
+        "selector": "#s3-ring2",
+        "dataAttributes": {},
+        "sourceFile": "D:\\twiggy-genie\\brag-output\\composition\\compositions\\sc3-gate.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "Shorten the earlier tween, move the later tween, or add `overwrite: \"auto\"`."
+      },
+      {
+        "code": "overlapping_gsap_tweens",
+        "severity": "warning",
+        "message": "GSAP tweens overlap on \"#s3-btn\" for scale between 3.74s and 3.80s.",
+        "selector": "#s3-btn",
+        "dataAttributes": {},
+        "sourceFile": "D:\\twiggy-genie\\brag-output\\composition\\compositions\\sc3-gate.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "Shorten the earlier tween, move the later tween, or add `overwrite: \"auto\"`."
+      },
+      {
+        "code": "font_family_without_font_face",
+        "severity": "error",
+        "message": "Font family used without @font-face declaration: impact. These are not in the auto-resolved font list, so the renderer cannot supply them automatically. Text will fall back to a generic font, producing incorrect typography in the video.",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {},
+        "sourceFile": "D:\\twiggy-genie\\brag-output\\composition\\compositions\\sc3-gate.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "Add @font-face { font-family: '...'; src: url('capture/assets/fonts/...woff2'); } for each font family, pointing to the captured .woff2 files, or switch to a Google Fonts family. An OS font such as PingFang SC or Hiragino Sans renders locally from the installed copy, but a cloud render has no copy and refuses it."
+      },
+      {
+        "code": "font_family_without_font_face",
+        "severity": "error",
+        "message": "Font family used without @font-face declaration: impact. These are not in the auto-resolved font list, so the renderer cannot supply them automatically. Text will fall back to a generic font, producing incorrect typography in the video.",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {},
+        "sourceFile": "D:\\twiggy-genie\\brag-output\\composition\\compositions\\sc4-live.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "Add @font-face { font-family: '...'; src: url('capture/assets/fonts/...woff2'); } for each font family, pointing to the captured .woff2 files, or switch to a Google Fonts family. An OS font such as PingFang SC or Hiragino Sans renders locally from the installed copy, but a cloud render has no copy and refuses it."
+      },
+      {
+        "code": "timeline_track_too_dense",
+        "severity": "info",
+        "message": "This HTML file has 4 timed elements. Smaller sub-compositions keep timelines easier to read, iterate on, and diff.",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {},
+        "sourceFile": "D:\\twiggy-genie\\brag-output\\composition\\compositions\\sc5-montage.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "Move coherent scene groups into smaller .html files and mount them from the parent with data-composition-src so the timeline stays easier to inspect, revise, and validate."
+      },
+      {
+        "code": "font_family_without_font_face",
+        "severity": "error",
+        "message": "Font family used without @font-face declaration: impact. These are not in the auto-resolved font list, so the renderer cannot supply them automatically. Text will fall back to a generic font, producing incorrect typography in the video.",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {},
+        "sourceFile": "D:\\twiggy-genie\\brag-output\\composition\\compositions\\sc5-montage.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "Add @font-face { font-family: '...'; src: url('capture/assets/fonts/...woff2'); } for each font family, pointing to the captured .woff2 files, or switch to a Google Fonts family. An OS font such as PingFang SC or Hiragino Sans renders locally from the installed copy, but a cloud render has no copy and refuses it."
+      },
+      {
+        "code": "font_family_without_font_face",
+        "severity": "error",
+        "message": "Font family used without @font-face declaration: impact. These are not in the auto-resolved font list, so the renderer cannot supply them automatically. Text will fall back to a generic font, producing incorrect typography in the video.",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {},
+        "sourceFile": "D:\\twiggy-genie\\brag-output\\composition\\compositions\\sc6-outro.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "Add @font-face { font-family: '...'; src: url('capture/assets/fonts/...woff2'); } for each font family, pointing to the captured .woff2 files, or switch to a Google Fonts family. An OS font such as PingFang SC or Hiragino Sans renders locally from the installed copy, but a cloud render has no copy and refuses it."
+      }
+    ],
+    "filesScanned": 7
+  },
+  "runtime": {
+    "ok": false,
+    "errorCount": 1,
+    "warningCount": 0,
+    "infoCount": 0,
+    "findings": [
+      {
+        "code": "page_error",
+        "severity": "error",
+        "message": "Cannot read properties of undefined (reading 'timeline')",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {
+          "data-composition-id": "main",
+          "data-start": "0",
+          "data-duration": "35",
+          "data-width": "1920",
+          "data-height": "1080"
+        },
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 1920,
+          "height": 1080
+        },
+        "time": 0
+      }
+    ]
+  },
+  "layout": {
+    "ok": false,
+    "errorCount": 9,
+    "warningCount": 2,
+    "infoCount": 1,
+    "findings": [
+      {
+        "code": "content_overlap",
+        "severity": "error",
+        "time": 5.833,
+        "selector": "#s2-placeholder",
+        "message": "Two text blocks overlap and may render unreadable.",
+        "rect": {
+          "left": 665,
+          "top": 882,
+          "right": 920.45,
+          "bottom": 912,
+          "width": 255.45,
+          "height": 30
+        },
+        "containerSelector": "#s2-typed",
+        "text": "Tell me the craving…",
+        "fixHint": "Give each block its own zone, or put data-layout-allow-overlap on the text or on a container inside the scene. A marker on the scene root does not apply. Decoration nobody needs to read can take data-layout-ignore.",
+        "dataAttributes": {},
+        "sourceFile": "compositions/sc2-ask.html",
+        "bbox": {
+          "x": 665,
+          "y": 882,
+          "width": 255.45,
+          "height": 30
+        },
+        "firstSeen": 4.106,
+        "lastSeen": 10.95,
+        "occurrences": 38,
+        "heldMs": 6843.999999999999,
+        "times": [
+          4.106,
+          4.302,
+          4.497,
+          4.693,
+          4.888,
+          5.084,
+          5.279,
+          5.475,
+          5.67,
+          5.833,
+          5.866,
+          6.061,
+          6.257,
+          6.453,
+          6.648,
+          6.844,
+          7.039,
+          7.235,
+          7.43,
+          7.626,
+          7.821,
+          8.017,
+          8.212,
+          8.408,
+          8.603,
+          8.799,
+          8.994,
+          9.19,
+          9.385,
+          9.581,
+          9.722,
+          9.777,
+          9.972,
+          10.168,
+          10.363,
+          10.559,
+          10.754,
+          10.95
+        ]
+      },
+      {
+        "code": "content_overlap",
+        "severity": "error",
+        "time": 13.611,
+        "selector": "#s3-reject",
+        "message": "Two text blocks overlap and may render unreadable.",
+        "rect": {
+          "left": 381,
+          "top": 752.8,
+          "right": 822.67,
+          "bottom": 780.8,
+          "width": 441.67,
+          "height": 28
+        },
+        "containerSelector": "#s3-placed",
+        "text": "✕ Not a clear yes. No order placed.",
+        "fixHint": "Give each block its own zone, or put data-layout-allow-overlap on the text or on a container inside the scene. A marker on the scene root does not apply. Decoration nobody needs to read can take data-layout-ignore.",
+        "dataAttributes": {},
+        "sourceFile": "compositions/sc3-gate.html",
+        "bbox": {
+          "x": 381,
+          "y": 752.8,
+          "width": 441.67,
+          "height": 28
+        },
+        "firstSeen": 11.145,
+        "lastSeen": 17.989,
+        "occurrences": 38,
+        "heldMs": 6844.000000000001,
+        "times": [
+          11.145,
+          11.341,
+          11.536,
+          11.732,
+          11.927,
+          12.123,
+          12.318,
+          12.514,
+          12.709,
+          12.905,
+          13.101,
+          13.296,
+          13.492,
+          13.611,
+          13.687,
+          13.883,
+          14.078,
+          14.274,
+          14.469,
+          14.665,
+          14.86,
+          15.056,
+          15.251,
+          15.447,
+          15.642,
+          15.838,
+          16.034,
+          16.229,
+          16.425,
+          16.62,
+          16.816,
+          17.011,
+          17.207,
+          17.402,
+          17.5,
+          17.598,
+          17.793,
+          17.989
+        ]
+      },
+      {
+        "code": "content_overlap",
+        "severity": "error",
+        "time": 13.611,
+        "selector": "#s3-btn",
+        "message": "Two text blocks overlap and may render unreadable.",
+        "rect": {
+          "left": 1365.61,
+          "top": 715.3,
+          "right": 1556.39,
+          "bottom": 750.3,
+          "width": 190.78,
+          "height": 35
+        },
+        "containerSelector": "#s3-btn-done",
+        "text": "Yes, place it",
+        "fixHint": "Give each block its own zone, or put data-layout-allow-overlap on the text or on a container inside the scene. A marker on the scene root does not apply. Decoration nobody needs to read can take data-layout-ignore.",
+        "dataAttributes": {},
+        "sourceFile": "compositions/sc3-gate.html",
+        "bbox": {
+          "x": 1365.61,
+          "y": 715.3,
+          "width": 190.78,
+          "height": 35
+        },
+        "firstSeen": 11.145,
+        "lastSeen": 17.989,
+        "occurrences": 38,
+        "heldMs": 6844.000000000001,
+        "times": [
+          11.145,
+          11.341,
+          11.536,
+          11.732,
+          11.927,
+          12.123,
+          12.318,
+          12.514,
+          12.709,
+          12.905,
+          13.101,
+          13.296,
+          13.492,
+          13.611,
+          13.687,
+          13.883,
+          14.078,
+          14.274,
+          14.469,
+          14.665,
+          14.86,
+          15.056,
+          15.251,
+          15.447,
+          15.642,
+          15.838,
+          16.034,
+          16.229,
+          16.425,
+          16.62,
+          16.816,
+          17.011,
+          17.207,
+          17.402,
+          17.5,
+          17.598,
+          17.793,
+          17.989
+        ]
+      },
+      {
+        "code": "text_occluded",
+        "severity": "error",
+        "time": 21.389,
+        "selector": "#s4-steps > div:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(1)",
+        "message": "Text is hidden beneath an opaque element.",
+        "rect": {
+          "left": 451.84,
+          "top": 518.5,
+          "right": 469.34,
+          "bottom": 549.5,
+          "width": 17.5,
+          "height": 31
+        },
+        "containerSelector": "#s4-f1",
+        "text": "1",
+        "fixHint": "Give the text its own zone, raise its stacking order above the covering element, or mark intentional layering with data-layout-allow-occlusion.",
+        "coveredFraction": 1,
+        "lifetime": {
+          "start": 18,
+          "end": 25
+        },
+        "dataAttributes": {},
+        "sourceFile": "compositions/sc4-live.html",
+        "bbox": {
+          "x": 451.84,
+          "y": 518.5,
+          "width": 17.5,
+          "height": 31
+        },
+        "firstSeen": 21.389,
+        "lastSeen": 21.389,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          21.389
+        ]
+      },
+      {
+        "code": "text_occluded",
+        "severity": "error",
+        "time": 21.389,
+        "selector": "#s4-steps > div:nth-of-type(2) > div:nth-of-type(1) > div:nth-of-type(1)",
+        "message": "Text is hidden beneath an opaque element.",
+        "rect": {
+          "left": 727.03,
+          "top": 518.5,
+          "right": 744.53,
+          "bottom": 549.5,
+          "width": 17.5,
+          "height": 31
+        },
+        "containerSelector": "#s4-f2",
+        "text": "2",
+        "fixHint": "Give the text its own zone, raise its stacking order above the covering element, or mark intentional layering with data-layout-allow-occlusion.",
+        "coveredFraction": 1,
+        "lifetime": {
+          "start": 18,
+          "end": 25
+        },
+        "dataAttributes": {},
+        "sourceFile": "compositions/sc4-live.html",
+        "bbox": {
+          "x": 727.03,
+          "y": 518.5,
+          "width": 17.5,
+          "height": 31
+        },
+        "firstSeen": 21.389,
+        "lastSeen": 21.389,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          21.389
+        ]
+      },
+      {
+        "code": "text_occluded",
+        "severity": "error",
+        "time": 21.389,
+        "selector": "#s4-steps > div:nth-of-type(3) > div:nth-of-type(1) > div:nth-of-type(1)",
+        "message": "Text is hidden beneath an opaque element.",
+        "rect": {
+          "left": 1002.23,
+          "top": 518.5,
+          "right": 1019.73,
+          "bottom": 549.5,
+          "width": 17.5,
+          "height": 31
+        },
+        "containerSelector": "#s4-f3",
+        "text": "3",
+        "fixHint": "Give the text its own zone, raise its stacking order above the covering element, or mark intentional layering with data-layout-allow-occlusion.",
+        "coveredFraction": 1,
+        "lifetime": {
+          "start": 18,
+          "end": 25
+        },
+        "dataAttributes": {},
+        "sourceFile": "compositions/sc4-live.html",
+        "bbox": {
+          "x": 1002.23,
+          "y": 518.5,
+          "width": 17.5,
+          "height": 31
+        },
+        "firstSeen": 21.389,
+        "lastSeen": 21.389,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          21.389
+        ]
+      },
+      {
+        "code": "text_occluded",
+        "severity": "error",
+        "time": 21.389,
+        "selector": "#s4-steps > div:nth-of-type(4) > div:nth-of-type(1) > div:nth-of-type(1)",
+        "message": "Text is hidden beneath an opaque element.",
+        "rect": {
+          "left": 1277.42,
+          "top": 518.5,
+          "right": 1294.95,
+          "bottom": 549.5,
+          "width": 17.53,
+          "height": 31
+        },
+        "containerSelector": "#s4-f4",
+        "text": "4",
+        "fixHint": "Give the text its own zone, raise its stacking order above the covering element, or mark intentional layering with data-layout-allow-occlusion.",
+        "coveredFraction": 1,
+        "lifetime": {
+          "start": 18,
+          "end": 25
+        },
+        "dataAttributes": {},
+        "sourceFile": "compositions/sc4-live.html",
+        "bbox": {
+          "x": 1277.42,
+          "y": 518.5,
+          "width": 17.53,
+          "height": 31
+        },
+        "firstSeen": 21.389,
+        "lastSeen": 21.389,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          21.389
+        ]
+      },
+      {
+        "code": "text_occluded",
+        "severity": "error",
+        "time": 21.389,
+        "selector": "#s4-steps > div:nth-of-type(5) > div:nth-of-type(1) > div:nth-of-type(1)",
+        "message": "Text is hidden beneath an opaque element.",
+        "rect": {
+          "left": 1552.64,
+          "top": 518.5,
+          "right": 1570.14,
+          "bottom": 549.5,
+          "width": 17.5,
+          "height": 31
+        },
+        "containerSelector": "#s4-f5",
+        "text": "5",
+        "fixHint": "Give the text its own zone, raise its stacking order above the covering element, or mark intentional layering with data-layout-allow-occlusion.",
+        "coveredFraction": 1,
+        "lifetime": {
+          "start": 18,
+          "end": 25
+        },
+        "dataAttributes": {},
+        "sourceFile": "compositions/sc4-live.html",
+        "bbox": {
+          "x": 1552.64,
+          "y": 518.5,
+          "width": 17.5,
+          "height": 31
+        },
+        "firstSeen": 21.389,
+        "lastSeen": 21.389,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          21.389
+        ]
+      },
+      {
+        "code": "content_overlap",
+        "severity": "error",
+        "time": 21.389,
+        "selector": "#s4-steps > div:nth-of-type(5) > div:nth-of-type(1) > div:nth-of-type(1)",
+        "message": "Two text blocks overlap and may render unreadable.",
+        "rect": {
+          "left": 1552.64,
+          "top": 518.5,
+          "right": 1570.14,
+          "bottom": 549.5,
+          "width": 17.5,
+          "height": 31
+        },
+        "containerSelector": "#s4-f5",
+        "text": "5",
+        "fixHint": "Give each block its own zone, or put data-layout-allow-overlap on the text or on a container inside the scene. A marker on the scene root does not apply. Decoration nobody needs to read can take data-layout-ignore.",
+        "dataAttributes": {},
+        "sourceFile": "compositions/sc4-live.html",
+        "bbox": {
+          "x": 1552.64,
+          "y": 518.5,
+          "width": 17.5,
+          "height": 31
+        },
+        "firstSeen": 18.184,
+        "lastSeen": 24.832,
+        "occurrences": 36,
+        "heldMs": 6648,
+        "times": [
+          18.184,
+          18.38,
+          18.575,
+          18.771,
+          18.966,
+          19.162,
+          19.358,
+          19.553,
+          19.749,
+          19.944,
+          20.14,
+          20.335,
+          20.531,
+          20.726,
+          20.922,
+          21.117,
+          21.313,
+          21.389,
+          21.508,
+          21.704,
+          21.899,
+          22.095,
+          22.291,
+          22.486,
+          22.682,
+          22.877,
+          23.073,
+          23.268,
+          23.464,
+          23.659,
+          23.855,
+          24.05,
+          24.246,
+          24.441,
+          24.637,
+          24.832
+        ]
+      },
+      {
+        "code": "container_overflow",
+        "severity": "warning",
+        "time": 5.833,
+        "selector": "#s2-glow",
+        "message": "Element extends outside a clipping layout container.",
+        "rect": {
+          "left": 580,
+          "top": 60,
+          "right": 2080,
+          "bottom": 1060,
+          "width": 1500,
+          "height": 1000
+        },
+        "containerSelector": "#sc2 > div:nth-of-type(1)",
+        "fixHint": "Resize/reposition the child or container, or mark intentional overflow with data-layout-allow-overflow.",
+        "containerRect": {
+          "left": 0,
+          "top": 0,
+          "right": 1920,
+          "bottom": 1080,
+          "width": 1920,
+          "height": 1080
+        },
+        "overflow": {
+          "right": 160
+        },
+        "dataAttributes": {},
+        "sourceFile": "compositions/sc2-ask.html",
+        "bbox": {
+          "x": 580,
+          "y": 60,
+          "width": 1500,
+          "height": 1000
+        },
+        "firstSeen": 5.833,
+        "lastSeen": 9.722,
+        "occurrences": 2,
+        "heldMs": 0,
+        "times": [
+          5.833,
+          9.722
+        ]
+      },
+      {
+        "code": "container_overflow",
+        "severity": "warning",
+        "time": 13.611,
+        "selector": "#s3-glow",
+        "message": "Element extends outside a clipping layout container.",
+        "rect": {
+          "left": 160,
+          "top": 104.8,
+          "right": 1760,
+          "bottom": 1104.8,
+          "width": 1600,
+          "height": 1000
+        },
+        "containerSelector": "#sc3 > div:nth-of-type(1)",
+        "fixHint": "Resize/reposition the child or container, or mark intentional overflow with data-layout-allow-overflow.",
+        "containerRect": {
+          "left": 0,
+          "top": 0,
+          "right": 1920,
+          "bottom": 1080,
+          "width": 1920,
+          "height": 1080
+        },
+        "overflow": {
+          "bottom": 24.8
+        },
+        "dataAttributes": {},
+        "sourceFile": "compositions/sc3-gate.html",
+        "bbox": {
+          "x": 160,
+          "y": 104.8,
+          "width": 1600,
+          "height": 1000
+        },
+        "firstSeen": 13.611,
+        "lastSeen": 17.5,
+        "occurrences": 2,
+        "heldMs": 0,
+        "times": [
+          13.611,
+          17.5
+        ]
+      },
+      {
+        "code": "container_overflow",
+        "severity": "info",
+        "time": 21.389,
+        "selector": "#s4-glow",
+        "message": "Element extends outside a clipping layout container.",
+        "rect": {
+          "left": 110,
+          "top": 169.59,
+          "right": 1810,
+          "bottom": 1169.59,
+          "width": 1700,
+          "height": 1000
+        },
+        "containerSelector": "#sc4 > div:nth-of-type(1)",
+        "fixHint": "Resize/reposition the child or container, or mark intentional overflow with data-layout-allow-overflow.",
+        "containerRect": {
+          "left": 0,
+          "top": 0,
+          "right": 1920,
+          "bottom": 1080,
+          "width": 1920,
+          "height": 1080
+        },
+        "overflow": {
+          "bottom": 89.59
+        },
+        "dataAttributes": {},
+        "sourceFile": "compositions/sc4-live.html",
+        "bbox": {
+          "x": 110,
+          "y": 169.59,
+          "width": 1700,
+          "height": 1000
+        },
+        "firstSeen": 21.389,
+        "lastSeen": 21.389,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          21.389
+        ]
+      }
+    ],
+    "duration": 35,
+    "samples": [
+      1.944,
+      5.833,
+      9.722,
+      13.611,
+      17.5,
+      21.389,
+      25.278,
+      29.167,
+      33.056,
+      34.967
+    ],
+    "transitionSamples": [],
+    "transitionSamplesDropped": 0,
+    "tolerance": 2,
+    "totalIssueCount": 12,
+    "truncated": false,
+    "faceCheck": {
+      "ran": true,
+      "candidates": 0,
+      "faces": 0
+    }
+  },
+  "motion": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 0,
+    "infoCount": 0,
+    "findings": [],
+    "enabled": false,
+    "samples": 0
+  },
+  "contrast": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 1,
+    "infoCount": 0,
+    "findings": [
+      {
+        "code": "contrast_aa_failure",
+        "severity": "warning",
+        "message": "Contrast is 1:1; WCAG AA requires 3:1.",
+        "text": "Placed ✓",
+        "fg": "rgb(0,255,102)",
+        "bg": "rgb(0,255,102)",
+        "ratio": 1,
+        "requiredRatio": 3,
+        "suggestedColor": "rgb(0,145,58)",
+        "large": true,
+        "selector": "#s3-btn-done",
+        "dataAttributes": {},
+        "sourceFile": "compositions/sc3-gate.html",
+        "bbox": {
+          "x": 1390.53125,
+          "y": 718.296875,
+          "width": 140.9375,
+          "height": 35
+        },
+        "time": 17.5,
+        "times": [
+          17.5
+        ]
+      }
+    ],
+    "enabled": true,
+    "samples": [
+      1.944,
+      9.722,
+      17.5,
+      25.278,
+      33.056
+    ],
+    "checked": 80,
+    "passed": 79
+  },
+  "craft": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 14,
+    "infoCount": 0,
+    "findings": [
+      {
+        "code": "text_below_floor",
+        "severity": "warning",
+        "message": "Type floor is 28 px (2.6% of the 1080 px short side, what a phone can read) and 6 text elements in 3 files stay under it for 0.5 s or more, all at about 24 px (e.g. \"TWIGGY GENIE\" in compositions/sc1-hook.html): set reading text to at least 28 px, or put data-layout-ignore on text that is texture rather than reading; see references/look.md.",
+        "text": "TWIGGY GENIE",
+        "selector": "#s1-kicker",
+        "dataAttributes": {},
+        "sourceFile": "compositions/sc1-hook.html",
+        "bbox": {
+          "x": 147,
+          "y": 89,
+          "width": 245.23,
+          "height": 26
+        },
+        "time": 0.125,
+        "times": [
+          0.125,
+          9.5,
+          25.125,
+          26.25,
+          27.375,
+          28.5
+        ],
+        "fontPx": 24,
+        "floorPx": 28,
+        "seconds": 3.5,
+        "elements": [
+          {
+            "selector": "#s1-kicker",
+            "text": "TWIGGY GENIE",
+            "fontPx": 24,
+            "time": 0.125,
+            "seconds": 3.5,
+            "sourceFile": "compositions/sc1-hook.html"
+          },
+          {
+            "selector": "#s2-hidden",
+            "text": "Unsafe dishes hidden for you",
+            "fontPx": 24,
+            "time": 9.5,
+            "seconds": 1.5,
+            "sourceFile": "compositions/sc2-ask.html"
+          },
+          {
+            "selector": "#s5-inA > div:nth-of-type(1)",
+            "text": "THE MENU",
+            "fontPx": 24,
+            "time": 25.125,
+            "seconds": 1.125,
+            "sourceFile": "compositions/sc5-montage.html"
+          },
+          {
+            "selector": "#s5-inB > div:nth-of-type(1)",
+            "text": "THE DATASET",
+            "fontPx": 24,
+            "time": 26.25,
+            "seconds": 1.125,
+            "sourceFile": "compositions/sc5-montage.html"
+          },
+          {
+            "selector": "#s5-inC > div:nth-of-type(1)",
+            "text": "TOOLS FOR YOUR AGENT",
+            "fontPx": 24,
+            "time": 27.375,
+            "seconds": 1.125,
+            "sourceFile": "compositions/sc5-montage.html"
+          },
+          {
+            "selector": "#s5-inD > div:nth-of-type(1)",
+            "text": "THE MENU, YOUR WAY",
+            "fontPx": 24,
+            "time": 28.5,
+            "seconds": 2,
+            "sourceFile": "compositions/sc5-montage.html"
+          }
+        ]
+      },
+      {
+        "code": "line_unread",
+        "severity": "warning",
+        "message": "\"Twiggy Genie turns plain words into a real order.\" (9 words) is on screen 2.30 s (±0.01 s), under its 2.40 s floor: hold it about 0.5 s + 0.3 s a word (3.20 s here) before it leaves or changes, or, if it is a caption timed to speech, put data-track-kind=\"captions\" on its clip or host so this check skips it; see references/motion.md.",
+        "text": "Twiggy Genie turns plain words into a real order.",
+        "selector": "#s1-sub-clip",
+        "dataAttributes": {},
+        "sourceFile": "compositions/sc1-hook.html",
+        "bbox": {
+          "x": 469.55,
+          "y": 855,
+          "width": 980.9000000000001,
+          "height": 48
+        },
+        "time": 1.203,
+        "words": 9,
+        "seconds": 2.297,
+        "floorSeconds": 2.4,
+        "measured": [
+          {
+            "time": 0.875,
+            "opacity": null,
+            "heightPx": null
+          },
+          {
+            "time": 1,
+            "opacity": null,
+            "heightPx": null
+          },
+          {
+            "time": 1.125,
+            "opacity": null,
+            "heightPx": null
+          },
+          {
+            "time": 1.25,
+            "opacity": 1,
+            "heightPx": 48
+          },
+          {
+            "time": 1.375,
+            "opacity": 1,
+            "heightPx": 48
+          },
+          {
+            "time": 1.5,
+            "opacity": 1,
+            "heightPx": 48
+          },
+          {
+            "time": 1.625,
+            "opacity": 1,
+            "heightPx": 48
+          },
+          {
+            "time": 3,
+            "opacity": 1,
+            "heightPx": 48
+          },
+          {
+            "time": 3.125,
+            "opacity": 1,
+            "heightPx": 48
+          },
+          {
+            "time": 3.25,
+            "opacity": 1,
+            "heightPx": 48
+          },
+          {
+            "time": 3.375,
+            "opacity": 1,
+            "heightPx": 48
+          },
+          {
+            "time": 3.5,
+            "opacity": null,
+            "heightPx": null
+          },
+          {
+            "time": 3.625,
+            "opacity": null,
+            "heightPx": null
+          },
+          {
+            "time": 3.75,
+            "opacity": null,
+            "heightPx": null
+          }
+        ]
+      },
+      {
+        "code": "text_below_floor",
+        "severity": "warning",
+        "message": "Type floor is 28 px (2.6% of the 1080 px short side, what a phone can read) and 3 text elements stay under it for 0.5 s or more, all at about 18 px (e.g. \"✓ SAFE\"): set reading text to at least 28 px, or put data-layout-ignore on text that is texture rather than reading; see references/look.md.",
+        "text": "✓ SAFE",
+        "selector": "#s2-c1 > div:nth-of-type(1) > span:nth-of-type(1)",
+        "dataAttributes": {},
+        "sourceFile": "compositions/sc2-ask.html",
+        "bbox": {
+          "x": 930.67,
+          "y": 392,
+          "width": 66.99,
+          "height": 20
+        },
+        "time": 4,
+        "times": [
+          4,
+          4,
+          4
+        ],
+        "fontPx": 18,
+        "floorPx": 28,
+        "seconds": 7,
+        "elements": [
+          {
+            "selector": "#s2-c1 > div:nth-of-type(1) > span:nth-of-type(1)",
+            "text": "✓ SAFE",
+            "fontPx": 18,
+            "time": 4,
+            "seconds": 7,
+            "sourceFile": "compositions/sc2-ask.html"
+          },
+          {
+            "selector": "#s2-c2 > div:nth-of-type(1) > span:nth-of-type(1)",
+            "text": "✓ SAFE",
+            "fontPx": 18,
+            "time": 4,
+            "seconds": 7,
+            "sourceFile": "compositions/sc2-ask.html"
+          },
+          {
+            "selector": "#s2-c3 > div:nth-of-type(1) > span:nth-of-type(1)",
+            "text": "✓ SAFE",
+            "fontPx": 18,
+            "time": 4,
+            "seconds": 7,
+            "sourceFile": "compositions/sc2-ask.html"
+          }
+        ]
+      },
+      {
+        "code": "text_below_floor",
+        "severity": "warning",
+        "message": "Type floor is 28 px (2.6% of the 1080 px short side, what a phone can read) and 3 text elements stay under it for 0.5 s or more, all at about 20 px (e.g. \"Add to cart\"): set reading text to at least 28 px, or put data-layout-ignore on text that is texture rather than reading; see references/look.md.",
+        "text": "Add to cart",
+        "selector": "#s2-c1 > div:nth-of-type(4) > span:nth-of-type(2)",
+        "dataAttributes": {},
+        "sourceFile": "compositions/sc2-ask.html",
+        "bbox": {
+          "x": 884.05,
+          "y": 539.34,
+          "width": 108.61,
+          "height": 22
+        },
+        "time": 4,
+        "times": [
+          4,
+          4,
+          4
+        ],
+        "fontPx": 20,
+        "floorPx": 28,
+        "seconds": 7,
+        "elements": [
+          {
+            "selector": "#s2-c1 > div:nth-of-type(4) > span:nth-of-type(2)",
+            "text": "Add to cart",
+            "fontPx": 20,
+            "time": 4,
+            "seconds": 7,
+            "sourceFile": "compositions/sc2-ask.html"
+          },
+          {
+            "selector": "#s2-c2 > div:nth-of-type(4) > span:nth-of-type(2)",
+            "text": "Add to cart",
+            "fontPx": 20,
+            "time": 4,
+            "seconds": 7,
+            "sourceFile": "compositions/sc2-ask.html"
+          },
+          {
+            "selector": "#s2-c3 > div:nth-of-type(4) > span:nth-of-type(2)",
+            "text": "Add to cart",
+            "fontPx": 20,
+            "time": 4,
+            "seconds": 7,
+            "sourceFile": "compositions/sc2-ask.html"
+          }
+        ]
+      },
+      {
+        "code": "text_below_floor",
+        "severity": "warning",
+        "message": "Type floor is 28 px (2.6% of the 1080 px short side, what a phone can read) and 4 text elements in 2 files stay under it for 0.5 s or more, all at about 21 px (e.g. \"Veg · ★ 4.3 · 18 min\" in compositions/sc2-ask.html): set reading text to at least 28 px, or put data-layout-ignore on text that is texture rather than reading; see references/look.md.",
+        "text": "Veg · ★ 4.3 · 18 min",
+        "selector": "#s2-c1 > div:nth-of-type(3)",
+        "dataAttributes": {},
+        "sourceFile": "compositions/sc2-ask.html",
+        "bbox": {
+          "x": 692,
+          "y": 488.34,
+          "width": 184.27,
+          "height": 22
+        },
+        "time": 4,
+        "times": [
+          4,
+          4,
+          4,
+          11
+        ],
+        "fontPx": 21,
+        "floorPx": 28,
+        "seconds": 7,
+        "elements": [
+          {
+            "selector": "#s2-c1 > div:nth-of-type(3)",
+            "text": "Veg · ★ 4.3 · 18 min",
+            "fontPx": 21,
+            "time": 4,
+            "seconds": 7,
+            "sourceFile": "compositions/sc2-ask.html"
+          },
+          {
+            "selector": "#s2-c2 > div:nth-of-type(3)",
+            "text": "Veg · ★ 4.2 · 22 min",
+            "fontPx": 21,
+            "time": 4,
+            "seconds": 7,
+            "sourceFile": "compositions/sc2-ask.html"
+          },
+          {
+            "selector": "#s2-c3 > div:nth-of-type(3)",
+            "text": "Veg · ★ 4.1 · 15 min",
+            "fontPx": 21,
+            "time": 4,
+            "seconds": 7,
+            "sourceFile": "compositions/sc2-ask.html"
+          },
+          {
+            "selector": "div.s3-kicker",
+            "text": "CONFIRM ORDER FROM",
+            "fontPx": 21,
+            "time": 11,
+            "seconds": 7,
+            "sourceFile": "compositions/sc3-gate.html"
+          }
+        ]
+      },
+      {
+        "code": "text_below_floor",
+        "severity": "warning",
+        "message": "Type floor is 28 px (2.6% of the 1080 px short side, what a phone can read) and 8 text elements in 4 files stay under it for 0.5 s or more, all at about 22 px (e.g. \"Ask for food. I check your diet and a...\" in compositions/sc2-ask.html): set reading text to at least 28 px, or put data-layout-ignore on text that is texture rather than reading; see references/look.md.",
+        "text": "Ask for food. I check your diet and allergies.",
+        "selector": "div.s2-brand-sub",
+        "dataAttributes": {},
+        "sourceFile": "compositions/sc2-ask.html",
+        "bbox": {
+          "x": 1375.17,
+          "y": 166,
+          "width": 415.83,
+          "height": 24
+        },
+        "time": 4,
+        "times": [
+          4,
+          4.375,
+          11,
+          11.5,
+          18,
+          18,
+          18.5,
+          25
+        ],
+        "fontPx": 22,
+        "floorPx": 28,
+        "seconds": 7,
+        "elements": [
+          {
+            "selector": "div.s2-brand-sub",
+            "text": "Ask for food. I check your diet and allergies.",
+            "fontPx": 22,
+            "time": 4,
+            "seconds": 7,
+            "sourceFile": "compositions/sc2-ask.html"
+          },
+          {
+            "selector": "#s2-pill",
+            "text": "01 / ASK IN PLAIN WORDS",
+            "fontPx": 22,
+            "time": 4.375,
+            "seconds": 6.5,
+            "sourceFile": "compositions/sc2-ask.html"
+          },
+          {
+            "selector": "#s3-preview-badge",
+            "text": "PREVIEW",
+            "fontPx": 22,
+            "time": 11,
+            "seconds": 7,
+            "sourceFile": "compositions/sc3-gate.html"
+          },
+          {
+            "selector": "#s3-pill",
+            "text": "02 / THE CONFIRMATION GATE",
+            "fontPx": 22,
+            "time": 11.5,
+            "seconds": 6.25,
+            "sourceFile": "compositions/sc3-gate.html"
+          },
+          {
+            "selector": "#s4-sse",
+            "text": "over SSE",
+            "fontPx": 22,
+            "time": 18,
+            "seconds": 7,
+            "sourceFile": "compositions/sc4-live.html"
+          },
+          {
+            "selector": "#s4-sse > b:nth-of-type(1)",
+            "text": "Live status",
+            "fontPx": 22,
+            "time": 18,
+            "seconds": 7,
+            "sourceFile": "compositions/sc4-live.html"
+          },
+          {
+            "selector": "#s4-pill",
+            "text": "03 / LIVE ORDER TRACKING",
+            "fontPx": 22,
+            "time": 18.5,
+            "seconds": 6.25,
+            "sourceFile": "compositions/sc4-live.html"
+          },
+          {
+            "selector": "#s5-brand",
+            "text": "TWIGGY GENIE",
+            "fontPx": 22,
+            "time": 25,
+            "seconds": 5.5,
+            "sourceFile": "compositions/sc5-montage.html"
+          }
+        ]
+      },
+      {
+        "code": "text_below_floor",
+        "severity": "warning",
+        "message": "Type floor is 28 px (2.6% of the 1080 px short side, what a phone can read) and 5 text elements in 2 files stay under it for 0.5 s or more, all at about 27 px (e.g. \"Tell me the craving…\" in compositions/sc2-ask.html): set reading text to at least 28 px, or put data-layout-ignore on text that is texture rather than reading; see references/look.md.",
+        "text": "Tell me the craving…",
+        "selector": "#s2-placeholder",
+        "dataAttributes": {},
+        "sourceFile": "compositions/sc2-ask.html",
+        "bbox": {
+          "x": 665,
+          "y": 882,
+          "width": 255.45,
+          "height": 30
+        },
+        "time": 4,
+        "times": [
+          4,
+          4,
+          4,
+          7.125,
+          11
+        ],
+        "fontPx": 27,
+        "floorPx": 28,
+        "seconds": 7,
+        "elements": [
+          {
+            "selector": "#s2-placeholder",
+            "text": "Tell me the craving…",
+            "fontPx": 27,
+            "time": 4,
+            "seconds": 7,
+            "sourceFile": "compositions/sc2-ask.html"
+          },
+          {
+            "selector": "#s2-typed",
+            "text": "veg dinner under ₹350, no peanuts, in Mumbai",
+            "fontPx": 27,
+            "time": 4,
+            "seconds": 7,
+            "sourceFile": "compositions/sc2-ask.html"
+          },
+          {
+            "selector": "#s2-send",
+            "text": "Send",
+            "fontPx": 27,
+            "time": 4,
+            "seconds": 7,
+            "sourceFile": "compositions/sc2-ask.html"
+          },
+          {
+            "selector": "#s2-genie",
+            "text": "Here are safe options under ₹350.",
+            "fontPx": 27,
+            "time": 7.125,
+            "seconds": 3.875,
+            "sourceFile": "compositions/sc2-ask.html"
+          },
+          {
+            "selector": "#s3-typed",
+            "text": "yes but make it two",
+            "fontPx": 27,
+            "time": 11,
+            "seconds": 7,
+            "sourceFile": "compositions/sc3-gate.html"
+          }
+        ]
+      },
+      {
+        "code": "text_below_floor",
+        "severity": "warning",
+        "message": "Type floor is 28 px (2.6% of the 1080 px short side, what a phone can read) and 8 text elements in 2 files stay under it for 0.5 s or more, all at about 26 px (e.g. \"✕ Not a clear yes. No order placed.\" in compositions/sc3-gate.html): set reading text to at least 28 px, or put data-layout-ignore on text that is texture rather than reading; see references/look.md.",
+        "text": "✕ Not a clear yes. No order placed.",
+        "selector": "#s3-reject",
+        "dataAttributes": {},
+        "sourceFile": "compositions/sc3-gate.html",
+        "bbox": {
+          "x": 381,
+          "y": 752.8,
+          "width": 441.67,
+          "height": 28
+        },
+        "time": 11,
+        "times": [
+          11,
+          11,
+          18,
+          18,
+          18,
+          18,
+          18,
+          18
+        ],
+        "fontPx": 26,
+        "floorPx": 28,
+        "seconds": 7,
+        "elements": [
+          {
+            "selector": "#s3-reject",
+            "text": "✕ Not a clear yes. No order placed.",
+            "fontPx": 26,
+            "time": 11,
+            "seconds": 7,
+            "sourceFile": "compositions/sc3-gate.html"
+          },
+          {
+            "selector": "#s3-placed",
+            "text": "✓ Order placed",
+            "fontPx": 26,
+            "time": 11,
+            "seconds": 7,
+            "sourceFile": "compositions/sc3-gate.html"
+          },
+          {
+            "selector": "#s4-order-meta",
+            "text": "Order #481207 · Masala Cafe 68",
+            "fontPx": 26,
+            "time": 18,
+            "seconds": 7,
+            "sourceFile": "compositions/sc4-live.html"
+          },
+          {
+            "selector": "#s4-t1",
+            "text": "Placed",
+            "fontPx": 26,
+            "time": 18,
+            "seconds": 7,
+            "sourceFile": "compositions/sc4-live.html"
+          },
+          {
+            "selector": "#s4-t2",
+            "text": "Accepted",
+            "fontPx": 26,
+            "time": 18,
+            "seconds": 7,
+            "sourceFile": "compositions/sc4-live.html"
+          },
+          {
+            "selector": "#s4-t3",
+            "text": "Preparing",
+            "fontPx": 26,
+            "time": 18,
+            "seconds": 7,
+            "sourceFile": "compositions/sc4-live.html"
+          },
+          {
+            "selector": "#s4-t4",
+            "text": "Out for delivery",
+            "fontPx": 26,
+            "time": 18,
+            "seconds": 7,
+            "sourceFile": "compositions/sc4-live.html"
+          },
+          {
+            "selector": "#s4-t5",
+            "text": "Delivered",
+            "fontPx": 26,
+            "time": 18,
+            "seconds": 7,
+            "sourceFile": "compositions/sc4-live.html"
+          }
+        ]
+      },
+      {
+        "code": "dead_stretch",
+        "severity": "warning",
+        "message": "Nothing on screen changes for 4.25 s (11.50–15.75 s): start the next move within 3 s, or put data-hold on the element whose stillness is deliberate; see references/motion.md.",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {},
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 11.5,
+        "seconds": 4.25,
+        "floorSeconds": 3,
+        "until": 15.75
+      },
+      {
+        "code": "text_below_floor",
+        "severity": "warning",
+        "message": "Type floor is 28 px (2.6% of the 1080 px short side, what a phone can read) and \"Live\" renders at 25 px for 7.00 s: set reading text to at least 28 px, or put data-layout-ignore on text that is texture rather than reading; see references/look.md.",
+        "text": "Live",
+        "selector": "#s4-live",
+        "dataAttributes": {},
+        "sourceFile": "compositions/sc4-live.html",
+        "bbox": {
+          "x": 347,
+          "y": 418,
+          "width": 56.61,
+          "height": 27
+        },
+        "time": 18,
+        "times": [
+          18
+        ],
+        "fontPx": 25,
+        "floorPx": 28,
+        "seconds": 7,
+        "elements": [
+          {
+            "selector": "#s4-live",
+            "text": "Live",
+            "fontPx": 25,
+            "time": 18,
+            "seconds": 7,
+            "sourceFile": "compositions/sc4-live.html"
+          }
+        ]
+      },
+      {
+        "code": "dead_stretch",
+        "severity": "warning",
+        "message": "Nothing on screen changes for 6.00 s (18.50–24.50 s): start the next move within 3 s, or put data-hold on the element whose stillness is deliberate; see references/motion.md.",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {},
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 18.5,
+        "seconds": 6,
+        "floorSeconds": 3,
+        "until": 24.5
+      },
+      {
+        "code": "line_unread",
+        "severity": "warning",
+        "message": "\"with allergens, spice and diet data\" (6 words) is on screen 1.10 s (±0.01 s), under its 1.72 s floor: hold it about 0.5 s + 0.3 s a word (2.30 s here) before it leaves or changes, or, if it is a caption timed to speech, put data-track-kind=\"captions\" on its clip or host so this check skips it; see references/motion.md.",
+        "text": "with allergens, spice and diet data",
+        "selector": "#s5-capB",
+        "dataAttributes": {},
+        "sourceFile": "compositions/sc5-montage.html",
+        "bbox": {
+          "x": 682.25,
+          "y": 805.98,
+          "width": 555.48,
+          "height": 40
+        },
+        "time": 26.203,
+        "words": 6,
+        "seconds": 1.102,
+        "floorSeconds": 1.725,
+        "measured": [
+          {
+            "time": 25.875,
+            "opacity": null,
+            "heightPx": null
+          },
+          {
+            "time": 26,
+            "opacity": null,
+            "heightPx": null
+          },
+          {
+            "time": 26.125,
+            "opacity": null,
+            "heightPx": null
+          },
+          {
+            "time": 26.25,
+            "opacity": 1,
+            "heightPx": 40
+          },
+          {
+            "time": 26.375,
+            "opacity": 1,
+            "heightPx": 40
+          },
+          {
+            "time": 26.5,
+            "opacity": 1,
+            "heightPx": 40
+          },
+          {
+            "time": 26.625,
+            "opacity": 1,
+            "heightPx": 40
+          },
+          {
+            "time": 26.875,
+            "opacity": 1,
+            "heightPx": 40
+          },
+          {
+            "time": 27,
+            "opacity": 1,
+            "heightPx": 40
+          },
+          {
+            "time": 27.125,
+            "opacity": 1,
+            "heightPx": 40
+          },
+          {
+            "time": 27.25,
+            "opacity": 1,
+            "heightPx": 40
+          },
+          {
+            "time": 27.375,
+            "opacity": null,
+            "heightPx": null
+          },
+          {
+            "time": 27.5,
+            "opacity": null,
+            "heightPx": null
+          },
+          {
+            "time": 27.625,
+            "opacity": null,
+            "heightPx": null
+          }
+        ]
+      },
+      {
+        "code": "line_unread",
+        "severity": "warning",
+        "message": "\"search, menu, cart, preview, place, track, cancel\" (7 words) is on screen 1.10 s (±0.01 s), under its 1.95 s floor: hold it about 0.5 s + 0.3 s a word (2.60 s here) before it leaves or changes, or, if it is a caption timed to speech, put data-track-kind=\"captions\" on its clip or host so this check skips it; see references/motion.md.",
+        "text": "search, menu, cart, preview, place, track, cancel",
+        "selector": "#s5-capC",
+        "dataAttributes": {},
+        "sourceFile": "compositions/sc5-montage.html",
+        "bbox": {
+          "x": 566.5,
+          "y": 805.98,
+          "width": 787,
+          "height": 40
+        },
+        "time": 27.305,
+        "words": 7,
+        "seconds": 1.102,
+        "floorSeconds": 1.95,
+        "measured": [
+          {
+            "time": 27,
+            "opacity": null,
+            "heightPx": null
+          },
+          {
+            "time": 27.125,
+            "opacity": null,
+            "heightPx": null
+          },
+          {
+            "time": 27.25,
+            "opacity": null,
+            "heightPx": null
+          },
+          {
+            "time": 27.375,
+            "opacity": 1,
+            "heightPx": 40
+          },
+          {
+            "time": 27.5,
+            "opacity": 1,
+            "heightPx": 40
+          },
+          {
+            "time": 27.625,
+            "opacity": 1,
+            "heightPx": 40
+          },
+          {
+            "time": 27.75,
+            "opacity": 1,
+            "heightPx": 40
+          },
+          {
+            "time": 28,
+            "opacity": 1,
+            "heightPx": 40
+          },
+          {
+            "time": 28.125,
+            "opacity": 1,
+            "heightPx": 40
+          },
+          {
+            "time": 28.25,
+            "opacity": 1,
+            "heightPx": 40
+          },
+          {
+            "time": 28.375,
+            "opacity": 1,
+            "heightPx": 40
+          },
+          {
+            "time": 28.5,
+            "opacity": null,
+            "heightPx": null
+          },
+          {
+            "time": 28.625,
+            "opacity": null,
+            "heightPx": null
+          },
+          {
+            "time": 28.75,
+            "opacity": null,
+            "heightPx": null
+          }
+        ]
+      },
+      {
+        "code": "line_unread",
+        "severity": "warning",
+        "message": "\"Menu as a book, a scroll, or a plain list.\" (10 words) is on screen 2.09 s (±0.01 s), under its 2.63 s floor: hold it about 0.5 s + 0.3 s a word (3.50 s here) before it leaves or changes, or, if it is a caption timed to speech, put data-track-kind=\"captions\" on its clip or host so this check skips it; see references/motion.md.",
+        "text": "Menu as a book, a scroll, or a plain list.",
+        "selector": "#s5-capD",
+        "dataAttributes": {},
+        "sourceFile": "compositions/sc5-montage.html",
+        "bbox": {
+          "x": 645.98,
+          "y": 720.95,
+          "width": 628.04,
+          "height": 40
+        },
+        "time": 28.406,
+        "words": 10,
+        "seconds": 2.094,
+        "floorSeconds": 2.625,
+        "measured": [
+          {
+            "time": 28.125,
+            "opacity": null,
+            "heightPx": null
+          },
+          {
+            "time": 28.25,
+            "opacity": null,
+            "heightPx": null
+          },
+          {
+            "time": 28.375,
+            "opacity": null,
+            "heightPx": null
+          },
+          {
+            "time": 28.5,
+            "opacity": 1,
+            "heightPx": 40
+          },
+          {
+            "time": 28.625,
+            "opacity": 1,
+            "heightPx": 40
+          },
+          {
+            "time": 28.75,
+            "opacity": 1,
+            "heightPx": 40
+          },
+          {
+            "time": 28.875,
+            "opacity": 1,
+            "heightPx": 40
+          },
+          {
+            "time": 30,
+            "opacity": 1,
+            "heightPx": 40
+          },
+          {
+            "time": 30.125,
+            "opacity": 1,
+            "heightPx": 40
+          },
+          {
+            "time": 30.25,
+            "opacity": 1,
+            "heightPx": 40
+          },
+          {
+            "time": 30.375,
+            "opacity": 1,
+            "heightPx": 40
+          },
+          {
+            "time": 30.5,
+            "opacity": null,
+            "heightPx": null
+          },
+          {
+            "time": 30.625,
+            "opacity": null,
+            "heightPx": null
+          },
+          {
+            "time": 30.75,
+            "opacity": null,
+            "heightPx": null
+          }
+        ]
+      }
+    ],
+    "enabled": true,
+    "step": 0.125,
+    "samples": 280
+  },
+  "audio": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 0,
+    "infoCount": 0,
+    "findings": []
+  },
+  "hdr": {
+    "autoPromotion": null,
+    "inspection": "available"
+  },
+  "snapshots": {
+    "enabled": false,
+    "files": [],
+    "times": [],
+    "findingFiles": []
+  }
+}

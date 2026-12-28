@@ -1392,3 +1392,25 @@ p { margin: 0 0 var(--s-3); }
   .group-columns { grid-template-columns: 1fr; }
   .group-title { font-size: var(--ts-4); }
 }
+
+/* Part 1 upgrade: structured group orders + order badges */
+.group-topbar { gap: 4px; }
+.group-status-row { margin-top: 4px; align-items: center; }
+.group-status-pill { background: var(--yellow); }
+.group-status-locked { background: var(--ink); color: var(--paper); }
+.group-status-placed { background: var(--violet); color: var(--white); }
+.group-dish-picked { box-shadow: 4px 4px 0 var(--yellow), var(--shadow-card); }
+.group-dish-badge { background: var(--ink); color: var(--paper); font-size: 11px; }
+.group-qty-controls { align-items: center; flex: 0 0 auto; }
+.group-qty-btn { min-width: 36px; height: 36px; padding: 0 10px; line-height: 1; font-size: 18px; }
+.group-qty-value { min-width: 20px; text-align: center; font-weight: 900; }
+.group-participant-me { background: #fff8d6; border-radius: 10px; padding: 8px; margin: 0 -8px; }
+.group-my-share { border-top: 2px dashed var(--ink); padding-top: 8px; }
+.group-placed-banner { background: #efe9ff; border-color: var(--ink); }
+.order-group-line { align-items: center; }
+.order-group-share { border-top: 2px dashed #d8cfc0; padding-top: 8px; flex-wrap: wrap; gap: 6px; }
+.order-group-banner { margin-bottom: var(--s-4); }
+@media (max-width: 560px) {
+  .group-dish { flex-wrap: wrap; }
+  .group-qty-controls { width: 100%; justify-content: flex-end; }
+}

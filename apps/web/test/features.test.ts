@@ -4,10 +4,23 @@ import { isClearNo, isClearYes, parseRequestConstraints } from '../src/lib/genie
 import { normaliseFoodQuery } from '../src/lib/genie/mock-planner';
 import {
   buildContextSummary,
+  clearWeatherCache,
+  fetchWeather,
   getContextSuggestions,
   timeSlotAt,
   weatherCategory,
 } from '../src/lib/context-suggestions';
+import {
+  GEMINI_THINKING_BUDGET,
+  MAX_COMPACT_DISHES_PER_RESTAURANT,
+  MAX_COMPACT_MENU_DISHES,
+  MAX_COMPACT_SEARCH_RESTAURANTS,
+  MAX_LLM_HISTORY_MESSAGES,
+  boundedHistory,
+  buildLlmMessages,
+  compactResult,
+  providerOptionsFor,
+} from '../src/lib/genie/llm';
 
 const ENV_KEYS = ['LLM_PROVIDER', 'LLM_MODEL', 'LLM_MODEL_FALLBACK', 'GOOGLE_GENERATIVE_AI_API_KEY', 'GROQ_API_KEY', 'OPENAI_API_KEY', 'ANTHROPIC_API_KEY'] as const;
 const saved: Record<string, string | undefined> = {};
@@ -154,5 +167,101 @@ describe('Part 5: context suggestions', () => {
     expect(s).toMatch(/dinner/i);
     expect(s).toMatch(/bengaluru/i);
     expect(s).toMatch(/20:00/);
+  });
+
+  it('serves warm cached weather to chat without a blocking network call', async () => {
+    const originalFetch = globalThis.fetch;
+    let calls = 0;
+    globalThis.fetch = (async () => {
+      calls += 1;
+      return {
+        ok: true,
+        json: async () => ({ current: { temperature_2m: 26, weather_code: 1, is_day: 1 } }),
+      } as any;
+    }) as typeof fetch;
+    try {
+      clearWeatherCache();
+      const cold = await getContextSuggestions('Pune', { now: nowAtIst(13), cacheOnly: true });
+      expect(cold.weather).toBeNull();
+      expect(calls).toBe(0);
+
+      await fetchWeather('Pune');
+      expect(calls).toBe(1);
+      const warm = await getContextSuggestions('Pune', { now: nowAtIst(13), cacheOnly: true });
+      expect(warm.weather?.tempC).toBe(26);
+      expect(calls).toBe(1);
+
+      clearWeatherCache();
+      const expired = await getContextSuggestions('Pune', { now: nowAtIst(13), cacheOnly: true });
+      expect(expired.weather).toBeNull();
+      expect(calls).toBe(1);
+    } finally {
+      globalThis.fetch = originalFetch;
+      clearWeatherCache();
+    }
+  });
+});
+
+describe('Part 6: Genie latency hardening', () => {
+  it('disables Gemini hidden thinking for every Google call', () => {
+    expect(GEMINI_THINKING_BUDGET).toBe(0);
+    expect(providerOptionsFor('google')).toEqual({ google: { thinkingConfig: { thinkingBudget: 0 } } });
+    expect(providerOptionsFor('groq')?.groq?.reasoningFormat).toBe('hidden');
+    expect(providerOptionsFor('mock')).toBeUndefined();
+  });
+
+  it('sends only a bounded recent history window and truncates long messages', () => {
+    expect(MAX_LLM_HISTORY_MESSAGES).toBeGreaterThanOrEqual(8);
+    expect(MAX_LLM_HISTORY_MESSAGES).toBeLessThanOrEqual(10);
+    const history = Array.from({ length: 40 }, (_, i) => ({
+      role: (i % 2 === 0 ? 'user' : 'assistant') as 'user' | 'assistant',
+      content: `message-${i} ${'x'.repeat(1000)}`,
+    }));
+    expect(boundedHistory(history)).toHaveLength(MAX_LLM_HISTORY_MESSAGES);
+    expect(boundedHistory(history)[0]?.content).toMatch(/message-32/);
+    const built = buildLlmMessages(history, 'current question');
+    expect(built).toHaveLength(MAX_LLM_HISTORY_MESSAGES + 1);
+    expect(built.every((m) => m.content.length <= 320 || m.content === 'current question')).toBe(true);
+    expect(built.at(-1)).toEqual({ role: 'user', content: 'current question' });
+  });
+
+  it('compacts search/menu tool output to the top results only', () => {
+    const restaurants = Array.from({ length: 6 }, (_, i) => ({
+      id: `r${i}`,
+      name: `Restaurant ${i}`,
+      cuisine: 'North Indian',
+      rating: 4.2,
+      eta_minutes: 25,
+      matching_dishes: Array.from({ length: 5 }, (_, j) => ({
+        id: `d${i}-${j}`,
+        name: `Dish ${i}-${j}`,
+        price_paise: 20000,
+        veg_type: 'veg',
+        allergens: [],
+        prep_minutes: 10,
+      })),
+    }));
+    const search = compactResult('search_restaurants', {
+      ok: true,
+      data: { restaurants, matches_before_pagination: 6, hidden_unsafe_dishes: 0 },
+    } as any) as any;
+    expect(search.restaurants).toHaveLength(MAX_COMPACT_SEARCH_RESTAURANTS);
+    expect(search.restaurants).toHaveLength(3);
+    for (const r of search.restaurants) expect(r.dishes).toHaveLength(MAX_COMPACT_DISHES_PER_RESTAURANT);
+
+    const dishes = Array.from({ length: 20 }, (_, i) => ({
+      id: `d${i}`,
+      name: `Dish ${i}`,
+      price_paise: 20000,
+      veg_type: 'veg',
+      allergens: [],
+      prep_minutes: 10,
+    }));
+    const menu = compactResult('get_menu', {
+      ok: true,
+      data: { restaurant: { id: 'r1', name: 'R1' }, hidden_count: 2, dishes },
+    } as any) as any;
+    expect(menu.dishes).toHaveLength(MAX_COMPACT_MENU_DISHES);
+    expect(menu.dishes).toHaveLength(8);
   });
 });

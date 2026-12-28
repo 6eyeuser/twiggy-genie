@@ -1,0 +1,1095 @@
+{
+  "ok": true,
+  "strict": false,
+  "browserSkipped": false,
+  "lint": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 0,
+    "infoCount": 2,
+    "findings": [
+      {
+        "code": "timeline_track_too_dense",
+        "severity": "info",
+        "message": "This HTML file has 4 timed elements. Smaller sub-compositions keep timelines easier to read, iterate on, and diff.",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {},
+        "sourceFile": "D:\\twiggy-genie\\brag-output\\composition\\compositions\\sc2-ask.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "Move coherent scene groups into smaller .html files and mount them from the parent with data-composition-src so the timeline stays easier to inspect, revise, and validate."
+      },
+      {
+        "code": "timeline_track_too_dense",
+        "severity": "info",
+        "message": "This HTML file has 4 timed elements. Smaller sub-compositions keep timelines easier to read, iterate on, and diff.",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {},
+        "sourceFile": "D:\\twiggy-genie\\brag-output\\composition\\compositions\\sc5-montage.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "Move coherent scene groups into smaller .html files and mount them from the parent with data-composition-src so the timeline stays easier to inspect, revise, and validate."
+      }
+    ],
+    "filesScanned": 7
+  },
+  "runtime": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 0,
+    "infoCount": 0,
+    "findings": []
+  },
+  "layout": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 0,
+    "infoCount": 1,
+    "findings": [
+      {
+        "code": "text_over_line",
+        "severity": "info",
+        "time": 13.611,
+        "selector": "#s3-reject",
+        "message": "Visible SVG stroke crosses through readable text.",
+        "rect": {
+          "left": 380.62,
+          "top": 749.28,
+          "right": 812.37,
+          "bottom": 780.23,
+          "width": 431.75,
+          "height": 30.95
+        },
+        "containerSelector": "#s3-cursor > path:nth-of-type(1)",
+        "text": "✕ Not a clear yes. No order placed.",
+        "fixHint": "Offset the label clear of the stroke, place the label on an opaque pill above the SVG, or mark intentional overlays with data-layout-allow-occlusion.",
+        "containerRect": {
+          "left": 652,
+          "top": 745,
+          "right": 686.9,
+          "bottom": 793.35,
+          "width": 34.9,
+          "height": 48.35
+        },
+        "lifetime": {
+          "start": 11,
+          "end": 18
+        },
+        "dataAttributes": {},
+        "sourceFile": "compositions/sc3-gate.html",
+        "bbox": {
+          "x": 380.62,
+          "y": 749.28,
+          "width": 431.75,
+          "height": 30.95
+        },
+        "firstSeen": 13.611,
+        "lastSeen": 13.611,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          13.611
+        ]
+      }
+    ],
+    "duration": 35,
+    "samples": [
+      1.944,
+      5.833,
+      9.722,
+      13.611,
+      17.5,
+      21.389,
+      25.278,
+      29.167,
+      33.056,
+      34.967
+    ],
+    "transitionSamples": [],
+    "transitionSamplesDropped": 0,
+    "tolerance": 2,
+    "totalIssueCount": 1,
+    "truncated": false,
+    "faceCheck": {
+      "ran": true,
+      "candidates": 0,
+      "faces": 0
+    }
+  },
+  "motion": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 0,
+    "infoCount": 0,
+    "findings": [],
+    "enabled": false,
+    "samples": 0
+  },
+  "contrast": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 0,
+    "infoCount": 0,
+    "findings": [],
+    "enabled": true,
+    "samples": [
+      1.944,
+      9.722,
+      17.5,
+      25.278,
+      33.056
+    ],
+    "checked": 76,
+    "passed": 76
+  },
+  "craft": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 16,
+    "infoCount": 0,
+    "findings": [
+      {
+        "code": "first_frame_empty",
+        "severity": "warning",
+        "message": "Frame 0 shows only the background, and the first frame is the thumbnail on social players: have the title or key image already on screen at 0 s instead of entering from nothing; see references/review.md.",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {},
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0
+      },
+      {
+        "code": "line_unread",
+        "severity": "warning",
+        "message": "\"veg dinner under ₹350, no peanuts, in Mumbai\" (8 words) is on screen 1.80 s (±0.01 s), under its 2.17 s floor: hold it about 0.5 s + 0.3 s a word (2.90 s here) before it leaves or changes, or, if it is a caption timed to speech, put data-track-kind=\"captions\" on its clip or host so this check skips it; see references/motion.md.",
+        "text": "veg dinner under ₹350, no peanuts, in Mumbai",
+        "selector": "#s2-typed-wrap",
+        "dataAttributes": {},
+        "sourceFile": "compositions/sc2-ask.html",
+        "bbox": {
+          "x": 701.28,
+          "y": 873.98,
+          "width": 54.85000000000002,
+          "height": 38.700000000000045
+        },
+        "time": 5.336,
+        "words": 8,
+        "seconds": 1.805,
+        "floorSeconds": 2.175,
+        "measured": [
+          {
+            "time": 5,
+            "opacity": null,
+            "heightPx": null
+          },
+          {
+            "time": 5.125,
+            "opacity": null,
+            "heightPx": null
+          },
+          {
+            "time": 5.25,
+            "opacity": null,
+            "heightPx": null
+          },
+          {
+            "time": 5.375,
+            "opacity": 1,
+            "heightPx": 39
+          },
+          {
+            "time": 5.5,
+            "opacity": 1,
+            "heightPx": 39
+          },
+          {
+            "time": 5.625,
+            "opacity": 1,
+            "heightPx": 39
+          },
+          {
+            "time": 5.75,
+            "opacity": 1,
+            "heightPx": 39
+          },
+          {
+            "time": 6.75,
+            "opacity": 1,
+            "heightPx": 39
+          },
+          {
+            "time": 6.875,
+            "opacity": 1,
+            "heightPx": 39
+          },
+          {
+            "time": 7,
+            "opacity": 1,
+            "heightPx": 39
+          },
+          {
+            "time": 7.125,
+            "opacity": 1,
+            "heightPx": 39
+          },
+          {
+            "time": 7.25,
+            "opacity": null,
+            "heightPx": null
+          },
+          {
+            "time": 7.375,
+            "opacity": null,
+            "heightPx": null
+          },
+          {
+            "time": 7.5,
+            "opacity": null,
+            "heightPx": null
+          }
+        ]
+      },
+      {
+        "code": "text_below_floor",
+        "severity": "warning",
+        "message": "Type floor is 28 px (2.6% of the 1080 px short side, what a phone can read) and 2 text elements in 2 files stay under it for 0.5 s or more, all at about 27 px (e.g. \"veg dinner under ₹350, no peanuts, in...\" in compositions/sc2-ask.html): set reading text to at least 28 px, or put data-layout-ignore on text that is texture rather than reading; see references/look.md.",
+        "text": "veg dinner under ₹350, no peanuts, in Mumbai",
+        "selector": "#s2-typed",
+        "dataAttributes": {},
+        "sourceFile": "compositions/sc2-ask.html",
+        "bbox": {
+          "x": 701.28,
+          "y": 873.98,
+          "width": 54.85,
+          "height": 38.7
+        },
+        "time": 5.375,
+        "times": [
+          5.375,
+          15.125
+        ],
+        "fontPx": 26.94,
+        "floorPx": 28,
+        "seconds": 1.875,
+        "elements": [
+          {
+            "selector": "#s2-typed",
+            "text": "veg dinner under ₹350, no peanuts, in Mumbai",
+            "fontPx": 26.94,
+            "time": 5.375,
+            "seconds": 1.875,
+            "sourceFile": "compositions/sc2-ask.html"
+          },
+          {
+            "selector": "#s3-typed",
+            "text": "yes but make it two",
+            "fontPx": 26.96,
+            "time": 15.125,
+            "seconds": 2.75,
+            "sourceFile": "compositions/sc3-gate.html"
+          }
+        ]
+      },
+      {
+        "code": "text_below_floor",
+        "severity": "warning",
+        "message": "Type floor is 28 px (2.6% of the 1080 px short side, what a phone can read) and \"✓ SAFE\" renders at 17 px for 3.13 s: set reading text to at least 28 px, or put data-layout-ignore on text that is texture rather than reading; see references/look.md.",
+        "text": "✓ SAFE",
+        "selector": "#s2-c1 > div:nth-of-type(1) > span:nth-of-type(1)",
+        "dataAttributes": {},
+        "sourceFile": "compositions/sc2-ask.html",
+        "bbox": {
+          "x": 927.24,
+          "y": 496.72,
+          "width": 62.23,
+          "height": 18.7
+        },
+        "time": 7.875,
+        "times": [
+          7.875
+        ],
+        "fontPx": 16.95,
+        "floorPx": 28,
+        "seconds": 3.125,
+        "elements": [
+          {
+            "selector": "#s2-c1 > div:nth-of-type(1) > span:nth-of-type(1)",
+            "text": "✓ SAFE",
+            "fontPx": 16.95,
+            "time": 7.875,
+            "seconds": 3.125,
+            "sourceFile": "compositions/sc2-ask.html"
+          }
+        ]
+      },
+      {
+        "code": "text_below_floor",
+        "severity": "warning",
+        "message": "Type floor is 28 px (2.6% of the 1080 px short side, what a phone can read) and \"Add to cart\" renders at 19 px for 3.13 s: set reading text to at least 28 px, or put data-layout-ignore on text that is texture rather than reading; see references/look.md.",
+        "text": "Add to cart",
+        "selector": "#s2-c1 > div:nth-of-type(4) > span:nth-of-type(2)",
+        "dataAttributes": {},
+        "sourceFile": "compositions/sc2-ask.html",
+        "bbox": {
+          "x": 883.55,
+          "y": 632.95,
+          "width": 100.91,
+          "height": 21.01
+        },
+        "time": 7.875,
+        "times": [
+          7.875
+        ],
+        "fontPx": 18.83,
+        "floorPx": 28,
+        "seconds": 3.125,
+        "elements": [
+          {
+            "selector": "#s2-c1 > div:nth-of-type(4) > span:nth-of-type(2)",
+            "text": "Add to cart",
+            "fontPx": 18.83,
+            "time": 7.875,
+            "seconds": 3.125,
+            "sourceFile": "compositions/sc2-ask.html"
+          }
+        ]
+      },
+      {
+        "code": "text_below_floor",
+        "severity": "warning",
+        "message": "Type floor is 28 px (2.6% of the 1080 px short side, what a phone can read) and 2 text elements stay under it for 0.5 s or more, all at about 18 px (e.g. \"✓ SAFE\"): set reading text to at least 28 px, or put data-layout-ignore on text that is texture rather than reading; see references/look.md.",
+        "text": "✓ SAFE",
+        "selector": "#s2-c3 > div:nth-of-type(1) > span:nth-of-type(1)",
+        "dataAttributes": {},
+        "sourceFile": "compositions/sc2-ask.html",
+        "bbox": {
+          "x": 1701.43,
+          "y": 472.02,
+          "width": 69.76,
+          "height": 20.3
+        },
+        "time": 8.875,
+        "times": [
+          8.375,
+          8.875
+        ],
+        "fontPx": 17.74,
+        "floorPx": 28,
+        "seconds": 2.125,
+        "elements": [
+          {
+            "selector": "#s2-c3 > div:nth-of-type(1) > span:nth-of-type(1)",
+            "text": "✓ SAFE",
+            "fontPx": 17.74,
+            "time": 8.875,
+            "seconds": 2.125,
+            "sourceFile": "compositions/sc2-ask.html"
+          },
+          {
+            "selector": "#s2-c2 > div:nth-of-type(1) > span:nth-of-type(1)",
+            "text": "✓ SAFE",
+            "fontPx": 17.82,
+            "time": 8.375,
+            "seconds": 2.625,
+            "sourceFile": "compositions/sc2-ask.html"
+          }
+        ]
+      },
+      {
+        "code": "text_below_floor",
+        "severity": "warning",
+        "message": "Type floor is 28 px (2.6% of the 1080 px short side, what a phone can read) and 4 text elements in 2 files stay under it for 0.5 s or more, all at about 20 px (e.g. \"Add to cart\" in compositions/sc2-ask.html): set reading text to at least 28 px, or put data-layout-ignore on text that is texture rather than reading; see references/look.md.",
+        "text": "Add to cart",
+        "selector": "#s2-c3 > div:nth-of-type(4) > span:nth-of-type(2)",
+        "dataAttributes": {},
+        "sourceFile": "compositions/sc2-ask.html",
+        "bbox": {
+          "x": 1654.59,
+          "y": 619.46,
+          "width": 113.04,
+          "height": 22.66
+        },
+        "time": 8.875,
+        "times": [
+          7.875,
+          8.375,
+          8.875,
+          11.25
+        ],
+        "fontPx": 19.71,
+        "floorPx": 28,
+        "seconds": 2.125,
+        "elements": [
+          {
+            "selector": "#s2-c3 > div:nth-of-type(4) > span:nth-of-type(2)",
+            "text": "Add to cart",
+            "fontPx": 19.71,
+            "time": 8.875,
+            "seconds": 2.125,
+            "sourceFile": "compositions/sc2-ask.html"
+          },
+          {
+            "selector": "#s2-c1 > div:nth-of-type(3)",
+            "text": "Veg · ★ 4.3 · 18 min",
+            "fontPx": 19.77,
+            "time": 7.875,
+            "seconds": 3.125,
+            "sourceFile": "compositions/sc2-ask.html"
+          },
+          {
+            "selector": "#s2-c2 > div:nth-of-type(4) > span:nth-of-type(2)",
+            "text": "Add to cart",
+            "fontPx": 19.8,
+            "time": 8.375,
+            "seconds": 2.625,
+            "sourceFile": "compositions/sc2-ask.html"
+          },
+          {
+            "selector": "div.s3-kicker",
+            "text": "CONFIRM ORDER FROM",
+            "fontPx": 20.48,
+            "time": 11.25,
+            "seconds": 6.75,
+            "sourceFile": "compositions/sc3-gate.html"
+          }
+        ]
+      },
+      {
+        "code": "text_below_floor",
+        "severity": "warning",
+        "message": "Type floor is 28 px (2.6% of the 1080 px short side, what a phone can read) and 4 text elements in 2 files stay under it for 0.5 s or more, all at about 21 px (e.g. \"Veg · ★ 4.1 · 15 min\" in compositions/sc2-ask.html): set reading text to at least 28 px, or put data-layout-ignore on text that is texture rather than reading; see references/look.md.",
+        "text": "Veg · ★ 4.1 · 15 min",
+        "selector": "#s2-c3 > div:nth-of-type(3)",
+        "dataAttributes": {},
+        "sourceFile": "compositions/sc2-ask.html",
+        "bbox": {
+          "x": 1458.13,
+          "y": 567.88,
+          "width": 188.81,
+          "height": 22.35
+        },
+        "time": 8.875,
+        "times": [
+          4.25,
+          8.375,
+          8.875,
+          11.25
+        ],
+        "fontPx": 20.69,
+        "floorPx": 28,
+        "seconds": 2.125,
+        "elements": [
+          {
+            "selector": "#s2-c3 > div:nth-of-type(3)",
+            "text": "Veg · ★ 4.1 · 15 min",
+            "fontPx": 20.69,
+            "time": 8.875,
+            "seconds": 2.125,
+            "sourceFile": "compositions/sc2-ask.html"
+          },
+          {
+            "selector": "#s2-c2 > div:nth-of-type(3)",
+            "text": "Veg · ★ 4.2 · 22 min",
+            "fontPx": 20.79,
+            "time": 8.375,
+            "seconds": 2.625,
+            "sourceFile": "compositions/sc2-ask.html"
+          },
+          {
+            "selector": "div.s2-brand-sub",
+            "text": "Ask for food. I check your diet and allergies.",
+            "fontPx": 21.2,
+            "time": 4.25,
+            "seconds": 6.75,
+            "sourceFile": "compositions/sc2-ask.html"
+          },
+          {
+            "selector": "#s3-preview-badge",
+            "text": "PREVIEW",
+            "fontPx": 21.46,
+            "time": 11.25,
+            "seconds": 6.75,
+            "sourceFile": "compositions/sc3-gate.html"
+          }
+        ]
+      },
+      {
+        "code": "text_below_floor",
+        "severity": "warning",
+        "message": "Type floor is 28 px (2.6% of the 1080 px short side, what a phone can read) and \"Unsafe dishes hidden for you\" renders at 23 px for 1.38 s: set reading text to at least 28 px, or put data-layout-ignore on text that is texture rather than reading; see references/look.md.",
+        "text": "Unsafe dishes hidden for you",
+        "selector": "#s2-hidden",
+        "dataAttributes": {},
+        "sourceFile": "compositions/sc2-ask.html",
+        "bbox": {
+          "x": 733.5,
+          "y": 708.85,
+          "width": 313.55,
+          "height": 27.58
+        },
+        "time": 9.625,
+        "times": [
+          9.625
+        ],
+        "fontPx": 23.3,
+        "floorPx": 28,
+        "seconds": 1.375,
+        "elements": [
+          {
+            "selector": "#s2-hidden",
+            "text": "Unsafe dishes hidden for you",
+            "fontPx": 23.3,
+            "time": 9.625,
+            "seconds": 1.375,
+            "sourceFile": "compositions/sc2-ask.html"
+          }
+        ]
+      },
+      {
+        "code": "line_unread",
+        "severity": "warning",
+        "message": "\"✕ Not a clear yes. No order placed.\" (7 words) is on screen 1.40 s (±0.01 s), under its 1.95 s floor: hold it about 0.5 s + 0.3 s a word (2.60 s here) before it leaves or changes, or, if it is a caption timed to speech, put data-track-kind=\"captions\" on its clip or host so this check skips it; see references/motion.md.",
+        "text": "✕ Not a clear yes. No order placed.",
+        "selector": "#s3-reject",
+        "dataAttributes": {},
+        "sourceFile": "compositions/sc3-gate.html",
+        "bbox": {
+          "x": 382.86,
+          "y": 749.28,
+          "width": 431.77,
+          "height": 30.940000000000055
+        },
+        "time": 13.469,
+        "words": 7,
+        "seconds": 1.398,
+        "floorSeconds": 1.95,
+        "measured": [
+          {
+            "time": 13.125,
+            "opacity": null,
+            "heightPx": null
+          },
+          {
+            "time": 13.25,
+            "opacity": null,
+            "heightPx": null
+          },
+          {
+            "time": 13.375,
+            "opacity": null,
+            "heightPx": null
+          },
+          {
+            "time": 13.5,
+            "opacity": 1,
+            "heightPx": 31
+          },
+          {
+            "time": 13.625,
+            "opacity": 1,
+            "heightPx": 31
+          },
+          {
+            "time": 13.75,
+            "opacity": 1,
+            "heightPx": 31
+          },
+          {
+            "time": 13.875,
+            "opacity": 1,
+            "heightPx": 31
+          },
+          {
+            "time": 14.375,
+            "opacity": 1,
+            "heightPx": 31
+          },
+          {
+            "time": 14.5,
+            "opacity": 1,
+            "heightPx": 31
+          },
+          {
+            "time": 14.625,
+            "opacity": 1,
+            "heightPx": 31
+          },
+          {
+            "time": 14.75,
+            "opacity": 1,
+            "heightPx": 31
+          },
+          {
+            "time": 14.875,
+            "opacity": null,
+            "heightPx": null
+          },
+          {
+            "time": 15,
+            "opacity": null,
+            "heightPx": null
+          },
+          {
+            "time": 15.125,
+            "opacity": null,
+            "heightPx": null
+          }
+        ]
+      },
+      {
+        "code": "text_below_floor",
+        "severity": "warning",
+        "message": "Type floor is 28 px (2.6% of the 1080 px short side, what a phone can read) and 3 text elements in 2 files stay under it for 0.5 s or more, all at about 26 px (e.g. \"✕ Not a clear yes. No order placed.\" in compositions/sc3-gate.html): set reading text to at least 28 px, or put data-layout-ignore on text that is texture rather than reading; see references/look.md.",
+        "text": "✕ Not a clear yes. No order placed.",
+        "selector": "#s3-reject",
+        "dataAttributes": {},
+        "sourceFile": "compositions/sc3-gate.html",
+        "bbox": {
+          "x": 382.86,
+          "y": 749.28,
+          "width": 431.77,
+          "height": 30.94
+        },
+        "time": 13.5,
+        "times": [
+          7.25,
+          13.5,
+          14.875
+        ],
+        "fontPx": 25.96,
+        "floorPx": 28,
+        "seconds": 1.375,
+        "elements": [
+          {
+            "selector": "#s3-reject",
+            "text": "✕ Not a clear yes. No order placed.",
+            "fontPx": 25.96,
+            "time": 13.5,
+            "seconds": 1.375,
+            "sourceFile": "compositions/sc3-gate.html"
+          },
+          {
+            "selector": "#s3-placed",
+            "text": "✓ Order placed",
+            "fontPx": 25.96,
+            "time": 14.875,
+            "seconds": 3,
+            "sourceFile": "compositions/sc3-gate.html"
+          },
+          {
+            "selector": "#s2-genie",
+            "text": "Here are safe options under ₹350.",
+            "fontPx": 26.33,
+            "time": 7.25,
+            "seconds": 3.625,
+            "sourceFile": "compositions/sc2-ask.html"
+          }
+        ]
+      },
+      {
+        "code": "line_unread",
+        "severity": "warning",
+        "message": "\"✓ Order placed\" (2 words) is on screen 0.16 s (±0.01 s), under its 0.40 s floor: hold it about 0.5 s + 0.3 s a word (1.10 s here) before it leaves or changes, or, if it is a caption timed to speech, put data-track-kind=\"captions\" on its clip or host so this check skips it; see references/motion.md.",
+        "text": "✓ Order placed",
+        "selector": "#s3-placed",
+        "dataAttributes": {},
+        "sourceFile": "compositions/sc3-gate.html",
+        "bbox": {
+          "x": 300.93,
+          "y": 780.24,
+          "width": 215.33999999999997,
+          "height": 33.92999999999995
+        },
+        "time": 17.773,
+        "words": 2,
+        "seconds": 0.164,
+        "floorSeconds": 0.4,
+        "measured": [
+          {
+            "time": 17.5,
+            "opacity": 1,
+            "heightPx": 29
+          },
+          {
+            "time": 17.625,
+            "opacity": 1,
+            "heightPx": 29
+          },
+          {
+            "time": 17.75,
+            "opacity": 0.96,
+            "heightPx": 30
+          },
+          {
+            "time": 17.875,
+            "opacity": 0.68,
+            "heightPx": 34
+          },
+          {
+            "time": 18,
+            "opacity": null,
+            "heightPx": null
+          },
+          {
+            "time": 18.125,
+            "opacity": null,
+            "heightPx": null
+          },
+          {
+            "time": 18.25,
+            "opacity": null,
+            "heightPx": null
+          }
+        ]
+      },
+      {
+        "code": "text_below_floor",
+        "severity": "warning",
+        "message": "Type floor is 28 px (2.6% of the 1080 px short side, what a phone can read) and 6 text elements in 4 files stay under it for 0.5 s or more, all at about 22 px (e.g. \"over SSE\" in compositions/sc4-live.html): set reading text to at least 28 px, or put data-layout-ignore on text that is texture rather than reading; see references/look.md.",
+        "text": "over SSE",
+        "selector": "#s4-sse",
+        "dataAttributes": {},
+        "sourceFile": "compositions/sc4-live.html",
+        "bbox": {
+          "x": 1509.05,
+          "y": 441.12,
+          "width": 96.04,
+          "height": 23.44
+        },
+        "time": 18.25,
+        "times": [
+          4.375,
+          11.625,
+          18.25,
+          18.25,
+          18.5,
+          25.125
+        ],
+        "fontPx": 21.54,
+        "floorPx": 28,
+        "seconds": 6.75,
+        "elements": [
+          {
+            "selector": "#s4-sse",
+            "text": "over SSE",
+            "fontPx": 21.54,
+            "time": 18.25,
+            "seconds": 6.75,
+            "sourceFile": "compositions/sc4-live.html"
+          },
+          {
+            "selector": "#s4-sse > b:nth-of-type(1)",
+            "text": "Live status",
+            "fontPx": 21.54,
+            "time": 18.25,
+            "seconds": 6.75,
+            "sourceFile": "compositions/sc4-live.html"
+          },
+          {
+            "selector": "#s2-pill",
+            "text": "01 / ASK IN PLAIN WORDS",
+            "fontPx": 22,
+            "time": 4.375,
+            "seconds": 6.5,
+            "sourceFile": "compositions/sc2-ask.html"
+          },
+          {
+            "selector": "#s3-pill",
+            "text": "02 / THE CONFIRMATION GATE",
+            "fontPx": 22,
+            "time": 11.625,
+            "seconds": 6.125,
+            "sourceFile": "compositions/sc3-gate.html"
+          },
+          {
+            "selector": "#s4-pill",
+            "text": "03 / LIVE ORDER TRACKING",
+            "fontPx": 22,
+            "time": 18.5,
+            "seconds": 6.25,
+            "sourceFile": "compositions/sc4-live.html"
+          },
+          {
+            "selector": "#s5-brand",
+            "text": "TWIGGY GENIE",
+            "fontPx": 22,
+            "time": 25.125,
+            "seconds": 5.25,
+            "sourceFile": "compositions/sc5-montage.html"
+          }
+        ]
+      },
+      {
+        "code": "text_below_floor",
+        "severity": "warning",
+        "message": "Type floor is 28 px (2.6% of the 1080 px short side, what a phone can read) and 6 text elements stay under it for 0.5 s or more, all at about 25 px (e.g. \"Order #481207 · Masala Cafe 68\"): set reading text to at least 28 px, or put data-layout-ignore on text that is texture rather than reading; see references/look.md.",
+        "text": "Order #481207 · Masala Cafe 68",
+        "selector": "#s4-order-meta",
+        "dataAttributes": {},
+        "sourceFile": "compositions/sc4-live.html",
+        "bbox": {
+          "x": 464.87,
+          "y": 439.53,
+          "width": 369.45,
+          "height": 27.34
+        },
+        "time": 18.25,
+        "times": [
+          18.25,
+          18.25,
+          18.25,
+          18.25,
+          18.25,
+          18.25
+        ],
+        "fontPx": 25.45,
+        "floorPx": 28,
+        "seconds": 6.75,
+        "elements": [
+          {
+            "selector": "#s4-order-meta",
+            "text": "Order #481207 · Masala Cafe 68",
+            "fontPx": 25.45,
+            "time": 18.25,
+            "seconds": 6.75,
+            "sourceFile": "compositions/sc4-live.html"
+          },
+          {
+            "selector": "#s4-t1",
+            "text": "Placed",
+            "fontPx": 25.45,
+            "time": 18.25,
+            "seconds": 6.75,
+            "sourceFile": "compositions/sc4-live.html"
+          },
+          {
+            "selector": "#s4-t2",
+            "text": "Accepted",
+            "fontPx": 25.45,
+            "time": 18.25,
+            "seconds": 6.75,
+            "sourceFile": "compositions/sc4-live.html"
+          },
+          {
+            "selector": "#s4-t3",
+            "text": "Preparing",
+            "fontPx": 25.45,
+            "time": 18.25,
+            "seconds": 6.75,
+            "sourceFile": "compositions/sc4-live.html"
+          },
+          {
+            "selector": "#s4-t4",
+            "text": "Out for delivery",
+            "fontPx": 25.45,
+            "time": 18.25,
+            "seconds": 6.75,
+            "sourceFile": "compositions/sc4-live.html"
+          },
+          {
+            "selector": "#s4-t5",
+            "text": "Delivered",
+            "fontPx": 25.45,
+            "time": 18.25,
+            "seconds": 6.75,
+            "sourceFile": "compositions/sc4-live.html"
+          }
+        ]
+      },
+      {
+        "code": "line_unread",
+        "severity": "warning",
+        "message": "\"Preparing your food\" (3 words) is on screen 0.94 s (±0.01 s), under its 1.05 s floor: hold it about 0.5 s + 0.3 s a word (1.40 s here) before it leaves or changes, or, if it is a caption timed to speech, put data-track-kind=\"captions\" on its clip or host so this check skips it; see references/motion.md.",
+        "text": "Preparing your food",
+        "selector": "#s4-s3",
+        "dataAttributes": {},
+        "sourceFile": "compositions/sc4-live.html",
+        "bbox": {
+          "x": 745.18,
+          "y": 669.03,
+          "width": 431.91999999999996,
+          "height": 80.60000000000002
+        },
+        "time": 20.336,
+        "words": 3,
+        "seconds": 0.938,
+        "floorSeconds": 1.05,
+        "measured": [
+          {
+            "time": 20,
+            "opacity": null,
+            "heightPx": null
+          },
+          {
+            "time": 20.125,
+            "opacity": null,
+            "heightPx": null
+          },
+          {
+            "time": 20.25,
+            "opacity": null,
+            "heightPx": null
+          },
+          {
+            "time": 20.375,
+            "opacity": 0.94,
+            "heightPx": 81
+          },
+          {
+            "time": 20.5,
+            "opacity": 1,
+            "heightPx": 81
+          },
+          {
+            "time": 20.625,
+            "opacity": 1,
+            "heightPx": 81
+          },
+          {
+            "time": 20.75,
+            "opacity": 1,
+            "heightPx": 81
+          },
+          {
+            "time": 20.875,
+            "opacity": 1,
+            "heightPx": 81
+          },
+          {
+            "time": 21,
+            "opacity": 1,
+            "heightPx": 81
+          },
+          {
+            "time": 21.125,
+            "opacity": 1,
+            "heightPx": 81
+          },
+          {
+            "time": 21.25,
+            "opacity": 0.79,
+            "heightPx": 81
+          },
+          {
+            "time": 21.375,
+            "opacity": null,
+            "heightPx": null
+          },
+          {
+            "time": 21.5,
+            "opacity": null,
+            "heightPx": null
+          },
+          {
+            "time": 21.625,
+            "opacity": null,
+            "heightPx": null
+          }
+        ]
+      },
+      {
+        "code": "text_below_floor",
+        "severity": "warning",
+        "message": "Type floor is 28 px (2.6% of the 1080 px short side, what a phone can read) and 5 text elements in 2 files stay under it for 0.5 s or more, all at about 24 px (e.g. \"THE MENU\" in compositions/sc5-montage.html): set reading text to at least 28 px, or put data-layout-ignore on text that is texture rather than reading; see references/look.md.",
+        "text": "THE MENU",
+        "selector": "#s5-inA > div:nth-of-type(1)",
+        "dataAttributes": {},
+        "sourceFile": "compositions/sc5-montage.html",
+        "bbox": {
+          "x": 876.54,
+          "y": 243.02,
+          "width": 166.91,
+          "height": 26.09
+        },
+        "time": 25.25,
+        "times": [
+          4.25,
+          25.25,
+          26.375,
+          27.375,
+          28.5
+        ],
+        "fontPx": 24,
+        "floorPx": 28,
+        "seconds": 1,
+        "elements": [
+          {
+            "selector": "#s5-inA > div:nth-of-type(1)",
+            "text": "THE MENU",
+            "fontPx": 24,
+            "time": 25.25,
+            "seconds": 1,
+            "sourceFile": "compositions/sc5-montage.html"
+          },
+          {
+            "selector": "#s5-inB > div:nth-of-type(1)",
+            "text": "THE DATASET",
+            "fontPx": 24,
+            "time": 26.375,
+            "seconds": 1,
+            "sourceFile": "compositions/sc5-montage.html"
+          },
+          {
+            "selector": "#s5-inC > div:nth-of-type(1)",
+            "text": "TOOLS FOR YOUR AGENT",
+            "fontPx": 24,
+            "time": 27.375,
+            "seconds": 1,
+            "sourceFile": "compositions/sc5-montage.html"
+          },
+          {
+            "selector": "#s5-inD > div:nth-of-type(1)",
+            "text": "THE MENU, YOUR WAY",
+            "fontPx": 24,
+            "time": 28.5,
+            "seconds": 1.875,
+            "sourceFile": "compositions/sc5-montage.html"
+          },
+          {
+            "selector": "#s2-send",
+            "text": "Send",
+            "fontPx": 24.25,
+            "time": 4.25,
+            "seconds": 6.625,
+            "sourceFile": "compositions/sc2-ask.html"
+          }
+        ]
+      }
+    ],
+    "enabled": true,
+    "step": 0.125,
+    "samples": 280
+  },
+  "audio": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 0,
+    "infoCount": 0,
+    "findings": []
+  },
+  "hdr": {
+    "autoPromotion": null,
+    "inspection": "available"
+  },
+  "snapshots": {
+    "enabled": false,
+    "files": [],
+    "times": [],
+    "findingFiles": []
+  }
+}

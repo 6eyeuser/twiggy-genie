@@ -3,7 +3,7 @@ import { normaliseState } from './types';
 import { authorizePlace, constraintArgs, isClearNo, isClearYes, isFollowUpMessage, normaliseUserText, parseRequestConstraints, tightenStateConstraints, type ParsedConstraints } from './gate';
 import { openMcpSession, type McpSession, type ToolCallResult } from './mcp-session';
 import { normaliseFoodQuery, runMockPlanner } from './mock-planner';
-import { runLlmTurn } from './llm';
+import { MAX_LLM_HISTORY_MESSAGES, runLlmTurn } from './llm';
 import { classifyScope, GREETING_REPLY, SCOPE_REPLY, THANKS_REPLY } from './scope';
 
 export interface GenieProfile {
@@ -585,7 +585,7 @@ export async function runTurn(input: RunTurnInput): Promise<RunTurnOutput> {
         const result = await callLlm(ctx, {
           provider,
           model: step.model,
-          history: input.history,
+          history: input.history.slice(-MAX_LLM_HISTORY_MESSAGES),
           message,
           tracesRef: traces,
         });

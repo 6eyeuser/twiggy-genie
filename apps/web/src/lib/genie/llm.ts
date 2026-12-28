@@ -17,6 +17,40 @@ export interface LlmTurnOptions {
   tracesRef: unknown[];
 }
 
+/** Fast Gemini config: no hidden reasoning tokens before the first visible token. */
+export const GEMINI_THINKING_BUDGET = 0;
+/** Bound chat history sent to the model; the full transcript is still persisted by the route. */
+export const MAX_LLM_HISTORY_MESSAGES = 8;
+export const MAX_HISTORY_MESSAGE_CHARS = 320;
+/** Compact search outputs: at most 8 dishes across all returned restaurants. */
+export const MAX_COMPACT_SEARCH_RESTAURANTS = 3;
+export const MAX_COMPACT_DISHES_PER_RESTAURANT = 2;
+export const MAX_COMPACT_MENU_DISHES = 8;
+
+export function boundedHistory<T>(history: T[], limit = MAX_LLM_HISTORY_MESSAGES): T[] {
+  if (!Array.isArray(history) || limit <= 0) return [];
+  return history.slice(-limit);
+}
+
+export function buildLlmMessages(
+  history: Array<{ role: 'user' | 'assistant'; content: string }>,
+  currentMessage: string,
+  limit = MAX_LLM_HISTORY_MESSAGES,
+): Array<{ role: 'user' | 'assistant'; content: string }> {
+  return [
+    ...boundedHistory(history, limit).map((m) => ({ role: m.role, content: String(m.content ?? '').slice(0, MAX_HISTORY_MESSAGE_CHARS) })),
+    { role: 'user' as const, content: currentMessage },
+  ];
+}
+
+/** Per-provider options. Gemini always runs with thinking disabled for low TTFT. */
+export function providerOptionsFor(provider: string): Record<string, any> | undefined {
+  const p = String(provider ?? '').toLowerCase();
+  if (p === 'google') return { google: { thinkingConfig: { thinkingBudget: GEMINI_THINKING_BUDGET } } };
+  if (p === 'groq') return { groq: { reasoningEffort: process.env.GROQ_REASONING_EFFORT || 'low', reasoningFormat: 'hidden' } };
+  return undefined;
+}
+
 /**
  * 429 retry for a single provider. Default is 0 retries so a rate-limited provider
  * fails over to the next model/provider immediately (no 20 s hang).
@@ -196,12 +230,12 @@ function compactOrder(o: any) {
   return { id: o?.id, restaurant_name: o?.restaurant_name, status: o?.status, total: o?.total, eta_minutes: o?.eta_minutes, items: (o?.items ?? []).map((i: any) => `${i.quantity}x ${i.name}`), cancellable: o?.cancellable };
 }
 
-function compactResult(name: string, res: ToolCallResult): unknown {
+export function compactResult(name: string, res: ToolCallResult): unknown {
   if (!res.ok) return { ok: false, error: res.error ?? { code: 'TOOL_ERROR', message: 'Tool failed.', hint: 'Check arguments.' } };
   const d = res.data;
   switch (name) {
     case 'search_restaurants': {
-      const list = (d.restaurants ?? []).slice(0, 3);
+      const list = (d.restaurants ?? []).slice(0, MAX_COMPACT_SEARCH_RESTAURANTS);
       const alts = Array.isArray(d.city_alternatives)
         ? d.city_alternatives.slice(0, 2).map((a: any) => `${a.dish} from ${a.restaurant}`).join(' or ')
         : '';
@@ -228,7 +262,7 @@ function compactResult(name: string, res: ToolCallResult): unknown {
           cuisine: r.cuisine,
           rating: r.rating,
           eta_minutes: r.eta_minutes,
-          dishes: (r.matching_dishes ?? []).slice(0, 2).map(compactDish),
+          dishes: (r.matching_dishes ?? []).slice(0, MAX_COMPACT_DISHES_PER_RESTAURANT).map(compactDish),
         })),
       };
     }
@@ -237,7 +271,7 @@ function compactResult(name: string, res: ToolCallResult): unknown {
         ok: true,
         restaurant: { id: d.restaurant?.id, name: d.restaurant?.name, cuisine: d.restaurant?.cuisine, rating: d.restaurant?.rating, open_now: d.restaurant?.open_now },
         hidden_count: d.hidden_count,
-        dishes: (d.dishes ?? []).slice(0, 10).map(compactDish),
+        dishes: (d.dishes ?? []).slice(0, MAX_COMPACT_MENU_DISHES).map(compactDish),
       };
     case 'add_to_cart':
     case 'view_cart':
@@ -401,11 +435,9 @@ export async function runLlmTurn(ctx: TurnContext, opts: LlmTurnOptions): Promis
   // No hidden SDK retry by default: the provider chain in run-turn.ts is the retry strategy.
   const maxRetries = envInt('AGENT_MAX_RETRIES', 0, 0, 4);
 
-  // only recent history; structured cart/constraint state comes from the system prompt
-  const messages: Array<{ role: 'user' | 'assistant'; content: string }> = [
-    ...opts.history.slice(-2).map((m) => ({ role: m.role, content: m.content.slice(0, 240) })),
-    { role: 'user', content: opts.message },
-  ];
+  // Only the recent bounded history; structured cart/constraint state comes from the system prompt.
+  const messages = buildLlmMessages(opts.history, opts.message);
+  const providerOptions = providerOptionsFor(opts.provider);
 
   const repairAttempts = new Map<string, number>();
   let streamError: unknown = null;
@@ -419,9 +451,7 @@ export async function runLlmTurn(ctx: TurnContext, opts: LlmTurnOptions): Promis
       tools,
       stopWhen: stepCountIs(maxSteps),
       temperature: 0.2,
-      ...(opts.provider.toLowerCase() === 'groq'
-        ? { providerOptions: { groq: { reasoningEffort: process.env.GROQ_REASONING_EFFORT || 'low', reasoningFormat: 'hidden' } } }
-        : {}),
+      ...(providerOptions ? { providerOptions } : {}),
       maxRetries,
       streamRetries: maxRetries,
       onError: ({ error }) => {
@@ -456,6 +486,7 @@ export async function runLlmTurn(ctx: TurnContext, opts: LlmTurnOptions): Promis
               },
             ],
             tools: toolSet,
+            ...(providerOptions ? { providerOptions } : {}),
             maxRetries,
           });
           try {

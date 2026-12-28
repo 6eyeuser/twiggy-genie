@@ -1,0 +1,242 @@
+<template>
+  <style>
+    @font-face { font-family: 'Anton'; src: url('assets/fonts/anton-latin.woff2') format('woff2'); font-weight: 400; font-style: normal; font-display: block; }
+    @font-face { font-family: 'Archivo'; src: url('assets/fonts/archivo-latin.woff2') format('woff2'); font-weight: 100 900; font-style: normal; font-display: block; }
+
+    #root, #root * { box-sizing: border-box; }
+    #root {
+      position: absolute; inset: 0; overflow: hidden;
+      background: #FFF6E5; color: #080808; font-family: 'Archivo', sans-serif;
+    }
+    #s3-bg { position: absolute; inset: 0; background: #FFF6E5; }
+    #s3-grid {
+      position: absolute; inset: 0;
+      background-image: radial-gradient(rgba(8,8,8,0.12) 2.2px, transparent 2.4px);
+      background-size: 26px 26px;
+      -webkit-mask-image: radial-gradient(ellipse at 50% 62%, #000 24%, transparent 82%);
+      mask-image: radial-gradient(ellipse at 50% 62%, #000 24%, transparent 82%);
+    }
+    #s3-glow {
+      position: absolute; left: 50%; top: 58%; width: 1700px; height: 1100px; margin-left: -850px; margin-top: -550px;
+      background: radial-gradient(closest-side, rgba(255,191,50,0.65), rgba(255,191,50,0.2) 50%, rgba(255,191,50,0) 74%);
+      opacity: 0.4;
+    }
+
+    #s3-pill-clip { position: absolute; left: 100px; top: 92px; }
+    #s3-pill {
+      display: inline-flex; align-items: center; gap: 12px;
+      padding: 8px 22px 7px; border-radius: 999px;
+      border: 3px solid #080808; background: #7B3FE4; box-shadow: 3px 3px 0 #080808;
+      font-family: 'Anton', sans-serif; font-size: 24px; letter-spacing: 0.06em; color: #FFFFFF;
+      transform: rotate(-1.2deg);
+    }
+    #s3-head { position: absolute; left: 100px; top: 152px; }
+    .s3-l {
+      font-family: 'Anton', sans-serif; font-size: 86px; line-height: 1.02;
+      letter-spacing: 0.01em; white-space: nowrap; color: #080808;
+    }
+    .s3-l.red { color: #F32920; text-shadow: 4px 4px 0 #080808; }
+
+    #s3-stage { position: absolute; inset: 0; perspective: 2200px; }
+    #s3-card {
+      position: absolute; left: 340px; top: 384px; width: 1240px; height: 500px;
+      padding: 28px 38px; border-radius: 16px;
+      background: #FFFFFF;
+      border: 3px solid #080808;
+      box-shadow: 12px 12px 0 #080808;
+      transform-origin: 50% 50%;
+    }
+    #s3-card-head { display: flex; align-items: flex-start; justify-content: space-between; }
+    .s3-kicker { font-size: 20px; font-weight: 800; letter-spacing: 0.1em; color: #4A4038; }
+    .s3-rest { font-family: 'Anton', sans-serif; font-size: 48px; line-height: 1.1; color: #080808; }
+    #s3-preview-badge {
+      padding: 8px 20px 7px; border-radius: 999px; border: 2px solid #080808;
+      background: #FFBF32; box-shadow: 2px 2px 0 #080808;
+      font-size: 21px; font-weight: 900; letter-spacing: 0.1em; color: #080808;
+    }
+    .s3-item {
+      display: flex; justify-content: space-between; align-items: center;
+      font-size: 28px; font-weight: 600; color: #080808; padding: 8px 0;
+    }
+    .s3-item b { font-weight: 800; color: #080808; }
+    #s3-divider { height: 0; margin: 8px 0 10px; border-top: 3px dashed #080808; }
+    #s3-total-row { display: flex; justify-content: space-between; align-items: baseline; }
+    #s3-total-label { font-size: 27px; font-weight: 800; color: #3A322B; }
+    #s3-total { font-family: 'Anton', sans-serif; font-size: 60px; line-height: 1; color: #F32920; }
+
+    #s3-bottom { display: flex; justify-content: space-between; align-items: center; margin-top: 14px; gap: 24px; }
+    #s3-left { flex: 1; min-width: 0; }
+    #s3-msg {
+      display: inline-block; min-width: 380px; padding: 10px 22px; border-radius: 14px;
+      background: #FFF6E5; border: 2px solid #080808;
+      font-size: 26px; font-weight: 600; color: #080808; white-space: nowrap;
+    }
+    #s3-msg-wrap { display: inline-block; white-space: nowrap; }
+    #s3-status { margin-top: 8px; font-size: 25px; font-weight: 800; height: 34px; }
+    #s3-reject { position: absolute; color: #F32920; }
+    #s3-placed { position: absolute; color: #0A7A2F; }
+    #s3-right { position: relative; width: 320px; height: 84px; }
+    #s3-btn, #s3-btn-done {
+      position: absolute; inset: 0; border-radius: 999px;
+      display: grid; place-items: center; font-size: 31px; font-weight: 800;
+    }
+    #s3-btn {
+      background: #F32920; color: #FFFFFF;
+      border: 3px solid #080808; box-shadow: 5px 5px 0 #080808;
+    }
+    #s3-btn-done {
+      background: #FFBF32; color: #080808;
+      border: 3px solid #080808; box-shadow: 5px 5px 0 #080808;
+    }
+    .s3-ring {
+      position: absolute; width: 120px; height: 120px; margin-left: -60px; margin-top: -60px;
+      border-radius: 50%; border: 5px solid #F32920;
+      opacity: 0; pointer-events: none;
+    }
+    #s3-cursor {
+      position: absolute; left: 0; top: 0; width: 46px; height: 58px; z-index: 20; opacity: 0;
+      filter: drop-shadow(3px 3px 0 rgba(8,8,8,0.35));
+    }
+
+    #s3-chip-clip { position: absolute; left: 0; right: 0; top: 906px; text-align: center; }
+    #s3-chip {
+      display: inline-flex; align-items: center; gap: 14px;
+      padding: 12px 30px 11px; border-radius: 999px;
+      background: #FFFFFF; border: 3px solid #080808;
+      box-shadow: 4px 4px 0 #080808;
+      font-size: 29px; font-weight: 700; color: #080808;
+    }
+    #s3-chip b { color: #F32920; font-weight: 900; }
+
+    #s3-sweep {
+      position: absolute; top: -40%; left: 0; width: 460px; height: 180%;
+      background: linear-gradient(100deg, rgba(255,246,229,0) 0%, rgba(255,246,229,0.75) 44%, #FFFFFF 50%, rgba(255,246,229,0.75) 56%, rgba(255,246,229,0) 100%);
+      opacity: 0; pointer-events: none;
+    }
+  </style>
+
+  <div id="root" data-composition-id="sc3" data-width="1920" data-height="1080">
+    <div id="s3-bg"></div>
+    <div id="s3-grid"></div>
+    <div id="s3-glow" data-layout-allow-overflow></div>
+
+    <div class="clip" id="s3-pill-clip" data-start="0.5" data-duration="6.2" data-track-index="2">
+      <div id="s3-pill">02 / THE CONFIRMATION GATE</div>
+    </div>
+    <div id="s3-head">
+      <div class="s3-l" id="s3-l1">IT ONLY PLACES THE ORDER</div>
+      <div class="s3-l red" id="s3-l2">ON A CLEAR YES.</div>
+    </div>
+
+    <div id="s3-stage">
+      <div id="s3-card">
+        <div id="s3-card-head">
+          <div>
+            <div class="s3-kicker">CONFIRM ORDER FROM</div>
+            <div class="s3-rest">Masala Cafe 68</div>
+          </div>
+          <div id="s3-preview-badge">PREVIEW</div>
+        </div>
+
+        <div class="s3-item"><span>1 × <b>Veg Dum Biryani</b></span><span>₹231</span></div>
+        <div class="s3-item"><span>1 × <b>Paneer Tikka Bowl</b></span><span>₹189</span></div>
+        <div id="s3-divider"></div>
+        <div id="s3-total-row">
+          <span id="s3-total-label">Total · ETA 25 min</span>
+          <span id="s3-total">₹340</span>
+        </div>
+
+        <div id="s3-bottom">
+          <div id="s3-left" data-layout-allow-overlap>
+            <div id="s3-msg"><span id="s3-msg-wrap"><span id="s3-typed">yes but make it two</span></span></div>
+            <div id="s3-status">
+              <span id="s3-reject">✕ Not a clear yes. No order placed.</span>
+              <span id="s3-placed">✓ Order placed</span>
+            </div>
+          </div>
+          <div id="s3-right" data-layout-allow-overlap>
+            <div id="s3-btn">Yes, place it</div>
+            <div id="s3-btn-done">Placed ✓</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="s3-ring" id="s3-ring1" style="left: 648px; top: 742px;"></div>
+      <div class="s3-ring" id="s3-ring2" style="left: 1350px; top: 768px;"></div>
+      <svg id="s3-cursor" viewBox="0 0 46 58" xmlns="http://www.w3.org/2000/svg">
+        <path d="M4 3 L4 44 L15 34 L22 52 L30 49 L23 31 L39 31 Z" fill="#FFFFFF" stroke="#080808" stroke-width="4" stroke-linejoin="round"/>
+      </svg>
+    </div>
+
+    <div class="clip" id="s3-chip-clip" data-start="4.78" data-duration="1.95" data-track-index="3">
+      <div id="s3-chip"><b>Above ₹2,000?</b> Genie asks again.</div>
+    </div>
+
+    <div id="s3-sweep" data-layout-allow-overflow></div>
+  </div>
+
+  <script>
+    const RMS = [0.82,0.69,0.67,0.16,0.02,0.59,0.73,0.64,0.41,0.41,0.61,0.29,0.44,0.4,0.51,0.24,0.67,0.59,0.18,0.71,0.64,0.64,0.65,0.59,0.44,0.12,0.03,0.74,0.68,0.58,0.25,0.53,0.66,0.12,0.24,0.6,0.63,0.19,0.74,0.59,0.34,0.74,0.72,0.6,0.51,0.46,0.46,0.08,0.02,0.72,0.7,0.52,0.17,0.55,0.57,0.11,0.38,0.5,0.43,0.08,0.71,0.42,0.41,0.64,0.59,0.79,0.68,0.39,0.26,0.05,0.25,0.83,0.71,0.55,0.08,0.62,0.6,0.36,0.66,0.69,0.57,0.41,0.79,0.55,0.56,0.74,0.43,0.71,0.78,0.71,0.39,0.05,0.53,0.76,0.68,0.5,0.14,0.73,0.59,0.29,0.36,0.6,0.38,0.6,0.7,0.44,0.6,0.68,0.6,0.76,0.73,0.55,0.18,0.04,0.64,0.8,0.66,0.28,0.43,0.69,0.51,0.17,0.41,0.74,0.48,0.73,0.79,0.47,0.72,0.76,0.55,0.8,0.67,0.59,0.12,0.04,0.7,0.79,0.65,0.27,0.57,0.75,0.32,0.32,0.51,0.66,0.14,0.76,0.62,0.37,0.72,0.68,0.75,0.76,0.68,0.27,0.06,0.02,0.79,0.7,0.63,0.18,0.54,0.71,0.14,0.29,0.66,0.73,0.32,0.77,0.72,0.37,0.76,0.73,0.9,0.78,0.68,0.37,0.02,0.18,0.84,0.63,0.48,0.02,0.64,0.81,0.24,0.25,0.57,0.55,0.32,0.76,0.42,0.44,0.7,0.66,0.75,0.72,0.66,0.18,0.01,0.64,0.77,0.72,0.4,0.02,0.69,0.82,0.28,0.1,0.63,0.5,0.55,0.77,0.59,0.48,0.58,0.56,0.78,0.54,0.49,0.19,0.02,0.65,0.8,0.69,0.5,0.26,0.57,0.71,0.27,0.15,0.53,0.26,0.67,0.6,0.25,0.56,0.63,0.63,0.83,0.61,0.21,0.01,0.01,0.63,0.69,0.68,0.33,0.38,0.7,0.54,0.28,0.41,0.65,0.41,0.75,0.75,0.3,0.7,0.71,0.6,0.92,0.8,0.65,0.15,0.13,0.78,0.78,0.73,0.27,0.57,0.91,0.41,0.29,0.46,0.52,0.12,0.83,0.55,0.2,0.75,0.73,0.77,0.67,0.62,0.45,0.19,0.09,0.83,0.69,0.66,0.43,0.65,0.91,0.26,0.32,0.61,0.65,0.26,0.81,0.55,0.4,0.74,0.73,0.93,0.87,0.71,0.47,0.13,0.39,0.86,0.77,0.64,0.2,0.72,0.96,0.4,0.25,0.57,0.55,0.56,0.71,0.43,0.4,0.64,0.65,0.9,0.68,0.37,0.25,0.17,0.53,0.76,0.66,0.51,0.27,0.67,0.43,0.07,0.19,0.22,0.25,0.53,0.31,0.54,0.46,0.43,0.3,1];
+    const OFFSET = 11;
+    const tl = gsap.timeline({ paused: true });
+
+    for (let i = 0; i < 70; i++) {
+      const v = RMS[Math.round((OFFSET + i * 0.1) * 10)] ?? 0.5;
+      tl.to('#s3-glow', { opacity: 0.15 + v * 0.5, duration: 0.1, ease: 'none' }, i * 0.1);
+    }
+
+    // callout
+    tl.fromTo('#s3-pill', { opacity: 0, x: -30 }, { opacity: 1, x: 0, duration: 0.3, ease: 'expo.out' }, 0.5);
+    tl.fromTo('#s3-l1', { opacity: 0, y: -40 }, { opacity: 1, y: 0, duration: 0.32, ease: 'expo.out' }, 0.58);
+    tl.fromTo('#s3-l2', { opacity: 0, y: -40 }, { opacity: 1, y: 0, duration: 0.34, ease: 'expo.out' }, 0.7);
+
+    // card tilts in
+    tl.fromTo('#s3-card',
+      { opacity: 0, y: 90, scale: 0.86, rotateY: 18, rotateX: 8 },
+      { opacity: 1, y: 0, scale: 1, rotateY: -4, rotateX: 2, duration: 0.68, ease: 'expo.out' }, 0.06);
+
+    // cursor: appears and goes to the input
+    tl.fromTo('#s3-cursor', { opacity: 0, x: 1560, y: 1020 }, { opacity: 1, x: 1560, y: 1020, duration: 0.1, ease: 'power1.out' }, 0.72);
+    tl.to('#s3-cursor', { x: 648, y: 742, duration: 0.37, ease: 'power2.inOut' }, 0.85);
+    tl.fromTo('#s3-ring1', { opacity: 0, scale: 0.3 }, { opacity: 0.9, scale: 1, duration: 0.22, ease: 'power2.out' }, 1.15);
+    tl.to('#s3-ring1', { opacity: 0, scale: 1.7, duration: 0.22, ease: 'power2.out' }, 1.37);
+
+    // type the ambiguous reply
+    tl.fromTo('#s3-typed', { clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 0% 0 0)', duration: 1.0, ease: 'steps(18)' }, 1.25);
+    tl.fromTo('#s3-msg', { borderColor: '#080808' }, { borderColor: '#F32920', duration: 0.2, ease: 'power2.out' }, 1.22);
+
+    // rejected: not a clear yes
+    tl.to('#s3-msg', { borderColor: '#F32920', duration: 0.14, ease: 'power2.out' }, 2.38);
+    tl.fromTo('#s3-reject', { opacity: 0, x: -16 }, { opacity: 1, x: 0, duration: 0.26, ease: 'back.out(1.6)' }, 2.4);
+    tl.to('#s3-card', { x: -12, duration: 0.06, ease: 'power2.out', yoyo: true, repeat: 3 }, 2.4);
+
+    // cursor moves to the real button
+    tl.to('#s3-cursor', { x: 1350, y: 768, duration: 0.6, ease: 'power2.inOut' }, 2.9);
+
+    // click
+    tl.fromTo('#s3-ring2', { opacity: 0, scale: 0.3 }, { opacity: 0.95, scale: 1, duration: 0.2, ease: 'power2.out' }, 3.58);
+    tl.to('#s3-ring2', { opacity: 0, scale: 1.8, duration: 0.24, ease: 'power2.out' }, 3.78);
+    tl.fromTo('#s3-cursor', { scale: 1 }, { scale: 0.86, duration: 0.06, ease: 'power2.in', yoyo: true, repeat: 1 }, 3.64);
+    tl.fromTo('#s3-btn', { scale: 1 }, { scale: 0.93, duration: 0.06, ease: 'power2.in', yoyo: true, repeat: 1 }, 3.64);
+
+    // placed
+    tl.to('#s3-btn', { opacity: 0, scale: 0.9, duration: 0.14, ease: 'power2.in' }, 3.8);
+    tl.fromTo('#s3-btn-done', { opacity: 0, scale: 0.82 }, { opacity: 1, scale: 1, duration: 0.32, ease: 'back.out(1.7)' }, 3.82);
+    tl.to('#s3-reject', { opacity: 0, duration: 0.12, ease: 'power2.in' }, 3.74);
+    tl.fromTo('#s3-placed', { opacity: 0, x: -16 }, { opacity: 1, x: 0, duration: 0.3, ease: 'back.out(1.6)' }, 3.8);
+    tl.to('#s3-msg', { borderColor: '#0A7A2F', duration: 0.2, ease: 'power2.out' }, 3.76);
+    tl.to('#s3-card', { boxShadow: '12px 12px 0 #080808, 0 0 0 6px rgba(255,191,50,0.7)', duration: 0.3, ease: 'power2.out' }, 3.78);
+    tl.to('#s3-card', { scale: 1.025, duration: 0.16, ease: 'power2.out', yoyo: true, repeat: 1 }, 3.78);
+
+    // second confirmation above ₹2,000 — beat-locked: 15.82s
+    tl.fromTo('#s3-chip', { opacity: 0, y: 34, scale: 0.86 }, { opacity: 1, y: 0, scale: 1, duration: 0.38, ease: 'back.out(1.6)' }, 4.78);
+
+    // exit: zoom through the card
+    tl.to('#s3-card', { scale: 1.5, y: 40, opacity: 0, duration: 0.42, ease: 'power3.in' }, 6.55);
+    tl.to('#s3-cursor', { opacity: 0, duration: 0.1 }, 6.5);
+    tl.to('#s3-head, #s3-pill, #s3-chip', { opacity: 0, y: -40, duration: 0.3, ease: 'power2.in' }, 6.58);
+    tl.fromTo('#s3-sweep', { x: -560, opacity: 0 }, { x: 2000, opacity: 1, duration: 0.4, ease: 'power2.inOut' }, 6.62);
+
+    window.__timelines["sc3"] = tl;
+  </script>
+</template>

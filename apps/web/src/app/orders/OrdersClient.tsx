@@ -33,6 +33,24 @@ export interface OrderView {
   items: OrderItem[];
   events: Array<{ status: string; at: string }>;
   cancellable: boolean;
+  group?: {
+    id?: string;
+    code: string;
+    is_host: boolean;
+    host_user_id?: string;
+    participant_count: number;
+    my_share_paise: number;
+    my_share?: number;
+    placed_order_id?: string;
+  } | null;
+  is_group_order?: boolean;
+  group_code?: string | null;
+  is_host?: boolean;
+  participant_count?: number | null;
+  my_share_paise?: number | null;
+  address_redacted?: boolean;
+  read_only?: boolean;
+  can_reorder?: boolean;
 }
 
 const STATUS_LABEL: Record<string, string> = {
@@ -69,6 +87,12 @@ function OrderCard({ o, onReorder }: { o: OrderView; onReorder: (o: OrderView) =
           <Link href={`/orders/${o.id}`} style={{ fontWeight: 900, fontSize: 'var(--ts-2)' }}>
             {o.restaurant_name}
           </Link>
+          {o.group && (
+            <div className="row order-group-line" style={{ gap: 6, flexWrap: 'wrap', marginTop: 4 }}>
+              <span className="sticker sticker-violet">GROUP ORDER · {o.group.code}</span>
+              <span className="small muted">{o.group.is_host ? 'Hosted by you' : 'Joined'}</span>
+            </div>
+          )}
           <div className="small muted">
             {when.toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })} · #{o.id.slice(-6)}
           </div>
@@ -80,11 +104,20 @@ function OrderCard({ o, onReorder }: { o: OrderView; onReorder: (o: OrderView) =
       <div className="small">
         {o.items.map((i) => `${i.quantity} × ${i.name}`).join(' · ')}
       </div>
+      {o.group && (
+        <div className="order-group-share row-between">
+          <span className="small muted">
+            {o.group.participant_count} participant{o.group.participant_count === 1 ? '' : 's'}
+            {!o.group.is_host ? ' · Read-only tracking' : ''}
+          </span>
+          <span className="small" style={{ fontWeight: 800 }}>Your share: {rupees(o.group.my_share_paise)}</span>
+        </div>
+      )}
       <div className="row-between">
         <strong>{rupees(o.total_paise)}</strong>
         <div className="row" style={{ gap: 8 }}>
           {o.cancellable && <span className="small" style={{ fontWeight: 800, color: 'var(--red)' }}>Cancellable on the order page</span>}
-          {o.status !== 'CANCELLED' && (
+          {o.status !== 'CANCELLED' && !(o.group && !o.group.is_host) && (
             <button type="button" className="btn btn-sm btn-secondary" onClick={() => onReorder(o)}>Reorder</button>
           )}
           <Link href={`/orders/${o.id}`} className="btn btn-sm btn-primary">Track order →</Link>

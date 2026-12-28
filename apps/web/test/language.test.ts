@@ -67,9 +67,6 @@ describe('language: budget and quantity in Hinglish', () => {
 });
 
 describe('language: allergen traps (30+)', () => {
-  const traps = [
-    'egg fried rice please', // egg is a dish, not allergen (no negative context)
-  ];
   it('does not mark egg as allergen without negative context', () => {
     const p = parseRequestConstraints('egg fried rice please');
     expect(p.exclude_allergens).toEqual([]);

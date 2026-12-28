@@ -266,6 +266,9 @@ export const groupOrders = pgTable(
     restaurantName: text('restaurant_name').notNull(),
     city: text('city').notNull(),
     status: text('status').notNull().default('open'),
+    placedOrderId: text('placed_order_id'),
+    previewConfirmationId: text('preview_confirmation_id'),
+    previewExpiresAt: timestamp('preview_expires_at', { withTimezone: true }),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [uniqueIndex('group_orders_code_idx').on(t.code), index('group_orders_host_idx').on(t.hostUserId)],
@@ -279,6 +282,8 @@ export const groupOrderItems = pgTable(
       .notNull()
       .references(() => groupOrders.id, { onDelete: 'cascade' }),
     participantName: text('participant_name').notNull(),
+    participantUserId: text('participant_user_id'),
+    participantKey: text('participant_key'),
     dishId: text('dish_id')
       .notNull()
       .references(() => dishes.id),
@@ -287,5 +292,34 @@ export const groupOrderItems = pgTable(
     quantity: integer('quantity').notNull(),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   },
-  (t) => [index('group_order_items_group_idx').on(t.groupOrderId)],
+  (t) => [
+    index('group_order_items_group_idx').on(t.groupOrderId),
+    index('group_order_items_participant_idx').on(t.participantUserId),
+    index('group_order_items_key_idx').on(t.participantKey),
+  ],
+);
+
+/** Guests joining a group order with their diet/allergens; token_hash identifies the httpOnly cookie token. */
+export const groupParticipants = pgTable(
+  'group_participants',
+  {
+    id: id(),
+    groupOrderId: text('group_order_id')
+      .notNull()
+      .references(() => groupOrders.id, { onDelete: 'cascade' }),
+    participantKey: text('participant_key').notNull(),
+    participantUserId: text('participant_user_id'),
+    participantName: text('participant_name').notNull(),
+    diet: text('diet').notNull(),
+    allergens: text('allergens')
+      .array()
+      .notNull()
+      .default(sql`'{}'::text[]`),
+    tokenHash: text('token_hash'),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex('group_participants_group_key_idx').on(t.groupOrderId, t.participantKey),
+    index('group_participants_token_idx').on(t.tokenHash),
+  ],
 );

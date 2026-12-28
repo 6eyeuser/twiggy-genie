@@ -121,11 +121,31 @@ export function OrderDetailClient({ id }: { id: string }) {
   return (
     <div className="container page">
       <PageHead
-        eyebrow={<span>Order #{order.id.slice(-6)} · {live ? '● Live' : 'Updated on load'}</span>}
+        eyebrow={
+          <span>
+            Order #{order.id.slice(-6)} · {live ? '● Live' : 'Updated on load'}
+            {order.group ? ` · Group ${order.group.code}` : ''}
+          </span>
+        }
         title={order.restaurant_name}
         sub={`Placed ${new Date(order.placed_at).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })} · ETA ${order.eta_minutes} min (${eta.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })})`}
         action={<Link href="/orders" className="btn btn-secondary btn-sm">All orders</Link>}
       />
+
+      {order.group && (
+        <div className="order-group-banner card card-yellow">
+          <div className="row-between" style={{ gap: 10, flexWrap: 'wrap' }}>
+            <div>
+              <span className="sticker sticker-violet">GROUP ORDER · {order.group.code}</span>
+              <div className="small muted" style={{ marginTop: 4 }}>
+                {order.group.is_host ? 'You hosted this group order.' : 'You joined this group order — tracking is read-only.'}
+                {' '}· {order.group.participant_count} participant{order.group.participant_count === 1 ? '' : 's'}
+              </div>
+            </div>
+            <strong>Your share: {rupees(order.group.my_share_paise)}</strong>
+          </div>
+        </div>
+      )}
 
       <div className="two-col">
         <div className="stack">
@@ -182,10 +202,14 @@ export function OrderDetailClient({ id }: { id: string }) {
               <h2 style={{ fontSize: 'var(--ts-3)', margin: 0 }}>
                 {order.status === 'CANCELLED' ? 'Order cancelled' : order.status === 'DELIVERED' ? 'Delivered. Enjoy!' : statusLabel(order.status)}
               </h2>
-              <div className="small muted">Deliver to: {order.delivery_address || 'No address in profile'}</div>
+              <div className="small muted">
+                {order.address_redacted || (order.group && !order.group.is_host)
+                  ? 'Address hidden for group participants'
+                  : `Deliver to: ${order.delivery_address || 'No address in profile'}`}
+              </div>
             </div>
           </div>
-          {order.status !== 'CANCELLED' && (
+          {order.status !== 'CANCELLED' && order.can_reorder !== false && !(order.group && !order.group.is_host) && (
             <button type="button" className="btn btn-secondary btn-block" onClick={() => void onReorder()}>
               Reorder this meal
             </button>

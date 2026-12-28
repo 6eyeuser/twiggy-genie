@@ -46,7 +46,7 @@ export function normaliseFoodQuery(input: string): string {
   const protectedDishes: string[] = [];
   t = t.replace(/\bdo\s+(pyaza|pyaaza|peyaaza)\b/g, (m) => {
     protectedDishes.push(m);
-    return `\u0000${protectedDishes.length - 1}\u0000`;
+    return `@@DISH${protectedDishes.length - 1}@@`;
   });
   for (const phrase of [...FILLER_PHRASES].sort((a, b) => b.length - a.length)) {
     const escaped = phrase.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -56,7 +56,7 @@ export function normaliseFoodQuery(input: string): string {
     /\b(add|adds|order|get|give|find|show|search|please|pls|bro|bhai|ek|do|teen|char|chaar|paanch|panch|chhe|che|saat|aath|nau|das|mujhe|mujhko|hume|humein|chahiye|chaiye|dijiye|de|dijiye|karo|kar|wala|wali|kuch|thoda|near|nearby|me|mein|want|i|a|an|the|dinner|lunch|breakfast|food|meal|snack|spicy|teekha|tikha|teekhe|cheap|something|anything|nice|good|best|options|option|dikhao|dikha|batao|bata)\b/g,
     ' ',
   );
-  t = t.replace(/\u0000(\d+)\u0000/g, (_, i) => protectedDishes[Number(i)] ?? '');
+  t = t.replace(/@@DISH(\d+)@@/g, (_, i) => protectedDishes[Number(i)] ?? '');
   return t.replace(/\s+/g, ' ').trim();
 }
 

@@ -3,7 +3,7 @@ import globals from 'globals';
 import tseslint from 'typescript-eslint';
 
 export default tseslint.config(
-  { ignores: ['**/node_modules/**', '**/dist/**', '**/.next/**', 'data/**', '**/migrations/**', 'evals/results/**', '**/next-env.d.ts'] },
+  { ignores: ['**/node_modules/**', '**/dist/**', '**/.next/**', 'data/**', '**/migrations/**', 'evals/results/**', '**/next-env.d.ts', 'api/index.js', 'brag-output/**'] },
   js.configs.recommended,
   ...tseslint.configs.recommended,
   {

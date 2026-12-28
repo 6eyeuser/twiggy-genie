@@ -11,6 +11,7 @@ export interface AppConfig {
   evalRateLimitPerMin: number;
   chatRateLimitPerMin: number;
   chatRateLimitPerDay: number;
+  groupItemRateLimitPerMin: number;
   fixedNow: Date | null;
   /** when FIXED_NOW is set and this is true, the clock starts at FIXED_NOW and advances with real time (e2e demos) */
   clockTicks: boolean;
@@ -37,6 +38,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     evalRateLimitPerMin: num(env.EVAL_TOKEN_RATE_LIMIT_PER_MIN, 60),
     chatRateLimitPerMin: num(env.CHAT_RATE_LIMIT_PER_MIN, 30),
     chatRateLimitPerDay: num(env.CHAT_RATE_LIMIT_PER_DAY, 200),
+    groupItemRateLimitPerMin: num(env.GROUP_ITEM_RATE_LIMIT_PER_MIN, 30),
     fixedNow: fixed && !Number.isNaN(fixed.getTime()) ? fixed : null,
     clockTicks: env.CLOCK_TICKS === '1' || env.CLOCK_TICKS === 'true',
     serverPublicUrl: env.SERVER_PUBLIC_URL ?? 'http://localhost:8787',

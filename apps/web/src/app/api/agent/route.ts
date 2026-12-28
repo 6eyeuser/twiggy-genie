@@ -29,11 +29,18 @@ export async function POST(req: Request) {
     return Response.json({ error: { code: 'VALIDATION_ERROR', message: 'message is required.', hint: 'Send {message}.' } }, { status: 400 });
   }
 
+  const auth = { authorization: `Bearer ${token}` };
+  // Independent reads run in parallel: bootstrap loads quota + profile + persisted history,
+  // while the fresh cart snapshot is fetched at the same time.
+  const cartPromise = fetch(`${serverUrl()}/api/cart`, { headers: auth, cache: 'no-store' })
+    .then(async (res) => (res.ok ? (((await res.json().catch(() => null)) as any)?.cart ?? null) : undefined))
+    .catch(() => undefined);
   // One server round trip loads quota, profile and persisted chat state (avoids 3 cold lambdas).
-  const bootRes = await fetch(`${serverUrl()}/api/agent/bootstrap?conversation_id=${encodeURIComponent(conversationId)}`, {
-    headers: { authorization: `Bearer ${token}` },
+  const bootPromise = fetch(`${serverUrl()}/api/agent/bootstrap?conversation_id=${encodeURIComponent(conversationId)}`, {
+    headers: auth,
     cache: 'no-store',
   });
+  const [bootRes, freshCart] = await Promise.all([bootPromise, cartPromise]);
   if (bootRes.status === 429) {
     const quota = (await bootRes.json()) as any;
     return Response.json(
@@ -73,8 +80,15 @@ export async function POST(req: Request) {
         : configuredModel || undefined;
   let contextLine: string | undefined;
   try {
-    const suggestions = await getContextSuggestions(profile.city);
-    contextLine = suggestions.summary;
+    // Never block a chat turn on Open-Meteo: use a warm cache only, strict 500ms bound.
+    const suggestions = await Promise.race([
+      getContextSuggestions(profile.city, { cacheOnly: true, timeoutMs: 500 }),
+      new Promise<null>((resolve) => {
+        const timer = setTimeout(() => resolve(null), 500);
+        (timer as any).unref?.();
+      }),
+    ]);
+    contextLine = suggestions?.summary;
   } catch {
     /* time/weather context is optional */
   }
@@ -83,6 +97,27 @@ export async function POST(req: Request) {
         .filter((m: any) => (m.role === 'user' || m.role === 'assistant') && typeof m.content === 'string')
         .map((m: any) => ({ role: m.role, content: m.content }))
     : [];
+
+  const initialState: any = { ...(conv.state ?? {}) };
+  if (freshCart !== undefined) {
+    const items = Array.isArray(freshCart?.items)
+      ? freshCart.items.map((i: any) => ({
+          dish_id: i.dish_id,
+          name: i.name,
+          quantity: i.quantity,
+          unit_price_paise: i.unit_price_paise,
+        }))
+      : [];
+    initialState.cart_summary = items.length
+      ? {
+          restaurant_id: freshCart.restaurant_id ?? null,
+          restaurant_name: freshCart.restaurant_name ?? null,
+          items,
+          total_paise: freshCart.total_paise ?? 0,
+          eta_minutes: freshCart.eta_minutes ?? null,
+        }
+      : null;
+  }
 
   const stream = new ReadableStream({
     async start(controller) {
@@ -99,7 +134,7 @@ export async function POST(req: Request) {
           mcpUrl: mcpUrl(),
           profile,
           history,
-          state: conv.state ?? {},
+          state: initialState,
           message,
           provider,
           model,

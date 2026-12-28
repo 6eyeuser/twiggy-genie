@@ -1,0 +1,2 @@
+Twiggy Genie: say "veg dinner under ₹350, no peanuts, in Mumbai" and it finds safe dishes across 120 restaurants and 3,000 dishes.
+Diet, allergy and budget rules are enforced in code — and it only places the order after a clear yes. Above ₹2,000, it asks again.
