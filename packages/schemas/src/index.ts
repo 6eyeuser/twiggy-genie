@@ -241,6 +241,8 @@ export const cancelOrderInputSchema = z.object({
   order_id: z.string().trim().min(1).max(64),
 });
 
+export const listOrdersInputSchema = z.object({});
+
 // Shared output fragments
 export const toolWarningSchema = z.object({
   code: z.string(),
@@ -379,6 +381,11 @@ export const trackOrderOutputSchema = z.object({
 export const cancelOrderOutputSchema = z.object({
   ok: z.literal(true),
   order: orderOutSchema,
+});
+
+export const listOrdersOutputSchema = z.object({
+  ok: z.literal(true),
+  orders: z.array(orderOutSchema),
 });
 
 export const orderStatuses = ['PLACED', 'ACCEPTED', 'PREPARING', 'OUT_FOR_DELIVERY', 'DELIVERED', 'CANCELLED'] as const;

@@ -133,5 +133,12 @@ export type AgentEvent =
   | { type: 'order'; order: unknown }
   | { type: 'state'; state: GenieState }
   | { type: 'mode'; provider: string; model?: string | null; demo: boolean; fallback?: boolean }
+  | {
+      type: 'usage';
+      usage: { requests: number; input_tokens: number; output_tokens: number; reasoning_tokens: number; total_tokens: number };
+      lastError?: string | null;
+      lastLimitType?: string | null;
+      usedFallback?: boolean;
+    }
   | { type: 'error'; message: string }
   | { type: 'done'; message: string; state: GenieState };

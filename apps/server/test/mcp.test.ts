@@ -45,14 +45,14 @@ describe.skipIf(!hasData)('Phase 5: MCP server', () => {
     expect(bad.status).toBe(401);
   });
 
-  it('lists the 8 tools with schemas and annotations', async () => {
+  it('lists the 8 required tools plus optional extras with schemas and annotations', async () => {
     const token = await evalToken(app.baseUrl, { diet: 'veg', city: 'Bengaluru' });
     const { client } = await connect(app.baseUrl, token);
     const tools = await client.listTools();
     const names = tools.tools.map((t) => t.name).sort();
-    expect(names).toEqual(
-      ['add_to_cart', 'cancel_order', 'get_menu', 'place_order', 'preview_order', 'search_restaurants', 'track_order', 'view_cart'].sort(),
-    );
+    const required = ['add_to_cart', 'cancel_order', 'get_menu', 'place_order', 'preview_order', 'search_restaurants', 'track_order', 'view_cart'].sort();
+    for (const name of required) expect(names).toContain(name);
+    expect(names).toContain('list_orders');
     for (const t of tools.tools) {
       expect(t.inputSchema?.type, t.name).toBe('object');
       expect(t.outputSchema?.type, t.name).toBe('object');
@@ -110,7 +110,7 @@ describe.skipIf(!hasData)('Phase 5: MCP server', () => {
     const token = await evalToken(app.baseUrl, { diet: 'nonveg', city: 'Pune' });
     const { client } = await connect(app.baseUrl, token, 'legacy');
     const tools = await client.listTools();
-    expect(tools.tools.length).toBe(8);
+    expect(tools.tools.length).toBeGreaterThanOrEqual(8);
     const search: any = await client.callTool({ name: 'search_restaurants', arguments: { page_size: 2 } });
     expect(parsed(search).ok).toBe(true);
     const added: any = await client.callTool({ name: 'add_to_cart', arguments: { dish_id: 'D0002', quantity: 1 } });

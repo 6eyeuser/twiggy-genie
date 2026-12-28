@@ -380,16 +380,135 @@ export function ChatClient() {
   };
 
   const toChatItems = (msgs: Array<{ role: string; content: unknown }>): ChatItem[] => {
-    return msgs
-      .filter((m) => (m.role === 'user' || m.role === 'assistant') && typeof m.content === 'string' && String(m.content).trim() !== '')
-      .slice(-60)
-      .map((m) => ({
-        kind: 'text' as const,
-        id: uid(),
-        role: m.role === 'user' ? ('user' as const) : ('assistant' as const),
-        content: String(m.content),
-      }));
+    const out: ChatItem[] = [];
+    for (const m of msgs) {
+      if ((m.role !== 'user' && m.role !== 'assistant') || typeof m.content !== 'string') continue;
+      const raw = String(m.content);
+      const markerIds = [...raw.matchAll(/\[\[order:([^\]]+)\]\]/g)].map((x) => x[1]!);
+      const content = raw.replace(/\n?\[\[order:[^\]]+\]\]/g, '').trim();
+      if (content) {
+        out.push({
+          kind: 'text',
+          id: uid(),
+          role: m.role === 'user' ? 'user' : 'assistant',
+          content,
+        });
+      }
+      const ids = [...markerIds];
+      let restaurantName: string | undefined;
+      let status = 'PLACED';
+      let totalPaise: number | undefined;
+      // Older saved chats have no marker: recover the order card from the placed-order sentence.
+      if (!ids.length && m.role === 'assistant') {
+        const legacy = /Order placed\. Order id ([0-9a-zA-Z-]{8,})(?: from ([^.]+))?\. Status: ([A-Z_]+)\. Total: ₹(\d+)/.exec(content);
+        if (legacy) {
+          ids.push(legacy[1]!);
+          restaurantName = legacy[2]?.trim();
+          status = legacy[3]!;
+          totalPaise = Number(legacy[4]) * 100;
+        }
+      }
+      for (const id of ids) {
+        out.push({ kind: 'order', id: uid(), order: { id, restaurant_name: restaurantName, status, total_paise: totalPaise } });
+      }
+    }
+    return out.slice(-60);
   };
+
+  // Live order tracking for order cards: SSE first, reconnect/poll on timeouts,
+  // stop at DELIVERED or CANCELLED, and close every stream when leaving.
+  const orderTrackingRef = useRef<Map<string, { es?: EventSource; retry?: ReturnType<typeof setTimeout>; poll?: ReturnType<typeof setTimeout> }>>(new Map());
+  const stopOrderTracking = (orderId: string) => {
+    const t = orderTrackingRef.current.get(orderId);
+    if (!t) return;
+    if (t.es) { try { t.es.close(); } catch { /* ignore */ } }
+    if (t.retry) clearTimeout(t.retry);
+    if (t.poll) clearTimeout(t.poll);
+    orderTrackingRef.current.delete(orderId);
+  };
+  const stopAllOrderTracking = () => {
+    for (const id of [...orderTrackingRef.current.keys()]) stopOrderTracking(id);
+  };
+  const setOrderStatus = (orderId: string, status: string) => {
+    if (!status) return;
+    setItems((prev) =>
+      prev.map((m) => (m.kind === 'order' && m.order.id === orderId ? { ...m, order: { ...m.order, status } } : m)),
+    );
+  };
+  const pollOrderOnce = async (orderId: string) => {
+    const t = orderTrackingRef.current.get(orderId);
+    if (!t) return;
+    try {
+      const res = await fetch(`/api/orders/${encodeURIComponent(orderId)}`, { cache: 'no-store' });
+      if (res.ok) {
+        const data = await res.json().catch(() => null);
+        const status = data?.order?.status;
+        if (typeof status === 'string') {
+          setOrderStatus(orderId, status);
+          if (status === 'DELIVERED' || status === 'CANCELLED') { stopOrderTracking(orderId); return; }
+        }
+      }
+    } catch { /* retry below */ }
+    if (orderTrackingRef.current.get(orderId) === t) {
+      t.poll = setTimeout(() => void pollOrderOnce(orderId), 5000);
+    }
+  };
+  const startOrderTracking = (orderId: string) => {
+    if (!orderId || orderTrackingRef.current.has(orderId)) return;
+    const state: { es?: EventSource; retry?: ReturnType<typeof setTimeout>; poll?: ReturnType<typeof setTimeout> } = {};
+    orderTrackingRef.current.set(orderId, state);
+    const beginPolling = () => {
+      if (orderTrackingRef.current.get(orderId) !== state) return;
+      state.es = undefined;
+      void pollOrderOnce(orderId);
+      // Try SSE again later; polling keeps the card fresh if serverless closes the stream.
+      state.retry = setTimeout(() => {
+        if (orderTrackingRef.current.get(orderId) === state) connectSse();
+      }, 15000);
+    };
+    const connectSse = () => {
+      if (orderTrackingRef.current.get(orderId) !== state) return;
+      if (typeof EventSource === 'undefined') { beginPolling(); return; }
+      try {
+        const es = new EventSource(`/api/orders/${encodeURIComponent(orderId)}/stream`);
+        state.es = es;
+        es.addEventListener('status', (ev: MessageEvent) => {
+          if (orderTrackingRef.current.get(orderId) !== state) return;
+          try {
+            const order = JSON.parse(ev.data);
+            const status = order?.status;
+            if (typeof status === 'string') {
+              setOrderStatus(orderId, status);
+              if (status === 'DELIVERED' || status === 'CANCELLED') { stopOrderTracking(orderId); return; }
+            }
+          } catch { /* ignore malformed event */ }
+        });
+        es.onerror = () => {
+          if (orderTrackingRef.current.get(orderId) !== state) return;
+          try { es.close(); } catch { /* ignore */ }
+          beginPolling();
+        };
+        es.onopen = () => {
+          if (state.retry) { clearTimeout(state.retry); state.retry = undefined; }
+        };
+      } catch {
+        beginPolling();
+      }
+    };
+    connectSse();
+  };
+
+  useEffect(() => {
+    for (const m of items) {
+      if (m.kind === 'order') {
+        const s = m.order.status;
+        if (s === 'DELIVERED' || s === 'CANCELLED') stopOrderTracking(m.order.id);
+        else startOrderTracking(m.order.id);
+      }
+    }
+  }, [items]);
+
+  useEffect(() => () => stopAllOrderTracking(), []);
 
   const refreshConversations = async (): Promise<ConversationSummary[]> => {
     try {
@@ -405,6 +524,7 @@ export function ChatClient() {
   };
 
   const openConversation = async (id: string, closeDrawer = true) => {
+    stopAllOrderTracking();
     setActiveId(id);
     syncUrl(id);
     setTraces([]);
@@ -426,6 +546,7 @@ export function ChatClient() {
   };
 
   const newChat = () => {
+    stopAllOrderTracking();
     const id = crypto.randomUUID();
     setActiveId(id);
     syncUrl(id);
@@ -625,7 +746,10 @@ export function ChatClient() {
           case 'order':
             if (ev.order && typeof ev.order === 'object') {
               const o = ev.order as any;
-              if (o.id) setItems((prev) => [...prev, { kind: 'order', id: uid(), order: { id: o.id, restaurant_name: o.restaurant_name, status: o.status ?? 'PLACED', total_paise: o.total_paise } }]);
+              if (o.id) {
+                setItems((prev) => [...prev, { kind: 'order', id: uid(), order: { id: o.id, restaurant_name: o.restaurant_name, status: o.status ?? 'PLACED', total_paise: o.total_paise } }]);
+                startOrderTracking(o.id);
+              }
               setGeniePose('happy');
             }
             break;

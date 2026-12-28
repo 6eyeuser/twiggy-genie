@@ -2,7 +2,7 @@ import type { AgentEvent, CartSummary, GenieState, PreviewRecord, ResultCard, To
 import { normaliseState } from './types';
 import { authorizePlace, constraintArgs, isClearNo, isClearYes, isFollowUpMessage, normaliseUserText, parseRequestConstraints, tightenStateConstraints, type ParsedConstraints } from './gate';
 import { openMcpSession, type McpSession, type ToolCallResult } from './mcp-session';
-import { normaliseFoodQuery, runMockPlanner } from './mock-planner';
+import { isUsualIntent, normaliseFoodQuery, runMockPlanner } from './mock-planner';
 import { MAX_LLM_HISTORY_MESSAGES, runLlmTurn } from './llm';
 import { classifyScope, GREETING_REPLY, SCOPE_REPLY, THANKS_REPLY } from './scope';
 
@@ -86,6 +86,7 @@ function isCartClearIntent(t: string): boolean {
 
 function isDeterministicFastPath(message: string, state: GenieState): boolean {
   const t = normaliseUserText(message);
+  if (isUsualIntent(t)) return true;
   if (isCancelIntent(t)) return true;
   if (isTrackIntent(t)) return true;
   if (
@@ -436,6 +437,10 @@ export interface RunTurnOutput {
   assistantText: string;
   traces: ToolTrace[];
   usage: TurnUsage;
+  /** diagnostics for evals: last provider error and limit type when a provider failed */
+  lastError?: string | null;
+  lastLimitType?: string | null;
+  usedFallback?: boolean;
 }
 
 /**
@@ -554,9 +559,11 @@ export async function runTurn(input: RunTurnInput): Promise<RunTurnOutput> {
     contextLine: input.contextLine,
   });
 
+  let lastError: string | null = null;
+  let lastLimitType: string | null = null;
+  let usedFallback = false;
   try {
     const requested = (input.provider || 'mock').toLowerCase();
-    let lastError: string | null = null;
     let succeeded = false;
 
     // 1) Deterministic fast path BEFORE any external LLM. These intents never need a model.
@@ -594,6 +601,7 @@ export async function runTurn(input: RunTurnInput): Promise<RunTurnOutput> {
           break;
         }
         lastError = result.errorMessage ?? (result.rateLimited ? 'rate limited' : 'provider error');
+        lastLimitType = result.limitType ?? (result.rateLimited ? 'unknown' : null);
         // Log provider, model, HTTP status and limit type (per minute or per day) for each failure.
         try {
           console.error(
@@ -648,6 +656,7 @@ export async function runTurn(input: RunTurnInput): Promise<RunTurnOutput> {
 
     // 3) Graceful fallback when every external provider failed and nothing changed state yet.
     if (!succeeded && !text && !hasStateChangingTrace(ctx.traces) && !ctx.placeAttempted) {
+      usedFallback = true;
       ctx.emit({ type: 'mode', provider: 'mock', model: null, demo: true, fallback: true });
       try {
         await runMockPlanner(ctx);
@@ -676,7 +685,16 @@ export async function runTurn(input: RunTurnInput): Promise<RunTurnOutput> {
   }
 
   traces.push(...ctx.traces);
+  emit({ type: 'usage', usage: ctx.usage, lastError, lastLimitType, usedFallback });
   emit({ type: 'state', state });
   emit({ type: 'done', message: text, state });
-  return { state, assistantText: text, traces, usage: ctx.usage };
+  return {
+    state,
+    assistantText: text,
+    traces,
+    usage: ctx.usage,
+    lastError,
+    lastLimitType,
+    usedFallback,
+  };
 }

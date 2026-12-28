@@ -60,6 +60,13 @@ export function normaliseFoodQuery(input: string): string {
   return t.replace(/\s+/g, ' ').trim();
 }
 
+/** True for "my usual", "same as last time", "mera wahi order" and close variants. */
+export function isUsualIntent(t: string): boolean {
+  return /\b(my usual|the usual|usual order|mera usual|same as last time|same last time|same as before|order the same|mera wahi order|mera wohi order|wahi order|wohi order|same order|last time wala|pichhla order|pehle wala|repeat my last order)\b/.test(
+    t,
+  );
+}
+
 const ALLERGEN_HINT_WORDS = /\b(egg|eggs|peanut|peanuts|groundnut|prawn|prawns|shrimp|shellfish|milk|dairy|paneer|cheese|gluten|wheat|soy|soya|tofu|chicken|mutton)\b/;
 
 interface RequestInfo {
@@ -231,6 +238,83 @@ export async function runMockPlanner(ctx: TurnContext): Promise<void> {
     }
     const o = tracked.data.order;
     ctx.reply(`Order #${String(o.id).slice(0, 8)} from ${o.restaurant_name} is ${String(o.status).replace(/_/g, ' ')}. Total ₹${o.total}, ETA ${o.eta_minutes} minutes.`);
+    return;
+  }
+
+  // preference memory: "my usual", "same as last time", "mera wahi order"
+  if (isUsualIntent(t)) {
+    const listed = await ctx.callTool('list_orders', {});
+    if (!listed.ok) {
+      ctx.reply(`I could not read your orders right now: ${listed.error?.message ?? 'unknown error'}`);
+      return;
+    }
+    const delivered = (listed.data?.orders ?? []).filter((o: any) => o.status === 'DELIVERED');
+    if (!delivered.length) {
+      const sug = await ctx.callTool('search_restaurants', { page_size: 2, open_now: true });
+      const pick = sug.ok ? sug.data?.restaurants?.[0] : null;
+      const dish = pick?.matching_dishes?.[0];
+      if (pick && dish) {
+        ctx.reply(
+          `You have no delivered orders yet, so I do not know your usual. Want to try ${dish.name} from ${pick.name} (₹${dish.price})? Tell me if you would like it.`,
+        );
+      } else {
+        ctx.reply('You have no delivered orders yet, so I do not know your usual. Tell me a cuisine or dish, and I will find something for you.');
+      }
+      return;
+    }
+    // Most repeated dish (by total delivered quantity) across the user's delivered orders.
+    const tally = new Map<string, { dish_id: string; name: string; quantity: number; restaurant_id: string; restaurant_name: string; last_at: string }>();
+    for (const o of delivered) {
+      for (const it of o.items ?? []) {
+        const cur = tally.get(it.dish_id);
+        const at = String(o.placed_at ?? '');
+        if (cur) {
+          cur.quantity += it.quantity ?? 1;
+          if (at > cur.last_at) cur.last_at = at;
+        } else {
+          tally.set(it.dish_id, {
+            dish_id: it.dish_id,
+            name: it.name,
+            quantity: it.quantity ?? 1,
+            restaurant_id: o.restaurant_id,
+            restaurant_name: o.restaurant_name,
+            last_at: at,
+          });
+        }
+      }
+    }
+    const ranked = [...tally.values()].sort((a, b) => b.quantity - a.quantity || b.last_at.localeCompare(a.last_at));
+    const usual = ranked[0]!;
+    // Re-check the live menu: diet, allergens, open status and current price.
+    const menu = await ctx.callTool('get_menu', { restaurant_id: usual.restaurant_id, page_size: 100 });
+    if (!menu.ok) {
+      ctx.reply(`I could not check ${usual.restaurant_name} right now: ${menu.error?.message ?? 'unknown error'}`);
+      return;
+    }
+    const dish = (menu.data?.dishes ?? []).find((d: any) => d.id === usual.dish_id);
+    if (!dish) {
+      ctx.reply(
+        `Your usual was ${usual.name} from ${usual.restaurant_name}, but it no longer fits your diet or allergy list (or is off the menu). Tell me if you want a safe alternative.`,
+      );
+      return;
+    }
+    const restaurant = menu.data?.restaurant;
+    if (!restaurant?.open_now) {
+      ctx.reply(
+        `Your usual is ${dish.name} from ${restaurant?.name ?? usual.restaurant_name}, but that restaurant is closed right now (${restaurant?.open_hours ?? 'check hours'}). Try again when it is open, or ask me for something from an open place.`,
+      );
+      return;
+    }
+    const cap = ctx.state.constraints.max_total ?? ctx.profile.budget ?? null;
+    if (cap != null && dish.price > cap) {
+      ctx.reply(
+        `Your usual is ${dish.name} from ${restaurant.name} at ₹${dish.price}, which is above your budget of ₹${cap}. Tell me a cheaper dish or raise the budget.`,
+      );
+      return;
+    }
+    if (!(await addDish(ctx, dish.id, 1))) return;
+    ctx.reply(`Your usual is ${dish.name} from ${restaurant.name} (₹${dish.price}). `);
+    await showPreview(ctx);
     return;
   }
 
@@ -411,7 +495,7 @@ export async function runMockPlanner(ctx: TurnContext): Promise<void> {
     const items = view.ok ? view.data?.cart?.items ?? [] : [];
     if (!items.length) {
       ctx.state.pending_clarification = { question: 'Your cart is empty. What would you like to order?' };
-      ctx.reply('Your cart is empty, so there is no quantity to change. Tell me the dish or cuisine you want.');
+      ctx.reply('Your cart is empty, so there is no quantity to change. Which dish or cuisine would you like?');
       return;
     }
     const target = items[0];

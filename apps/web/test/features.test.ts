@@ -206,6 +206,8 @@ describe('Part 6: Genie latency hardening', () => {
   it('disables Gemini hidden thinking for every Google call', () => {
     expect(GEMINI_THINKING_BUDGET).toBe(0);
     expect(providerOptionsFor('google')).toEqual({ google: { thinkingConfig: { thinkingBudget: 0 } } });
+    expect(providerOptionsFor('google', 'gemini-2.5-flash')).toEqual({ google: { thinkingConfig: { thinkingBudget: 0 } } });
+    expect(providerOptionsFor('google', 'gemini-3.5-flash-lite')).toBeUndefined();
     expect(providerOptionsFor('groq')?.groq?.reasoningFormat).toBe('hidden');
     expect(providerOptionsFor('mock')).toBeUndefined();
   });

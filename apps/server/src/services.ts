@@ -626,12 +626,13 @@ export function createServices(handle: DbHandle, config: AppConfig): Services {
 
       const removing = resultingQty === 0;
       if (!removing) {
+        // Safety first: diet + allergens are checked before the opening-hours check, so a listed
+        // allergen is always rejected with ALLERGEN_CONFLICT even when the restaurant is closed.
+        const safety = checkDish(dishSafety(dish), { diet: merged.diet, excludeAllergens: merged.excludeAllergens });
+        if (!safety.allowed) throw mergeError(safety);
         if (!isRestaurantOpenAt({ openHours: restaurant.openHours, isOpen: restaurant.isOpen }, now)) {
           throw new DomainError('RESTAURANT_CLOSED', `${restaurant.name} is closed right now.`, 'Choose a restaurant that is open in Asia/Kolkata time.');
         }
-        // diet + allergens, with merged constraints (profile + cart + request)
-        const safety = checkDish(dishSafety(dish), { diet: merged.diet, excludeAllergens: merged.excludeAllergens });
-        if (!safety.allowed) throw mergeError(safety);
 
         // one restaurant per cart
         const hasOtherItems = existingItems.some((i) => i.dishId !== dish.id) || (existingItems.length > 0 && !existingLine);

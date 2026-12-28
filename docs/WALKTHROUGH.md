@@ -313,3 +313,41 @@ the mock planner passes the same intent, and the same path passed for #03 on rea
 - Live signup/login/order on the Vercel URL: needs the Render server. Until then `/api/*` proxies return 5xx.
 - Full 40-intent real-model evals and the real-LLM scenario scripts (quota).
 
+
+---
+
+# Submission gap close-out (2026-12-28)
+
+## Real Gemini failure, cause, fix and before/after
+
+**Failure (before).** On the deployed web app, real Gemini turns fell back to the mock planner. The
+production logs showed:
+
+```
+[genie-llm-fail] {"provider":"google","model":"gemini-3.5-flash","status":429,"rateLimited":true,"limitType":"per_day",...}
+[genie-llm-fail] {"provider":"google","model":"gemini-3.5-flash-lite","status":400,"rateLimited":false,"limitType":null,"message":"Request contains an invalid argument."}
+```
+
+The primary model was at its free daily quota, and the fallback model rejected every request with
+HTTP 400. The eval runner marked intent #01 as **not run: fallback to mock reply** (0 tokens).
+
+**Cause.** `providerOptionsFor()` in `apps/web/src/lib/genie/llm.ts` always sent
+`google.thinkingConfig.thinkingBudget = 0`. Gemini 2.5 accepts that value; Gemini 3.x rejects it
+with `400 INVALID_ARGUMENT`.
+
+**Fix.** `providerOptionsFor(provider, model)` now skips `thinkingConfig` for `gemini-3*` and
+`gemini-4*` models. Gemini 2.5 keeps `thinkingBudget: 0`. This is a provider option fix, not an
+intent special case.
+
+**After.** The same live `/api/agent` call (`order a paneer biryani`, Mumbai) returned a real model
+reply with no mock fallback:
+
+```
+mode google gemini-3.5-flash        (429 per_day: free quota)
+mode google gemini-3.5-flash-lite   (succeeded)
+usage requests=6 input_tokens=13967 output_tokens=229 total_tokens=14196
+```
+
+The reply listed real Mumbai paneer biryani options and said restaurants open at 10:00 AM IST.
+`pnpm typecheck`, `pnpm lint`, `pnpm test` (225 passed) and `pnpm --filter @twiggy/web build` were
+green before redeploying.

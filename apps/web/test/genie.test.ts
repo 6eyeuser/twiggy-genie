@@ -285,6 +285,42 @@ describe.skipIf(!hasData)('Phase 6: Genie transcripts (mock planner, same code g
     }
   });
 
+  it('preference memory: "my usual", "same as last time", "mera wahi order" previews the most repeated delivered dish', async () => {
+    const chat = await makeChat(app, { diet: 'veg', city: 'Mumbai' });
+    // No history: say so, suggest something, never place.
+    const empty = await chat.say('mera wahi order');
+    expect(empty.assistantText.toLowerCase()).toContain('no delivered orders');
+    expect(await ordersOf(app, chat.token)).toHaveLength(0);
+
+    // Place the same dish twice so it is the most repeated delivered dish.
+    const first = await chat.say('order a paneer biryani');
+    expect(first.state.pending_preview, first.assistantText).toBeTruthy();
+    const firstDish = first.state.pending_preview!.items[0]!.dish_id;
+    expect((await chat.say('yes')).assistantText).toContain('Order placed');
+    // Move the clock forward so the order is DELIVERED.
+    app.setNow('2026-06-15T14:45:00.000Z');
+    const delivered = await ordersOf(app, chat.token);
+    expect(delivered[0].status).toBe('DELIVERED');
+
+    const usual = await chat.say('same as last time');
+    expect(usual.assistantText).toContain('Your usual');
+    expect(usual.state.pending_preview).toBeTruthy();
+    expect(usual.state.pending_preview!.items[0]!.dish_id).toBe(firstDish);
+    // It never places automatically: only a clear yes on the next turn places.
+    expect((await ordersOf(app, chat.token)).length).toBe(1);
+    const yes = await chat.say('yes');
+    expect(yes.assistantText).toContain('Order placed');
+    expect((await ordersOf(app, chat.token)).length).toBe(2);
+    // Also works for Hinglish after the new order is delivered.
+    const hinglishChat = await makeChat(app, { diet: 'veg', city: 'Mumbai' });
+    const p = await hinglishChat.say('order a paneer biryani');
+    expect(p.state.pending_preview).toBeTruthy();
+    await hinglishChat.say('yes');
+    app.setNow('2026-06-15T14:50:00.000Z');
+    const h = await hinglishChat.say('mera wahi order');
+    expect(h.state.pending_preview).toBeTruthy();
+  });
+
   it('"Add a masala dosa" and "Biryani near me" search clean keywords and find real dishes', async () => {
     const dosaChat = await makeChat(app, { diet: 'veg', city: 'Mumbai' });
     const d = await dosaChat.say('Add a masala dosa');

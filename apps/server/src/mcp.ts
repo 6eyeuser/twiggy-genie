@@ -7,6 +7,8 @@ import {
   cancelOrderOutputSchema,
   getMenuInputSchema,
   getMenuOutputSchema,
+  listOrdersInputSchema,
+  listOrdersOutputSchema,
   placeOrderInputSchema,
   placeOrderOutputSchema,
   previewOrderInputSchema,
@@ -124,6 +126,19 @@ export function buildMcpServer(services: Services, user: AuthUser): McpServer {
     async (args) => run(() => services.trackOrder(user.id, args.order_id)),
   );
 
+  server.registerTool(
+    'list_orders',
+    {
+      title: 'List my orders',
+      description:
+        'List the user own orders (including group orders they joined), newest first. Use this to find the most repeated delivered dish for "my usual" or "same as last time". Read-only.',
+      inputSchema: listOrdersInputSchema,
+      outputSchema: listOrdersOutputSchema,
+      annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+    },
+    async () => run(async () => ({ ok: true as const, orders: await services.listOrders(user.id) })),
+  );
+
   // ----- write tools -----
 
   server.registerTool(
@@ -191,6 +206,7 @@ export const mcpToolNames = [
   'place_order',
   'track_order',
   'cancel_order',
+  'list_orders',
 ] as const;
 
 export const _z = z;

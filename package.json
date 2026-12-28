@@ -18,6 +18,7 @@
     "lint": "eslint .",
     "test": "vitest run",
     "evals": "pnpm --filter @twiggy/evals start",
+    "evals:remote": "node evals/run-remote.mjs",
     "e2e": "playwright test"
   },
   "devDependencies": {

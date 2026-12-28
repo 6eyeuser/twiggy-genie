@@ -95,7 +95,7 @@ export async function POST(req: Request) {
   const history: Array<{ role: 'user' | 'assistant'; content: string }> = Array.isArray(conv.messages)
     ? conv.messages
         .filter((m: any) => (m.role === 'user' || m.role === 'assistant') && typeof m.content === 'string')
-        .map((m: any) => ({ role: m.role, content: m.content }))
+        .map((m: any) => ({ role: m.role, content: String(m.content).replace(/\n?\[\[order:[^\]]+\]\]/g, '') }))
     : [];
 
   const initialState: any = { ...(conv.state ?? {}) };
@@ -129,6 +129,7 @@ export async function POST(req: Request) {
         }
       };
       try {
+        const orderIds = new Set<string>();
         const out = await runTurn({
           token,
           mcpUrl: mcpUrl(),
@@ -139,10 +140,14 @@ export async function POST(req: Request) {
           provider,
           model,
           contextLine,
-          emit: (ev) => send(ev),
+          emit: (ev) => {
+            if (ev.type === 'order' && ev.order && typeof ev.order === 'object' && (ev.order as any).id) orderIds.add(String((ev.order as any).id));
+            send(ev);
+          },
         });
-        // persist chat + constraint/preview state on the server
-        const newHistory = [...history, { role: 'user' as const, content: message }, { role: 'assistant' as const, content: out.assistantText }];
+        // persist chat + constraint/preview state on the server; order markers restore live order cards on history reopen
+        const markers = [...orderIds].map((id) => `\n[[order:${id}]]`).join('');
+        const newHistory = [...history, { role: 'user' as const, content: message }, { role: 'assistant' as const, content: `${out.assistantText}${markers}` }];
         const saved = await fetch(`${serverUrl()}/api/agent/state`, {
           method: 'PUT',
           headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
