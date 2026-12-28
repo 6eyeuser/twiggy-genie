@@ -339,6 +339,14 @@ export function createTurnContext(opts: {
         args = mergeToolConstraints(ctx.state, args);
       }
 
+      if (name === 'add_to_cart' && ctx.previewCreatedThisTurn) {
+        const error = { code: 'PREVIEW_LOCKED', message: 'A preview was already created this turn; the cart is locked until the next turn.', hint: 'Use the pending preview confirmation_id instead of changing the cart.' };
+        const trace: ToolTrace = { name, args, ok: false, blocked: true, errorCode: 'GATE_BLOCKED', summary: 'blocked: preview already created this turn', duration_ms: Date.now() - started };
+        ctx.traces.push(trace);
+        ctx.emit({ type: 'tool', trace });
+        return { ok: false, error };
+      }
+
       let res = await ctx.session.callTool(name, args);
       if (name === 'place_order' && !res.ok && res.transient) {
         // Never retry place_order blindly: check order state first (an empty cart suggests it was placed).

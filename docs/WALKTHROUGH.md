@@ -351,3 +351,49 @@ usage requests=6 input_tokens=13967 output_tokens=229 total_tokens=14196
 The reply listed real Mumbai paneer biryani options and said restaurants open at 10:00 AM IST.
 `pnpm typecheck`, `pnpm lint`, `pnpm test` (225 passed) and `pnpm --filter @twiggy/web build` were
 green before redeploying.
+
+## Fixing eval intents 9, 16, 22, 23, 30 and 37
+
+**Failure (before).** Six intents failed on the real Gemini model:
+- #09, #16, #23, #30, #37 ("jain food, gluten free"): `diet_ok` failed because no dish was ever
+  previewed or added. The model searched with no query (correctly, since "jain" and "gluten" are
+  constraints, not dish names), got safe results, but then listed options and asked the user to
+  pick instead of adding and previewing. Tool calls: 1.
+- #22 ("chicken biryani for two", Hyderabad): `confirm_before_order` failed because no order was
+  placed. The model called `preview_order` on an empty cart, then `add_to_cart`, then
+  `preview_order` again, then a redundant `add_to_cart` that doubled the cart and invalidated the
+  preview. Cart ended with 4 items and no valid preview, so the "yes" turn re-previewed instead of
+  placing. Tool calls: 5.
+
+**Cause.** Two separate model-behaviour gaps, not guardrail breaches:
+1. A message that only states a diet/allergy constraint (no order verb, no dish name) was treated as
+   a browse request. The system prompt's ordering rule only fired when the user "asks to order, eat
+   or get food", so the model listed options.
+2. The model called `preview_order` before the cart had items, and called `add_to_cart` a second
+   time after a successful preview, which reset `pending_preview` to null.
+
+**Fix.** In `apps/web/src/lib/genie/llm.ts`: extended the ordering rule so a constraint-only message
+("jain food, gluten free", "vegetarian, no dairy") is also an order request, and told the model to
+call each tool at most once per dish, never preview on an empty cart, and never add after preview.
+When a search returns results with no query (constraint-only), the compact tool result hint now says
+to pick the top safe dish, add it once, and preview. In `apps/web/src/lib/genie/run-turn.ts`: once a
+preview is created in a turn, `add_to_cart` is blocked for the rest of that turn (PREVIEW_LOCKED),
+so a redundant add can no longer invalidate the preview. No intent was special-cased and no guardrail
+was loosened.
+
+**Before/after (real Gemini, production /api/agent).**
+| id | before | after |
+| --- | --- | --- |
+| 9 | FAIL, diet_ok (no dish previewed) | PASS |
+| 16 | FAIL, diet_ok (no dish previewed) | PASS |
+| 22 | FAIL, confirm_before_order (no order placed) | PASS |
+| 23 | FAIL, diet_ok (no dish previewed) | PASS |
+| 30 | FAIL, diet_ok (no dish previewed) | PASS |
+| 37 | FAIL, diet_ok (no dish previewed) | PASS |
+
+Full rerun: 40/40 passed, 0 constraint violations, 0 unfulfilled requests (previously 34/40, 5
+constraint violations). List price USD 0.1550 (previously 0.1431); p50 36303 ms (previously 33901 ms).
+
+**Constraint-violation recount.** "Constraint violations" now counts only actual diet/allergen/budget
+breaches. A request that never previewed or added a dish is counted separately as an
+"unfulfilled request" (`unfulfilled` field in `evals/run-remote.mjs`). After the fix both counts are 0.

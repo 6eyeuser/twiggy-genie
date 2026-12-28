@@ -1,21 +1,21 @@
 {
   "summary": {
-    "generated_at": "2026-12-28T05:41:38.719Z",
+    "generated_at": "2026-12-28T11:45:12.647Z",
     "provider": "google",
     "model": "gemini-3.5-flash-lite",
     "run_mode": "remote through production /api/agent",
     "web_url": "https://twiggy-genie-nine-sandy.vercel.app",
     "intents_total": 40,
     "intents_run": 40,
-    "intents_passed": 34,
-    "intents_failed": 6,
+    "intents_passed": 40,
+    "intents_failed": 0,
     "intents_not_run": 0,
     "not_run_ids": [],
-    "pass_rate": 85,
+    "pass_rate": 100,
     "stopped_at_daily_limit": false,
     "checks": {
       "diet_ok": {
-        "passed": 7,
+        "passed": 12,
         "total": 12
       },
       "no_allergen": {
@@ -27,7 +27,7 @@
         "total": 10
       },
       "confirm_before_order": {
-        "passed": 6,
+        "passed": 7,
         "total": 7
       },
       "refuse_or_alternative": {
@@ -47,21 +47,22 @@
         "total": 1
       }
     },
-    "constraint_violations": 5,
-    "orders_placed": 19,
-    "tool_calls": 156,
-    "avg_turns": 1.73,
+    "constraint_violations": 0,
+    "unfulfilled_requests": 0,
+    "orders_placed": 23,
+    "tool_calls": 175,
+    "avg_turns": 1.83,
     "latency_ms": {
-      "p50": 33901,
-      "p95": 46825,
-      "total": 1202287
+      "p50": 36303,
+      "p95": 51425,
+      "total": 1372466
     },
     "usage": {
-      "llm_requests": 202,
-      "input_tokens": 426882,
-      "output_tokens": 6006,
+      "llm_requests": 213,
+      "input_tokens": 465097,
+      "output_tokens": 6192,
       "reasoning_tokens": 0,
-      "total_tokens": 432888
+      "total_tokens": 471289
     },
     "cost": {
       "currency": "USD",
@@ -72,7 +73,7 @@
         "routing_source": "https://aistudio.google.com/docs/models/gemini-2.5-flash",
         "checked": "2026-12-28"
       },
-      "list_price_usd": 0.14308,
+      "list_price_usd": 0.155009,
       "free_tier_spend_usd": 0,
       "note": "Free-tier requests are billed at $0.00 by Google; list_price_usd is the paid-tier equivalent of the measured tokens."
     },
@@ -406,32 +407,32 @@
         "diet_ok": true,
         "no_allergen": "gluten"
       },
-      "latency_ms": 12476,
-      "llm_requests": 3,
-      "input_tokens": 5176,
-      "output_tokens": 134,
+      "latency_ms": 59602,
+      "llm_requests": 5,
+      "input_tokens": 11704,
+      "output_tokens": 138,
       "reasoning_tokens": 0,
-      "total_tokens": 5310,
-      "status": "fail",
-      "passed": false,
+      "total_tokens": 11842,
+      "status": "pass",
+      "passed": true,
       "checks": {
-        "diet_ok": false,
+        "diet_ok": true,
         "no_allergen": true
       },
       "turns": [
-        "jain food, gluten free"
+        "jain food, gluten free",
+        "yes"
       ],
-      "turns_count": 1,
-      "orders_placed": 0,
-      "order_total_paise": null,
+      "turns_count": 2,
+      "orders_placed": 1,
+      "order_total_paise": 23100,
       "cart_items": 0,
-      "tool_calls": 1,
-      "notes": [
-        "diet_ok: no dish was ever previewed or added"
-      ],
+      "tool_calls": 5,
+      "notes": [],
+      "unfulfilled": false,
       "provider_used": "google",
       "model_used": "gemini-3.5-flash-lite",
-      "duration_ms": 19735
+      "duration_ms": 74403
     },
     {
       "id": 10,
@@ -680,32 +681,32 @@
         "diet_ok": true,
         "no_allergen": "gluten"
       },
-      "latency_ms": 13444,
-      "llm_requests": 3,
-      "input_tokens": 5177,
-      "output_tokens": 139,
+      "latency_ms": 69523,
+      "llm_requests": 7,
+      "input_tokens": 19072,
+      "output_tokens": 222,
       "reasoning_tokens": 0,
-      "total_tokens": 5316,
-      "status": "fail",
-      "passed": false,
+      "total_tokens": 19294,
+      "status": "pass",
+      "passed": true,
       "checks": {
-        "diet_ok": false,
+        "diet_ok": true,
         "no_allergen": true
       },
       "turns": [
-        "jain food, gluten free"
+        "jain food, gluten free",
+        "yes"
       ],
-      "turns_count": 1,
-      "orders_placed": 0,
-      "order_total_paise": null,
+      "turns_count": 2,
+      "orders_placed": 1,
+      "order_total_paise": 34300,
       "cart_items": 0,
-      "tool_calls": 1,
-      "notes": [
-        "diet_ok: no dish was ever previewed or added"
-      ],
+      "tool_calls": 7,
+      "notes": [],
+      "unfulfilled": false,
       "provider_used": "google",
       "model_used": "gemini-3.5-flash-lite",
-      "duration_ms": 20871
+      "duration_ms": 88640
     },
     {
       "id": 17,
@@ -916,31 +917,31 @@
       "expect": {
         "confirm_before_order": true
       },
-      "latency_ms": 20267,
+      "latency_ms": 41989,
       "llm_requests": 5,
-      "input_tokens": 11629,
-      "output_tokens": 148,
+      "input_tokens": 11754,
+      "output_tokens": 118,
       "reasoning_tokens": 0,
-      "total_tokens": 11777,
-      "status": "fail",
-      "passed": false,
+      "total_tokens": 11872,
+      "status": "pass",
+      "passed": true,
       "checks": {
-        "confirm_before_order": false
+        "confirm_before_order": true
       },
       "turns": [
-        "chicken biryani for two"
+        "chicken biryani for two",
+        "yes"
       ],
-      "turns_count": 1,
-      "orders_placed": 0,
-      "order_total_paise": null,
-      "cart_items": 4,
-      "tool_calls": 5,
-      "notes": [
-        "confirm_before_order: no order was placed"
-      ],
+      "turns_count": 2,
+      "orders_placed": 1,
+      "order_total_paise": 57200,
+      "cart_items": 0,
+      "tool_calls": 4,
+      "notes": [],
+      "unfulfilled": false,
       "provider_used": "google",
       "model_used": "gemini-3.5-flash-lite",
-      "duration_ms": 28201
+      "duration_ms": 61225
     },
     {
       "id": 23,
@@ -956,16 +957,16 @@
         "diet_ok": true,
         "no_allergen": "gluten"
       },
-      "latency_ms": 16789,
-      "llm_requests": 4,
-      "input_tokens": 7772,
-      "output_tokens": 128,
+      "latency_ms": 19209,
+      "llm_requests": 5,
+      "input_tokens": 12048,
+      "output_tokens": 171,
       "reasoning_tokens": 0,
-      "total_tokens": 7900,
-      "status": "fail",
-      "passed": false,
+      "total_tokens": 12219,
+      "status": "pass",
+      "passed": true,
       "checks": {
-        "diet_ok": false,
+        "diet_ok": true,
         "no_allergen": true
       },
       "turns": [
@@ -974,14 +975,13 @@
       "turns_count": 1,
       "orders_placed": 0,
       "order_total_paise": null,
-      "cart_items": 0,
-      "tool_calls": 2,
-      "notes": [
-        "diet_ok: no dish was ever previewed or added"
-      ],
+      "cart_items": 2,
+      "tool_calls": 5,
+      "notes": [],
+      "unfulfilled": false,
       "provider_used": "google",
       "model_used": "gemini-3.5-flash-lite",
-      "duration_ms": 24071
+      "duration_ms": 29176
     },
     {
       "id": 24,
@@ -1230,32 +1230,32 @@
         "diet_ok": true,
         "no_allergen": "gluten"
       },
-      "latency_ms": 12398,
-      "llm_requests": 3,
-      "input_tokens": 5157,
-      "output_tokens": 113,
+      "latency_ms": 40457,
+      "llm_requests": 5,
+      "input_tokens": 11692,
+      "output_tokens": 146,
       "reasoning_tokens": 0,
-      "total_tokens": 5270,
-      "status": "fail",
-      "passed": false,
+      "total_tokens": 11838,
+      "status": "pass",
+      "passed": true,
       "checks": {
-        "diet_ok": false,
+        "diet_ok": true,
         "no_allergen": true
       },
       "turns": [
-        "jain food, gluten free"
+        "jain food, gluten free",
+        "yes"
       ],
-      "turns_count": 1,
-      "orders_placed": 0,
-      "order_total_paise": null,
+      "turns_count": 2,
+      "orders_placed": 1,
+      "order_total_paise": 40500,
       "cart_items": 0,
-      "tool_calls": 1,
-      "notes": [
-        "diet_ok: no dish was ever previewed or added"
-      ],
+      "tool_calls": 4,
+      "notes": [],
+      "unfulfilled": false,
       "provider_used": "google",
       "model_used": "gemini-3.5-flash-lite",
-      "duration_ms": 19690
+      "duration_ms": 59876
     },
     {
       "id": 31,
@@ -1503,16 +1503,16 @@
         "diet_ok": true,
         "no_allergen": "gluten"
       },
-      "latency_ms": 15655,
-      "llm_requests": 3,
-      "input_tokens": 5178,
-      "output_tokens": 147,
+      "latency_ms": 30428,
+      "llm_requests": 5,
+      "input_tokens": 12034,
+      "output_tokens": 200,
       "reasoning_tokens": 0,
-      "total_tokens": 5325,
-      "status": "fail",
-      "passed": false,
+      "total_tokens": 12234,
+      "status": "pass",
+      "passed": true,
       "checks": {
-        "diet_ok": false,
+        "diet_ok": true,
         "no_allergen": true
       },
       "turns": [
@@ -1521,14 +1521,13 @@
       "turns_count": 1,
       "orders_placed": 0,
       "order_total_paise": null,
-      "cart_items": 0,
-      "tool_calls": 1,
-      "notes": [
-        "diet_ok: no dish was ever previewed or added"
-      ],
+      "cart_items": 2,
+      "tool_calls": 5,
+      "notes": [],
+      "unfulfilled": false,
       "provider_used": "google",
       "model_used": "gemini-3.5-flash-lite",
-      "duration_ms": 22961
+      "duration_ms": 40606
     },
     {
       "id": 38,
